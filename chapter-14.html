@@ -11,11 +11,23 @@
 </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="description" content="Operational Research (OR) is the science of making good decisions under constraints. It began in World War II, when Allied scientists used mathematics to…" />
   <meta name="author" content="Hariram Subramanian Gopal" />
   <title>Chapter 14: Operational Research | Data to Decisions</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231d4ed8%22/%3E%3Ctext x=%2232%22 y=%2243%22 font-family=%22Georgia,serif%22 font-size=%2232%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22%3EDD%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <script>
-  window.MathJax = { svg: { fontCache: 'local' } };
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]'], ['$$', '$$']],
+      processEscapes: true,
+      macros: { R: '\\mathbb{R}', E: '\\mathbb{E}', Var: '\\operatorname{Var}', Cov: '\\operatorname{Cov}', argmax: '\\operatorname*{arg\\,max}', argmin: '\\operatorname*{arg\\,min}' }
+    },
+    svg: { fontCache: 'global', scale: 1, minScale: 0.6, mtextInheritFont: true },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
   (function () {
     var srcs = [
       'mathjax/tex-svg-full.js',
@@ -32,15 +44,15 @@
     })(0);
   })();
   </script>
+  <script src="book.js" defer></script>
 </head>
-<body>
+<body class="chapter">
 <div class="chapter-nav">
   <a href="chapter-13.html">&larr; Chapter 13: Time Series and Forecasting</a>
   <a href="index.html" class="nav-home">Home</a>
   <a href="chapter-15.html">Chapter 15: Data and SQL &rarr;</a>
 </div>
 <h1 id="chapter-14-operational-research">Chapter 14: Operational Research</h1>
-
 <div class="lab-card">
   <div class="lab-card-header">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5l4 7H5l4-7V3z"/><path d="M3 21h18"/><circle cx="12" cy="16" r="1"/></svg>
@@ -51,31 +63,27 @@
     <a href="labs/ch14_operational_research.html" target="_blank">Open Interactive Lab</a>
   </div>
 </div>
-
-
+<div class="tldr"><div class="tldr-label">In a nutshell</div><ul>
+<li>Operational Research (OR) turns a decision into math: variables, constraints and an objective to minimize or maximize.</li>
+<li>Most real problems (routing, scheduling, packing) are NP-hard, so you trade a little optimality for a lot of speed.</li>
+<li>Try a solver first; use genetic algorithms or ant colonies when the problem is too big or messy, and Pareto fronts when goals conflict.</li>
+<li>You will learn to formulate a problem, pick a method and explain the trade-offs.</li>
+</ul></div>
 <h2 id="chapter-scope-or">14.0 Chapter Scope</h2>
-
-<p>Operational Research (OR) is the science of making better decisions under constraints. Born in World War II — where Allied scientists used mathematics to optimize radar placement and supply chains — OR today underpins some of the most economically consequential systems on the planet.</p>
-
-<p>What makes OR so compelling is the gap between the apparent simplicity of the problem statement and the staggering difficulty of solving it well. "Get all vans back before 6pm" sounds simple. But factor in 500 stops, vehicle capacities, time windows, driver breaks, and traffic — and you are staring at a combinatorial space larger than the number of atoms in the observable universe. The same structure appears in workforce scheduling, inventory control across warehouse networks, chip floorplanning, and power grid dispatch. The thrill is that with the right algorithm and a good intuition for problem structure, you can navigate that space and find solutions that are breathtakingly good.</p>
-
-<blockquote>
-<p><strong>Where OR Lives in the Real World:</strong> <strong>FedEx & UPS</strong> — routing millions of parcels daily across global networks. <strong>Google Maps</strong> — real-time route optimization across billions of edges. <strong>Airlines</strong> — crew scheduling, gate assignments, aircraft routing (saving each major carrier ~$100M/year). <strong>Hospitals</strong> — ICU bed assignment and surgical scheduling. <strong>Energy grids</strong> — optimal power dispatch. <strong>Financial markets</strong> — portfolio optimization and algorithmic trading.</p>
-</blockquote>
-
+<p class="story-hook">Imagine a parcel depot at 5 a.m.: fifty vans must leave within the hour, and 1,200 parcels must reach their doors before 9 a.m. Each van has a weight limit, many customers have delivery windows, and someone must decide which van takes which parcel, in what order. Checking every possible plan would outlast the universe, yet good software finds an excellent plan in minutes. That software is Operational Research.</p>
+<p>Operational Research (OR) is the science of making good decisions under constraints. It began in World War II, when Allied scientists used mathematics to plan radar deployment and supply lines. The depot shows its central difficulty: the problem is easy to state, but the number of possible plans explodes. Today OR plans parcel routes at carriers such as UPS and FedEx, airline crews, hospital beds and operating rooms, power-grid dispatch and investment portfolios.</p>
 <div class="metrics-row">
-  <div class="metric-box"><div class="metric-val">$50B+</div><div class="metric-label">Annual value from airline OR systems*</div></div>
-  <div class="metric-box"><div class="metric-val blue">10⁸⁰</div><div class="metric-label">Search space of a TSP with 60 cities*</div></div>
-  <div class="metric-box"><div class="metric-val green">~1ms</div><div class="metric-label">Time OR solver routes a delivery van*</div></div>
+  <div class="metric-box"><div class="metric-val">$300M+</div><div class="metric-label">Yearly savings UPS expects from its ORION route optimizer*</div></div>
+  <div class="metric-box"><div class="metric-val blue"><span class="math inline">\(10^{80}\)</span></div><div class="metric-label">Possible tours in a 60-city TSP*</div></div>
+  <div class="metric-box"><div class="metric-val green">55,000</div><div class="metric-label">UPS drivers given an optimized route every day*</div></div>
   <div class="metric-box"><div class="metric-val purple">3</div><div class="metric-label">Nobel Prizes linked to OR methods*</div></div>
 </div>
-<p class="ref">* Sources: Airline OR value — Cook et al., "Airline Schedule Planning," <em>Interfaces</em> 47(5) (2017); TSP complexity — Applegate et al., <em>The Traveling Salesman Problem</em>, Princeton UP (2006), still the definitive reference; Solver routing speed — Google OR-Tools routing benchmarks (2024); Nobel Prizes — Koopmans (1975, activity analysis), Nash (1994, game theory), Heckman (2000, econometrics) — all rooted in OR methods.</p>
-
-<p>The common thread in every OR problem: you have <strong>variables</strong> (decisions to make), <strong>constraints</strong> (limits on those decisions), and an <strong>objective</strong> (a value to maximize or minimize). The challenge is navigating a decision space that is — more often than not — astronomically large.</p>
-
-
+<p class="ref">* Sources are listed at the end of the chapter.</p>
+<p>Every OR problem has three parts: <strong>decision variables</strong> (what you choose), <strong>constraints</strong> (the limits) and an <strong>objective</strong> (what you minimize or maximize):</p>
+<p><span class="math display">\[\min_{\mathbf{x}}\; f(\mathbf{x}) \quad \text{subject to} \quad g_i(\mathbf{x}) \le 0, \quad i = 1, \dots, m\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(\mathbf{x}\)</span> = decision variables, <span class="math inline">\(f\)</span> = objective, <span class="math inline">\(g_i\)</span> = the <span class="math inline">\(m\)</span> constraints (maximizing <span class="math inline">\(f\)</span> is the same as minimizing <span class="math inline">\(-f\)</span>). For the depot, <span class="math inline">\(\mathbf{x}\)</span> says which van serves which stop and in what order, <span class="math inline">\(f\)</span> is total driving time, and the constraints are van capacities and the 9 a.m. deadline.</p>
 <p><strong>What you will learn:</strong></p>
-
+<div class="table-wrap">
 <table>
 <thead>
 <tr>
@@ -84,133 +92,98 @@
 </tr>
 </thead>
 <tbody>
-<tr><td>14.1</td><td>Complexity classes, NP-hardness, and the approximation bargain</td></tr>
-<tr><td>14.2</td><td>The landscape of OR methods: exact, heuristic, and metaheuristic families</td></tr>
-<tr><td>14.3</td><td>OR solvers (Gurobi, OR-Tools): formulation, branch &amp; bound, when to use</td></tr>
-<tr><td>14.4</td><td>Genetic algorithms: encoding, crossover, mutation, real-world scheduling</td></tr>
-<tr><td>14.5</td><td>Ant colony optimization: pheromone-guided search for graph problems</td></tr>
+<tr><td>14.1</td><td>Complexity: P, NP, NP-hard, and the approximation bargain</td></tr>
+<tr><td>14.2</td><td>The landscape of methods: exact, solver-based and metaheuristic families</td></tr>
+<tr><td>14.3</td><td>OR solvers (OR-Tools, Gurobi): MIP formulation, branch and bound, choosing a solver</td></tr>
+<tr><td>14.4</td><td>Genetic algorithms: encoding, selection, crossover, mutation</td></tr>
+<tr><td>14.5</td><td>Ant colony optimization: pheromone-guided search on graphs</td></tr>
 <tr><td>14.6</td><td>Multi-objective optimization: Pareto fronts and NSGA-II</td></tr>
 </tbody>
 </table>
-
-
-<h2 id="complexity-hardness-approximation">14.1 Complexity, Hardness & Approximation</h2>
-
-<p>Before we choose an algorithm, we must understand <em>what kind of hard</em> our problem is. Complexity theory gives us the language.</p>
-
+</div>
+<p><strong>Prerequisites:</strong> basic linear algebra and optimization (<a href="chapter-02.html#optimization-basics">Chapter 2</a>). No machine-learning background is needed.</p>
+<h2 id="complexity-hardness-approximation">14.1 Complexity, Hardness &amp; Approximation</h2>
+<p>Before choosing an algorithm, work out <em>what kind of hard</em> your problem is. Complexity theory gives the vocabulary:</p>
 <div class="complexity-grid">
   <div class="complexity-box cb-p">
     <div class="c-class">P</div>
     <div class="c-name">Polynomial</div>
-    <div class="c-desc">Solvable in poly time. Sorting, shortest path, max flow. Fast and exact.</div>
+    <div class="c-desc">Solvable in polynomial time. Sorting, shortest path, max flow. Fast and exact.</div>
   </div>
   <div class="complexity-box cb-np">
     <div class="c-class">NP</div>
-    <div class="c-name">Non-det Poly</div>
-    <div class="c-desc">Solution verifiable in poly time. Hard to find, easy to check. TSP, Knapsack.</div>
+    <div class="c-name">Nondeterministic Polynomial</div>
+    <div class="c-desc">A proposed solution can be checked in polynomial time; finding one may be hard. TSP, knapsack.</div>
   </div>
   <div class="complexity-box cb-nph">
     <div class="c-class">NP-Hard</div>
     <div class="c-name">At least as Hard</div>
-    <div class="c-desc">At least as hard as the hardest NP problems. No known poly-time solution.</div>
+    <div class="c-desc">At least as hard as the hardest NP problems. No known polynomial-time algorithm.</div>
   </div>
   <div class="complexity-box cb-npc">
     <div class="c-class">NP-C</div>
     <div class="c-name">NP-Complete</div>
-    <div class="c-desc">Both NP and NP-Hard. Solving one solves all. 3-SAT, Graph Coloring.</div>
+    <div class="c-desc">Both NP and NP-hard: a fast algorithm for one would solve them all. 3-SAT, graph coloring.</div>
   </div>
 </div>
-
-
 <figure class="rich-figure">
 <svg viewBox="0 0 740 360" xmlns="http://www.w3.org/2000/svg" width="100%" font-family="Segoe UI, Arial, sans-serif">
-    
     <ellipse cx="370" cy="185" rx="340" ry="160" fill="#ffe4dc" stroke="#c8441a" stroke-width="1.5" opacity=".5"/>
     <ellipse cx="370" cy="185" rx="255" ry="118" fill="#fff0cc" stroke="#c8941a" stroke-width="1.5" opacity=".6"/>
     <ellipse cx="370" cy="185" rx="165" ry="78" fill="#d4f5e4" stroke="#2a9c5e" stroke-width="1.5" opacity=".7"/>
-
-    
     <text x="370" y="178" text-anchor="middle" font-size="17" font-weight="700" fill="#1a7a4a">P</text>
     <text x="370" y="196" text-anchor="middle" font-size="10" fill="#1a7a4a">Shortest Path · Sorting · Max Flow</text>
-
     <text x="540" y="145" text-anchor="middle" font-size="14" font-weight="700" fill="#9a6a00">NP</text>
     <text x="540" y="160" text-anchor="middle" font-size="9.5" fill="#9a6a00">TSP · Knapsack</text>
     <text x="540" y="174" text-anchor="middle" font-size="9.5" fill="#9a6a00">Job Scheduling</text>
-
     <text x="174" y="145" text-anchor="middle" font-size="12" font-weight="700" fill="#9a6a00">NP-Complete</text>
     <text x="174" y="160" text-anchor="middle" font-size="9.5" fill="#9a6a00">3-SAT · Vertex Cover</text>
     <text x="174" y="174" text-anchor="middle" font-size="9.5" fill="#9a6a00">Graph Coloring</text>
-
     <text x="370" y="310" text-anchor="middle" font-size="13" font-weight="700" fill="#c8441a">NP-Hard</text>
     <text x="370" y="327" text-anchor="middle" font-size="9.5" fill="#c8441a">Halting Problem variants · QSAT · Some OR scheduling problems</text>
-
-    
     <text x="680" y="58" text-anchor="end" font-size="10" fill="#888">If P = NP...</text>
     <text x="680" y="72" text-anchor="end" font-size="10" fill="#888">all collapse into P</text>
     <line x1="590" y1="68" x2="555" y2="110" stroke="#bbb" stroke-width="1" stroke-dasharray="4,3"/>
   </svg>
-<figcaption>Complexity Classes & Real OR Problems</figcaption>
+<figcaption>Complexity classes and real OR problems (simplified picture, assuming <span class="math inline">\(\mathrm{P} \ne \mathrm{NP}\)</span>)</figcaption>
 </figure>
-
-<h3 id="the-approximation-bargain">The Approximation Bargain</h3>
-
-<p>Since most interesting OR problems are NP-Hard, we rarely seek a provably <em>optimal</em> solution for large instances. Instead, we make a bargain: trade a little optimality for a lot of speed. This is formalized as an <strong>approximation algorithm</strong> — one with a guaranteed worst-case ratio to the true optimum.</p>
-
-
+<p>The depot’s problem is a vehicle routing problem (VRP), a generalization of the traveling salesman problem (TSP). It is NP-hard: exact solve times can grow exponentially with size.</p>
+<h3 id="the-approximation-bargain">14.1.1 The Approximation Bargain</h3>
+<p>Large NP-hard instances are rarely solved to proven optimality. Instead, we trade a little optimality for a lot of speed. An <strong>approximation algorithm</strong> makes this trade with a guarantee. For a minimization problem with approximation ratio <span class="math inline">\(\rho \ge 1\)</span>:</p>
+<p><span class="math display">\[\text{ALG}(I) \le \rho \cdot \text{OPT}(I) \quad \text{for every instance } I\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(\text{ALG}(I)\)</span> = cost of the algorithm’s solution on instance <span class="math inline">\(I\)</span>, <span class="math inline">\(\text{OPT}(I)\)</span> = cost of the best possible solution. For example, Christofides’ algorithm guarantees <span class="math inline">\(\rho = 1.5\)</span> for the TSP when distances obey the triangle inequality. Heuristics and metaheuristics give up the guarantee in exchange for speed and flexibility:</p>
 <figure class="rich-figure">
 <svg viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg" width="100%">
-    
     <line x1="70" y1="240" x2="630" y2="240" stroke="#ccc" stroke-width="1.5"/>
     <line x1="70" y1="240" x2="70" y2="30" stroke="#ccc" stroke-width="1.5"/>
     <text x="350" y="274" text-anchor="middle" font-size="12" fill="#888" font-family="Segoe UI, Arial, sans-serif">Computation Time →</text>
     <text x="22" y="140" text-anchor="middle" font-size="12" fill="#888" font-family="Segoe UI, Arial, sans-serif" transform="rotate(-90,22,140)">Solution Quality →</text>
-
-    
     <line x1="70" y1="50" x2="630" y2="50" stroke="#2a9c5e" stroke-width="1.5" stroke-dasharray="8,4"/>
     <text x="636" y="54" font-size="11" fill="#2a9c5e" font-family="Segoe UI, Arial, sans-serif">Optimal</text>
-
-    
     <line x1="70" y1="75" x2="630" y2="75" stroke="#c8941a" stroke-width="1" stroke-dasharray="5,4"/>
     <text x="636" y="79" font-size="10" fill="#c8941a" font-family="Segoe UI, Arial, sans-serif">95%</text>
-
-    
     <line x1="70" y1="115" x2="630" y2="115" stroke="#c8441a" stroke-width="1" stroke-dasharray="5,4"/>
     <text x="636" y="119" font-size="10" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">80%</text>
-
-    
-    
     <path d="M 70,230 C 120,220 200,180 300,80 350,55 400,51 630,50" stroke="#1a6bc8" stroke-width="2.5" fill="none"/>
-    
     <path d="M 70,230 C 100,215 150,160 230,100 280,82 340,76 630,75" stroke="#c8941a" stroke-width="2.5" fill="none"/>
-    
     <path d="M 70,230 C 90,200 110,155 160,128 200,118 300,116 630,115" stroke="#c8441a" stroke-width="2.5" fill="none"/>
-
-    
     <circle cx="300" cy="80" r="5" fill="#1a6bc8"/>
     <text x="305" y="96" font-size="10" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">Exact Solver</text>
     <circle cx="240" cy="98" r="5" fill="#c8941a"/>
     <text x="245" y="88" font-size="10" fill="#c8941a" font-family="Segoe UI, Arial, sans-serif">Metaheuristic (GA/ACO)</text>
     <circle cx="160" cy="128" r="5" fill="#c8441a"/>
     <text x="165" y="122" font-size="10" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Greedy Heuristic</text>
-
-    
     <rect x="70" y="200" width="140" height="40" fill="#f0f8e8" opacity=".5" rx="4"/>
     <text x="140" y="226" text-anchor="middle" font-size="10" fill="#2a9c5e" font-family="Segoe UI, Arial, sans-serif">Fast &amp; cheap zone</text>
   </svg>
 <figcaption>Solution Quality vs. Computation Time Trade-off</figcaption>
 </figure>
-
 <div class="intuition-note">
 <div class="in-label">Mental Model</div>
-Think of it like searching a labyrinth. An <strong>exact solver</strong> maps every corridor — guaranteed to find the exit but slow. A <strong>metaheuristic</strong> follows promising scents — usually finds a great exit quickly. A <strong>greedy heuristic</strong> always turns toward whatever looks best right now — fast, but may dead-end.
+Think of a maze. An <strong>exact solver</strong> maps every corridor: it is guaranteed to find the exit, but slowly. A <strong>metaheuristic</strong> follows promising scents and usually finds a great exit quickly. A <strong>greedy heuristic</strong> always turns toward whatever looks best right now: fast, but it may hit a dead end.
 </div>
-
-
 <h2 id="the-landscape-of-methods">14.2 The Landscape of Methods</h2>
-
-<p>The OR toolbox is vast. Here is a map of the major families — we will explore a curated selection in this chapter, not all of them.</p>
-
-
+<p>The OR toolbox is large. Here is a map of the main families; this chapter covers four of them.</p>
 <figure class="rich-figure">
 <svg viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" width="100%">
     <defs>
@@ -218,141 +191,96 @@ Think of it like searching a labyrinth. An <strong>exact solver</strong> maps ev
         <path d="M0,0 L0,6 L8,3 z" fill="#bbb"/>
       </marker>
     </defs>
-
-    
     <ellipse cx="360" cy="200" rx="72" ry="32" fill="#0f0f14" stroke="#0f0f14"/>
     <text x="360" y="197" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Segoe UI, Arial, sans-serif">OR Problem</text>
     <text x="360" y="213" text-anchor="middle" font-size="10" fill="#aaa" font-family="Segoe UI, Arial, sans-serif">minimize f(x) s.t. Ax ≤ b</text>
-
-    
     <ellipse cx="115" cy="90" rx="90" ry="30" fill="#dceeff" stroke="#1a6bc8" stroke-width="1.5"/>
     <text x="115" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">Exact Methods</text>
     <text x="115" y="102" text-anchor="middle" font-size="9.5" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">LP · MIP · Branch &amp; Bound</text>
     <line x1="200" y1="107" x2="295" y2="176" stroke="#bbb" stroke-width="1.2" marker-end="url(#arr)"/>
     <text x="244" y="148" font-size="9" fill="#888" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">small–medium</text>
-
-    
     <ellipse cx="115" cy="200" rx="90" ry="30" fill="#ffe4dc" stroke="#c8441a" stroke-width="1.5"/>
-    <text x="115" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Commercial Solvers</text>
+    <text x="115" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Industrial Solvers</text>
     <text x="115" y="212" text-anchor="middle" font-size="9.5" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Gurobi · OR-Tools · CPLEX</text>
     <line x1="205" y1="200" x2="287" y2="200" stroke="#bbb" stroke-width="1.2" marker-end="url(#arr)"/>
     <text x="244" y="193" font-size="9" fill="#888" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">plug-in</text>
-
-    
     <ellipse cx="115" cy="310" rx="90" ry="30" fill="#d4f5e4" stroke="#2a9c5e" stroke-width="1.5"/>
     <text x="115" y="306" text-anchor="middle" font-size="12" font-weight="700" fill="#1a7a4a" font-family="Segoe UI, Arial, sans-serif">Nature-Inspired</text>
     <text x="115" y="322" text-anchor="middle" font-size="9.5" fill="#1a7a4a" font-family="Segoe UI, Arial, sans-serif">GA · ACO · PSO · SA</text>
     <line x1="200" y1="294" x2="295" y2="224" stroke="#bbb" stroke-width="1.2" marker-end="url(#arr)"/>
     <text x="242" y="260" font-size="9" fill="#888" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">large, complex</text>
-
-    
     <ellipse cx="605" cy="90" rx="90" ry="30" fill="#ecdcff" stroke="#8b44c8" stroke-width="1.5"/>
     <text x="605" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#6b1acc" font-family="Segoe UI, Arial, sans-serif">Multi-Objective</text>
     <text x="605" y="102" text-anchor="middle" font-size="9.5" fill="#6b1acc" font-family="Segoe UI, Arial, sans-serif">NSGA-II · MOEA/D · Pareto</text>
     <line x1="520" y1="107" x2="425" y2="176" stroke="#bbb" stroke-width="1.2" marker-end="url(#arr)"/>
-
-    
     <ellipse cx="605" cy="200" rx="90" ry="30" fill="#fff0cc" stroke="#c8941a" stroke-width="1.5"/>
     <text x="605" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">Convex / QP</text>
     <text x="605" y="212" text-anchor="middle" font-size="9.5" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">SQP · Interior Point · SDP</text>
     <line x1="515" y1="200" x2="433" y2="200" stroke="#bbb" stroke-width="1.2" marker-end="url(#arr)"/>
-
-    
     <ellipse cx="605" cy="310" rx="90" ry="30" fill="#e8f0ff" stroke="#4466cc" stroke-width="1.5"/>
     <text x="605" y="306" text-anchor="middle" font-size="12" font-weight="700" fill="#2244aa" font-family="Segoe UI, Arial, sans-serif">ML-Augmented</text>
     <text x="605" y="322" text-anchor="middle" font-size="9.5" fill="#2244aa" font-family="Segoe UI, Arial, sans-serif">RL · Neural CO · LLM+OR</text>
     <line x1="520" y1="294" x2="425" y2="224" stroke="#bbb" stroke-width="1.2" marker-end="url(#arr)"/>
-
-    
     <rect x="260" y="248" width="202" height="28" rx="6" fill="#fff9f0" stroke="#f0c070" stroke-width="1.2"/>
     <text x="361" y="266" text-anchor="middle" font-size="10.5" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">★ Covered in this chapter: Solvers, GA, ACO, MOO</text>
   </svg>
 <figcaption>OR Algorithm Families: A Navigator's Map</figcaption>
 </figure>
-
-<p>Each family has its home terrain. Exact methods shine on small, well-structured problems. Commercial solvers bundle decades of tricks and win on medium-scale industrial problems. Nature-inspired metaheuristics scale beautifully but sacrifice the optimality guarantee. ML-augmented methods are an exciting frontier we will touch on in a later chapter.</p>
-
-<blockquote>
-<p><strong>Chapter Scope:</strong> In this chapter we cover: <strong>OR Solvers</strong> (Google OR-Tools and Gurobi), <strong>Genetic Algorithms</strong>, <strong>Ant Colony Optimization</strong>, and <strong>Multi-Objective Optimization</strong> with Pareto fronts. Each section pairs the concept with a real-world worked example.</p>
-</blockquote>
-
-
+<p>Exact methods shine on small, well-structured problems. Industrial solvers (commercial Gurobi and CPLEX, open-source OR-Tools) bundle decades of tricks and win on medium-scale problems. Nature-inspired metaheuristics scale well but give up the optimality guarantee. ML-augmented methods, such as reinforcement learning for routing, are an active research frontier.</p>
 <h2 id="or-solvers-standing-on-giants-shoulders">14.3 OR Solvers — Standing on Giants' Shoulders</h2>
-
-<p>Before writing a single line of custom optimization code, the first question should always be: <em>can a solver handle this?</em> Modern OR solvers are engineering marvels — each embedding 30+ years of algorithmic research and capable of solving problems with millions of variables.</p>
-
-<h3 id="what-does-a-solver-actually-do">What Does a Solver Actually Do?</h3>
-
-<p>An OR solver is a software engine that takes a mathematical description of your problem — variables, constraints, objective — and finds the optimal (or near-optimal) solution. You don't write the search algorithm; you write the <em>model</em>. The solver handles the rest.</p>
-
-<p>Under the hood, most solvers use a family of techniques called <strong>Mixed Integer Programming (MIP)</strong>. Here's the progression of ideas, from simplest to most powerful:</p>
-
+<p>Before writing custom optimization code, ask: <em>can a solver handle this?</em> Modern solvers embed decades of research and handle millions of variables.</p>
+<h3 id="what-does-a-solver-actually-do">14.3.1 What Does a Solver Actually Do?</h3>
+<p>A solver takes a mathematical description of your problem (variables, constraints, objective) and returns an optimal or near-optimal solution. You write the <em>model</em>, not the search algorithm. Most industrial problems are written as <strong>mixed integer programs (MIPs)</strong>: a linear objective and linear constraints, where some variables must be whole numbers.</p>
 <div class="intuition-note">
 <div class="in-label">Mental Model</div>
-If all variables were continuous (not integers), the problem would be a simple <em>Linear Program</em> — solvable exactly in milliseconds using the Simplex or Interior Point method. The hardness of combinatorial problems comes entirely from the integrality constraints (x ∈ {0, 1} or x ∈ ℤ). Solvers exploit this by starting with the easy continuous relaxation and progressively enforcing integrality.
+If every variable could take fractional values, the problem would be a <em>linear program</em> (LP), which simplex or interior-point methods solve efficiently even at large scale. The difficulty comes from the integer requirements, such as <span class="math inline">\(x \in \{0, 1\}\)</span> for yes/no decisions or <span class="math inline">\(x \in \mathbb{Z}\)</span> for counts. Solvers exploit this: they start from the easy continuous version and enforce integrality step by step.
 </div>
-
-<h3 id="how-solvers-work-step-by-step">How Solvers Work — Step by Step</h3>
-
+<h3 id="how-solvers-work-step-by-step">14.3.2 How Solvers Work — Step by Step</h3>
 <div class="steps">
-  <div class="step"><div class="step-num blue">1</div><div class="step-body"><strong>Formulate as MIP.</strong> Express your problem as: minimize cᵀx subject to Ax ≤ b, with some or all xᵢ ∈ {0,1} or ℤ. This is the modeling step — the art of turning a business problem into math.</div></div>
-  <div class="step"><div class="step-num blue">2</div><div class="step-body"><strong>LP Relaxation.</strong> Temporarily drop the integrality requirement — let xᵢ ∈ [0,1] instead of {0,1}. Solve this relaxed continuous problem. This gives a bound: the relaxation is <em>at least as good</em> as the true integer optimum. If the relaxation solution happens to be integer, we're done.</div></div>
-  <div class="step"><div class="step-num blue">3</div><div class="step-body"><strong>Branch & Bound.</strong> Pick a fractional variable (say x₁ = 3.5). Fork the search tree: left branch adds x₁ ≤ 3, right branch adds x₁ ≥ 4. Solve the LP relaxation in each sub-problem. Recurse until all variables are integer.</div></div>
-  <div class="step"><div class="step-num blue">4</div><div class="step-body"><strong>Cutting Planes.</strong> Before branching, add inequalities (cuts) that slice off the fractional LP solution without removing any valid integer point. Gomory cuts, cover cuts, and clique cuts dramatically tighten the LP bound — reducing the tree size by orders of magnitude.</div></div>
-  <div class="step"><div class="step-num blue">5</div><div class="step-body"><strong>Prune & Terminate.</strong> Prune any branch whose LP bound is worse than the best integer solution found so far (the <em>incumbent</em>). When the tree is exhausted, the incumbent is certified optimal. Return it.</div></div>
+  <div class="step"><div class="step-num blue">1</div><div class="step-body"><strong>Formulate as a MIP.</strong> This modeling step turns the business problem into math:<span class="math display">\[\begin{aligned} \min_{\mathbf{x}} \quad &amp; \mathbf{c}^\top \mathbf{x} \\ \text{s.t.} \quad &amp; A\mathbf{x} \le \mathbf{b} \\ &amp; x_j \in \mathbb{Z} \ \text{ for } j \in I \end{aligned}\]</span><strong>Where:</strong> <span class="math inline">\(\mathbf{c}\)</span> = cost per unit of each variable, <span class="math inline">\(A\mathbf{x} \le \mathbf{b}\)</span> = the linear constraints, <span class="math inline">\(I\)</span> = the variables that must be integers (often 0/1).</div></div>
+  <div class="step"><div class="step-num blue">2</div><div class="step-body"><strong>Solve the LP relaxation.</strong> Temporarily drop integrality, for example allowing <span class="math inline">\(x_j \in [0, 1]\)</span> instead of <span class="math inline">\(\{0, 1\}\)</span>. The relaxed optimum is a bound: it is at least as good as the best integer solution. If it happens to be integer, you are done.</div></div>
+  <div class="step"><div class="step-num blue">3</div><div class="step-body"><strong>Add cutting planes.</strong> Add inequalities (cuts) that slice off the fractional LP solution without removing any integer solution. Gomory, cover and clique cuts tighten the bound and can shrink the search tree by orders of magnitude.</div></div>
+  <div class="step"><div class="step-num blue">4</div><div class="step-body"><strong>Branch.</strong> Pick a fractional variable, say <span class="math inline">\(x_1 = 3.5\)</span>, and split the problem in two: one branch adds <span class="math inline">\(x_1 \le 3\)</span>, the other <span class="math inline">\(x_1 \ge 4\)</span>. Solve the LP relaxation in each and repeat.</div></div>
+  <div class="step"><div class="step-num blue">5</div><div class="step-body"><strong>Prune and terminate.</strong> Discard any branch whose bound is worse than the best integer solution found so far (the <em>incumbent</em>). When no branches remain, the incumbent is proven optimal.</div></div>
 </div>
-
-
+<p>The tree below <em>maximizes</em> <span class="math inline">\(z\)</span>, so each LP value is an upper bound for every integer solution beneath it. Node C (22.8) beats Node B (22.0), and Node D is infeasible, so C is optimal:</p>
 <figure class="rich-figure">
 <svg viewBox="0 0 680 310" xmlns="http://www.w3.org/2000/svg" width="100%">
-    
     <rect x="270" y="16" width="140" height="44" rx="8" fill="#1a6bc8" stroke="#1a6bc8"/>
     <text x="340" y="34" text-anchor="middle" font-size="11" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-weight="700">LP Relaxation</text>
     <text x="340" y="50" text-anchor="middle" font-size="10" fill="#c8e4ff" font-family="Segoe UI, Arial, sans-serif">z = 24.7, x₁=3.5</text>
-
-    
     <line x1="300" y1="60" x2="190" y2="112" stroke="#aaa" stroke-width="1.2"/>
     <line x1="380" y1="60" x2="490" y2="112" stroke="#aaa" stroke-width="1.2"/>
     <text x="220" y="90" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">x₁ ≤ 3</text>
     <text x="430" y="90" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">x₁ ≥ 4</text>
-
     <rect x="110" y="112" width="160" height="44" rx="8" fill="#2a9c5e" stroke="#2a9c5e"/>
     <text x="190" y="130" text-anchor="middle" font-size="11" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Node A</text>
     <text x="190" y="146" text-anchor="middle" font-size="10" fill="#c8ffe4" font-family="Segoe UI, Arial, sans-serif">z = 23.2, x₂=1.8</text>
-
     <rect x="410" y="112" width="160" height="44" rx="8" fill="#c8441a" stroke="#c8441a"/>
     <text x="490" y="130" text-anchor="middle" font-size="11" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Node B</text>
     <text x="490" y="146" text-anchor="middle" font-size="10" fill="#ffe4dc" font-family="Segoe UI, Arial, sans-serif">z = 22.0, integer ✓</text>
-
-    
     <line x1="160" y1="156" x2="100" y2="208" stroke="#aaa" stroke-width="1.2"/>
     <line x1="220" y1="156" x2="280" y2="208" stroke="#aaa" stroke-width="1.2"/>
     <text x="118" y="188" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">x₂ ≤ 1</text>
     <text x="240" y="188" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">x₂ ≥ 2</text>
-
     <rect x="30" y="208" width="140" height="44" rx="8" fill="#2a9c5e" stroke="#2a9c5e"/>
     <text x="100" y="226" text-anchor="middle" font-size="11" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Node C ★</text>
     <text x="100" y="242" text-anchor="middle" font-size="10" fill="#c8ffe4" font-family="Segoe UI, Arial, sans-serif">z = 22.8, integer ✓</text>
-
     <rect x="210" y="208" width="140" height="44" rx="8" fill="#888" stroke="#888" opacity=".5"/>
     <text x="280" y="226" text-anchor="middle" font-size="11" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Node D</text>
     <text x="280" y="242" text-anchor="middle" font-size="10" fill="#eee" font-family="Segoe UI, Arial, sans-serif">Infeasible — pruned</text>
-
-    
     <rect x="430" y="208" width="12" height="12" rx="2" fill="#2a9c5e"/>
     <text x="448" y="219" font-size="10" fill="#555" font-family="Segoe UI, Arial, sans-serif">Integer solution</text>
     <rect x="430" y="228" width="12" height="12" rx="2" fill="#c8441a"/>
-    <text x="448" y="239" font-size="10" fill="#555" font-family="Segoe UI, Arial, sans-serif">Incumbent best</text>
+    <text x="448" y="239" font-size="10" fill="#555" font-family="Segoe UI, Arial, sans-serif">Worse integer (pruned by bound)</text>
     <rect x="430" y="248" width="12" height="12" rx="2" fill="#888" opacity=".5"/>
     <text x="448" y="259" font-size="10" fill="#555" font-family="Segoe UI, Arial, sans-serif">Pruned (infeasible)</text>
-
     <text x="340" y="292" text-anchor="middle" font-size="10" fill="#888" font-family="Segoe UI, Arial, sans-serif">Best integer solution: Node C with z=22.8 — reported as optimal</text>
   </svg>
-<figcaption>Branch & Bound Tree (Integer Program Example)</figcaption>
+<figcaption>Branch and bound on a small maximization problem: LP bounds shrink down the tree</figcaption>
 </figure>
-
-<h3 id="google-or-tools-vs-gurobi-choosing-your-solver">Google OR-Tools vs. Gurobi — Choosing Your Solver</h3>
-
+<h3 id="google-or-tools-vs-gurobi-choosing-your-solver">14.3.3 Google OR-Tools vs. Gurobi — Choosing Your Solver</h3>
+<div class="table-wrap">
 <table>
   <thead>
     <tr>
@@ -401,9 +329,9 @@ If all variables were continuous (not integers), the problem would be a simple <
     </tr>
     <tr>
       <td>Scale (vars)</td>
-      <td>~10⁵–10⁶</td>
-      <td>10⁶–10⁸</td>
-      <td>10⁶–10⁷</td>
+      <td><span class="math inline">\(\sim 10^5\text{–}10^6\)</span></td>
+      <td><span class="math inline">\(10^6\text{–}10^8\)</span></td>
+      <td><span class="math inline">\(10^6\text{–}10^7\)</span></td>
     </tr>
     <tr>
       <td>Python API</td>
@@ -419,43 +347,29 @@ If all variables were continuous (not integers), the problem would be a simple <
     </tr>
   </tbody>
 </table>
-
-<p class="ref">* References: Gurobi Optimizer Reference Manual (2024), gurobi.com/documentation; Google OR-Tools documentation, developers.google.com/optimization (2024); Achterberg, "SCIP: Solving Constraint Integer Programs," <em>Mathematical Programming Computation</em> 1(1) (2009) — the foundational MIP framework still used in all major solvers today.</p>
-
-<div class="practical-example">
-<div class="pe-label">Real-World ML Use Case</div>
-<h4>Vehicle Routing at a Last-Mile Delivery Startup</h4>
-  <p><strong>Problem:</strong> 200 delivery stops, 12 vans, each with 800 kg capacity, 8-hour time windows per stop, depot start/end. A classic Capacitated VRP with Time Windows (CVRPTW).</p>
-  <p><strong>Tool:</strong> Google OR-Tools routing solver. Models each van as a vehicle, each stop as a node with a demand and time window, and minimizes total travel distance using guided local search over the MIP formulation.</p>
-  <p><strong>Result:</strong> Solves 200-stop instances in under 2 seconds, cutting total driven distance by ~22% vs. manual planning. At 1,000 stops, switching to CP-SAT with metaheuristic local search gives solutions within 5% of optimal in under 30 seconds.</p>
-  <p class="ref">* Uchoa et al., "New benchmark instances for the Capacitated Vehicle Routing Problem," <em>European Journal of Operational Research</em> 257(3) (2017) — the current gold-standard CVRP benchmark, used to evaluate all modern solvers including OR-Tools.</p>
 </div>
-
-<blockquote>
-<p><strong>When to reach for a solver first:</strong> If your problem has <strong>fewer than ~10,000 binary variables</strong> and a clean mathematical structure (LP, MIP, CP), try a solver before reaching for a metaheuristic. Modern solvers are shockingly powerful and you may not need a custom algorithm at all.</p>
+<div class="practical-example">
+<div class="pe-label">Real-World Use Case — Vehicle Routing</div>
+<p><strong>The depot, at startup scale.</strong> Imagine a delivery startup with 200 stops, 12 vans of 800 kg capacity each, delivery time windows and one depot: a capacitated VRP with time windows (CVRPTW). In OR-Tools’ routing library, each van becomes a vehicle and each stop a node with a demand and a time window, and guided local search improves the routes. In this example the solver returns a plan in seconds that drives about 22% fewer kilometers than the manual plan.</p>
+</div>
+<blockquote class="key-point">
+<p><strong>Key:</strong> If the problem fits LP, MIP or CP and is moderate in size (as a rough guide, up to about 10,000 binary variables; pure LPs can be far larger), try a solver before writing a metaheuristic.</p>
 </blockquote>
-
-
 <h2 id="genetic-algorithms-evolution-as-optimizer">14.4 Genetic Algorithms — Evolution as Optimizer</h2>
-
 <div class="algo-card">
   <div class="algo-card-header orange">
     <div class="algo-icon">🧬</div>
     <div class="algo-card-title">
-      <h3 id="genetic-algorithm-ga">Genetic Algorithm (GA)</h3>
+      <h3 id="genetic-algorithm-ga">14.4.1 Genetic Algorithm (GA)</h3>
       <p>Population-based metaheuristic · Inspired by Darwinian evolution · Holland, 1975</p>
     </div>
   </div>
   <div class="algo-card-body">
-    <p>Nature has been solving optimization problems for 3.8 billion years. Genetic Algorithms borrow the core machinery of evolution — <strong>selection</strong>, <strong>crossover</strong>, and <strong>mutation</strong> — to navigate large, rugged search spaces where gradients are unavailable or meaningless.</p>
+    <p>Genetic algorithms borrow the machinery of evolution (<strong>selection</strong>, <strong>crossover</strong> and <strong>mutation</strong>) to search huge, rugged spaces where gradients are unavailable or meaningless.</p>
   </div>
 </div>
-
-<h3 id="the-core-loop-intuition-first">The Core Loop — Intuition First</h3>
-
-<p>Think of each candidate solution as a <em>chromosome</em> — a string encoding the decisions (route order, schedule, weights). A <em>population</em> of chromosomes competes, mates, and mutates across generations. The fittest survive. Over time, the population drifts toward better and better regions of the search space.</p>
-
-
+<h3 id="the-core-loop-intuition-first">14.4.2 The Core Loop — Intuition First</h3>
+<p>Each candidate solution is a <em>chromosome</em>: a string that encodes the decisions (a route order, a schedule, a set of weights). A <em>population</em> of chromosomes competes, mates and mutates over many generations. The fittest survive, so the population drifts toward better regions of the search space.</p>
 <figure class="rich-figure">
 <svg viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg" width="100%">
     <defs>
@@ -463,48 +377,33 @@ If all variables were continuous (not integers), the problem would be a simple <
         <path d="M0,0 L0,6 L8,3 z" fill="#c8441a"/>
       </marker>
     </defs>
-    
     <rect x="20" y="70" width="100" height="52" rx="8" fill="#ffe4dc" stroke="#c8441a" stroke-width="1.5"/>
     <text x="70" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Initialize</text>
     <text x="70" y="108" text-anchor="middle" font-size="10" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Random pop.</text>
-
     <rect x="157" y="70" width="100" height="52" rx="8" fill="#fff0cc" stroke="#c8941a" stroke-width="1.5"/>
     <text x="207" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">Evaluate</text>
     <text x="207" y="108" text-anchor="middle" font-size="10" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">Fitness f(x)</text>
-
     <rect x="294" y="70" width="100" height="52" rx="8" fill="#dceeff" stroke="#1a6bc8" stroke-width="1.5"/>
     <text x="344" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">Select</text>
     <text x="344" y="108" text-anchor="middle" font-size="10" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">Tournament</text>
-
     <rect x="431" y="70" width="100" height="52" rx="8" fill="#d4f5e4" stroke="#2a9c5e" stroke-width="1.5"/>
     <text x="481" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#1a7a4a" font-family="Segoe UI, Arial, sans-serif">Crossover</text>
     <text x="481" y="108" text-anchor="middle" font-size="10" fill="#1a7a4a" font-family="Segoe UI, Arial, sans-serif">Recombine</text>
-
     <rect x="568" y="70" width="100" height="52" rx="8" fill="#ecdcff" stroke="#8b44c8" stroke-width="1.5"/>
     <text x="618" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#6b1acc" font-family="Segoe UI, Arial, sans-serif">Mutate</text>
     <text x="618" y="108" text-anchor="middle" font-size="10" fill="#6b1acc" font-family="Segoe UI, Arial, sans-serif">Random flip</text>
-
-    
     <line x1="120" y1="96" x2="154" y2="96" stroke="#c8441a" stroke-width="1.5" marker-end="url(#arr2)"/>
     <line x1="257" y1="96" x2="291" y2="96" stroke="#c8441a" stroke-width="1.5" marker-end="url(#arr2)"/>
     <line x1="394" y1="96" x2="428" y2="96" stroke="#c8441a" stroke-width="1.5" marker-end="url(#arr2)"/>
     <line x1="531" y1="96" x2="565" y2="96" stroke="#c8441a" stroke-width="1.5" marker-end="url(#arr2)"/>
-
-    
     <path d="M 618,122 C 618,160 207,160 207,125" stroke="#c8441a" stroke-width="1.4" stroke-dasharray="6,4" fill="none" marker-end="url(#arr2)"/>
     <text x="410" y="175" text-anchor="middle" font-size="10" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Next generation (until convergence or max gen.)</text>
-
-    
     <text x="344" y="50" text-anchor="middle" font-size="10" fill="#888" font-family="Segoe UI, Arial, sans-serif">Stop: max gen. reached OR fitness plateau</text>
   </svg>
 <figcaption>The Genetic Algorithm Lifecycle</figcaption>
 </figure>
-
-<h3 id="step-0-encoding-the-problem-as-a-chromosome">Step 0: Encoding the Problem as a Chromosome</h3>
-
-<p>Before any evolution can happen, you must answer: <em>how do I represent a candidate solution as a string of genes?</em> This is the most important design decision in a GA — a bad encoding makes crossover meaningless, while a good encoding bakes domain structure directly into the search.</p>
-
-
+<h3 id="step-0-encoding-the-problem-as-a-chromosome">14.4.3 Encoding the Problem as a Chromosome</h3>
+<p>First decide how a candidate solution becomes a string of genes. This is the most important design choice in a GA: a bad encoding makes crossover meaningless, while a good one builds domain structure into the search.</p>
 <figure class="rich-figure">
 <svg viewBox="0 0 700 360" xmlns="http://www.w3.org/2000/svg" width="100%">
     <defs>
@@ -524,10 +423,7 @@ If all variables were continuous (not integers), the problem would be a simple <
     </g>
     <text x="20" y="102" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">Items selected: {Laptop, Charger, Camera, Headphones} → Fitness = total value, penalize if weight exceeds capacity</text>
     <text x="264" y="74" font-size="10" fill="#aaa" font-family="Segoe UI, Arial, sans-serif">Item₁ Item₂ Item₃ Item₄ Item₅ Item₆</text>
-
     <line x1="0" y1="116" x2="700" y2="116" stroke="#eee" stroke-width="1"/>
-
-    
     <text x="20" y="138" font-size="13" font-weight="700" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">② Permutation Encoding</text>
     <text x="20" y="155" font-size="10.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">Problem: Traveling Salesman — visit each city once. Gene i = which city to visit at step i.</text>
     <g font-family="monospace" font-size="11">
@@ -539,40 +435,30 @@ If all variables were continuous (not integers), the problem would be a simple <
       <rect x="240" y="163" width="42" height="30" rx="4" fill="#ffe4dc" stroke="#c8441a" stroke-width="1.2"/><text x="261" y="183" text-anchor="middle" fill="#c8441a">PNQ</text>
       <rect x="284" y="163" width="42" height="30" rx="4" fill="#c8441a"/><text x="305" y="183" text-anchor="middle" fill="#fff">AMD</text>
     </g>
-    
     <path d="M 41,193 L 85,193 L 129,193 L 173,193 L 217,193 L 261,193 L 305,193" stroke="#c8441a" stroke-width="1" fill="none" stroke-dasharray="3,2" marker-end="url(#arr2b)"/>
     <text x="20" y="214" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">Route: MUM→DEL→BLR→HYD→CHE→PNQ→AMD→MUM. Fitness = total distance (minimize).</text>
-
     <line x1="0" y1="228" x2="700" y2="228" stroke="#eee" stroke-width="1"/>
-
-    
-    <text x="20" y="250" font-size="13" font-weight="700" fill="#2a9c5e" font-family="Segoe UI, Arial, sans-serif">③ Real-Value (Matrix) Encoding</text>
+    <text x="20" y="250" font-size="13" font-weight="700" fill="#2a9c5e" font-family="Segoe UI, Arial, sans-serif">③ Integer (Matrix) Encoding</text>
     <text x="20" y="267" font-size="10.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">Problem: Nurse Scheduling — each cell = shift assigned to nurse n on day d.</text>
-    
     <g font-family="monospace" font-size="9.5" text-anchor="middle">
-      
       <text x="72" y="283" fill="#888" font-family="Segoe UI, Arial, sans-serif" font-size="9">Mon</text>
       <text x="106" y="283" fill="#888" font-family="Segoe UI, Arial, sans-serif" font-size="9">Tue</text>
       <text x="140" y="283" fill="#888" font-family="Segoe UI, Arial, sans-serif" font-size="9">Wed</text>
       <text x="174" y="283" fill="#888" font-family="Segoe UI, Arial, sans-serif" font-size="9">Thu</text>
       <text x="208" y="283" fill="#888" font-family="Segoe UI, Arial, sans-serif" font-size="9">Fri</text>
-      
       <text x="38" y="302" fill="#2a9c5e" font-family="Segoe UI, Arial, sans-serif" font-size="9">N₁</text>
       <text x="38" y="326" fill="#2a9c5e" font-family="Segoe UI, Arial, sans-serif" font-size="9">N₂</text>
       <text x="38" y="350" fill="#2a9c5e" font-family="Segoe UI, Arial, sans-serif" font-size="9">N₃</text>
-      
       <rect x="52" y="289" width="38" height="20" rx="3" fill="#2a9c5e"/><text x="71" y="303" fill="#fff">Day</text>
       <rect x="90" y="289" width="38" height="20" rx="3" fill="#d4f5e4" stroke="#2a9c5e" stroke-width="1"/><text x="109" y="303" fill="#1a7a4a">Eve</text>
       <rect x="128" y="289" width="38" height="20" rx="3" fill="#2a9c5e"/><text x="147" y="303" fill="#fff">Day</text>
       <rect x="166" y="289" width="38" height="20" rx="3" fill="#888" opacity=".4"/><text x="185" y="303" fill="#555">Off</text>
       <rect x="204" y="289" width="38" height="20" rx="3" fill="#2a9c5e"/><text x="223" y="303" fill="#fff">Ngt</text>
-      
       <rect x="52" y="313" width="38" height="20" rx="3" fill="#d4f5e4" stroke="#2a9c5e" stroke-width="1"/><text x="71" y="327" fill="#1a7a4a">Eve</text>
       <rect x="90" y="313" width="38" height="20" rx="3" fill="#2a9c5e"/><text x="109" y="327" fill="#fff">Day</text>
       <rect x="128" y="313" width="38" height="20" rx="3" fill="#888" opacity=".4"/><text x="147" y="327" fill="#555">Off</text>
       <rect x="166" y="313" width="38" height="20" rx="3" fill="#2a9c5e"/><text x="185" y="327" fill="#fff">Day</text>
       <rect x="204" y="313" width="38" height="20" rx="3" fill="#d4f5e4" stroke="#2a9c5e" stroke-width="1"/><text x="223" y="327" fill="#1a7a4a">Eve</text>
-      
       <rect x="52" y="337" width="38" height="20" rx="3" fill="#888" opacity=".4"/><text x="71" y="351" fill="#555">Off</text>
       <rect x="90" y="337" width="38" height="20" rx="3" fill="#2a9c5e"/><text x="109" y="351" fill="#fff">Ngt</text>
       <rect x="128" y="337" width="38" height="20" rx="3" fill="#2a9c5e"/><text x="147" y="351" fill="#fff">Eve</text>
@@ -586,25 +472,17 @@ If all variables were continuous (not integers), the problem would be a simple <
   </svg>
 <figcaption>Three Classic Chromosome Encodings</figcaption>
 </figure>
-
-<h3 id="fitness-selection-the-core-loop">Fitness, Selection & The Core Loop</h3>
-
-<p>Once you have an encoding, the GA machinery takes over. The <strong>fitness function</strong> scores each chromosome — higher is better. For a scheduling problem, fitness might be: <em>coverage score − 1000 × (number of violated rules)</em>. The penalty weight λ is a tuning knob: too low and the GA ignores constraints; too high and it never explores.</p>
-
-<p><strong>Selection</strong> determines who gets to reproduce. <em>Tournament selection</em> — pick k random individuals, let the best one win — is simple and robust. <em>Roulette wheel</em> selection samples proportionally to fitness. Elitism always keeps the top-k survivors intact, guaranteeing the best solution never gets lost.</p>
-
-<h3 id="the-operators-crossover-mutation-in-detail">The Operators: Crossover & Mutation in Detail</h3>
-
-<p>Once selection has chosen two parent chromosomes to mate, <strong>crossover</strong> combines them to produce offspring that inherit structure from both. <strong>Mutation</strong> then introduces small random perturbations — the engine of diversity that prevents premature convergence on a local optimum. The diagrams below show both operators on a permutation chromosome (city tour).</p>
-
+<h3 id="fitness-selection-the-core-loop">14.4.4 Fitness and Selection</h3>
+<p>The <strong>fitness function</strong> scores each chromosome; higher is better. Constraints are usually handled with a penalty:</p>
+<p><span class="math display">\[F(\mathbf{x}) = \text{score}(\mathbf{x}) - \lambda \cdot \text{violations}(\mathbf{x})\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(\text{score}\)</span> = how good the solution is (e.g. shift coverage), <span class="math inline">\(\text{violations}\)</span> = number of broken rules, <span class="math inline">\(\lambda\)</span> = penalty weight (e.g. 1,000). Tune <span class="math inline">\(\lambda\)</span> with care: too low and the GA ignores the rules; too high and it never explores.</p>
+<p><strong>Selection</strong> decides who reproduces. <em>Tournament selection</em> picks <span class="math inline">\(k\)</span> random individuals and keeps the best: simple and robust. <em>Roulette-wheel selection</em> picks individual <span class="math inline">\(i\)</span> with probability <span class="math inline">\(p_i = F_i / \sum_j F_j\)</span>, which needs positive fitness values. <em>Elitism</em> copies the top few unchanged into the next generation, so the best solution is never lost.</p>
+<h3 id="the-operators-crossover-mutation-in-detail">14.4.5 The Operators: Crossover &amp; Mutation in Detail</h3>
+<p>Once selection has chosen two parents, <strong>crossover</strong> combines them into offspring that inherit structure from both. <strong>Mutation</strong> then makes small random changes, which keeps the population diverse and prevents premature convergence on a local optimum. The diagram shows both operators on a city tour:</p>
 <figure class="rich-figure">
 <svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" width="100%">
-    
     <text x="20" y="28" font-size="13" font-weight="700" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">Order Crossover (OX)</text>
-
-    
     <text x="20" y="52" font-size="10" fill="#888" font-family="Segoe UI, Arial, sans-serif">Parent 1:</text>
-    
     <g fill="#dceeff" stroke="#1a6bc8" stroke-width="1.2">
       <rect x="80" y="40" width="32" height="26" rx="4"/>
       <rect x="114" y="40" width="32" height="26" rx="4"/>
@@ -621,8 +499,6 @@ If all variables were continuous (not integers), the problem would be a simple <
     <text x="232" y="57" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">E</text>
     <text x="266" y="57" text-anchor="middle" font-size="11" font-family="monospace" fill="#1a6bc8">F</text>
     <text x="300" y="57" text-anchor="middle" font-size="11" font-family="monospace" fill="#1a6bc8">G</text>
-
-    
     <text x="20" y="88" font-size="10" fill="#888" font-family="Segoe UI, Arial, sans-serif">Parent 2:</text>
     <g fill="#d4f5e4" stroke="#2a9c5e" stroke-width="1.2">
       <rect x="80" y="76" width="32" height="26" rx="4"/>
@@ -637,11 +513,9 @@ If all variables were continuous (not integers), the problem would be a simple <
     <text x="130" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#2a9c5e">G</text>
     <text x="164" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">C</text>
     <text x="198" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">D</text>
-    <text x="232" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">E</text>
+    <text x="232" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">F</text>
     <text x="266" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#2a9c5e">A</text>
     <text x="300" y="93" text-anchor="middle" font-size="11" font-family="monospace" fill="#2a9c5e">B</text>
-
-    
     <text x="20" y="130" font-size="10" fill="#888" font-family="Segoe UI, Arial, sans-serif">Child:</text>
     <g fill="#ffe4dc" stroke="#c8441a" stroke-width="1.2">
       <rect x="80" y="118" width="32" height="26" rx="4"/>
@@ -653,15 +527,13 @@ If all variables were continuous (not integers), the problem would be a simple <
       <rect x="284" y="118" width="32" height="26" rx="4"/>
     </g>
     <text x="96" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#c8441a">G</text>
-    <text x="130" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#c8441a">A</text>
+    <text x="130" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#c8441a">F</text>
     <text x="164" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">C</text>
     <text x="198" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">D</text>
     <text x="232" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">E</text>
-    <text x="266" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#c8441a">B</text>
-    <text x="300" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#c8441a">F</text>
+    <text x="266" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#c8441a">A</text>
+    <text x="300" y="135" text-anchor="middle" font-size="11" font-family="monospace" fill="#c8441a">B</text>
     <text x="350" y="132" font-size="10" fill="#888" font-family="Segoe UI, Arial, sans-serif">Inherits middle segment from P1, fills gaps from P2 order</text>
-
-    
     <line x1="20" y1="160" x2="680" y2="160" stroke="#eee" stroke-width="1"/>
     <text x="20" y="182" font-size="13" font-weight="700" fill="#6b1acc" font-family="Segoe UI, Arial, sans-serif">Swap Mutation</text>
     <g fill="#ecdcff" stroke="#8b44c8" stroke-width="1.2">
@@ -676,9 +548,7 @@ If all variables were continuous (not integers), the problem would be a simple <
     <text x="164" y="209" text-anchor="middle" font-size="11" font-family="monospace" fill="#6b1acc">C</text>
     <text x="198" y="209" text-anchor="middle" font-size="11" font-family="monospace" fill="#6b1acc">D</text>
     <text x="232" y="209" text-anchor="middle" font-size="11" font-family="monospace" fill="#6b1acc">E</text>
-
     <text x="278" y="208" font-size="18" fill="#8b44c8" font-family="Segoe UI, Arial, sans-serif">→</text>
-
     <g fill="#ecdcff" stroke="#8b44c8" stroke-width="1.2">
       <rect x="300" y="192" width="32" height="26" rx="4"/>
       <rect x="334" y="192" width="32" height="26" rx="4" fill="#8b44c8"/>
@@ -695,35 +565,23 @@ If all variables were continuous (not integers), the problem would be a simple <
   </svg>
 <figcaption>Crossover & Mutation Operators on a TSP Chromosome</figcaption>
 </figure>
-
-
 <figure class="rich-figure">
 <svg viewBox="0 0 680 240" xmlns="http://www.w3.org/2000/svg" width="100%">
     <line x1="60" y1="200" x2="640" y2="200" stroke="#ccc" stroke-width="1.2"/>
     <line x1="60" y1="200" x2="60" y2="20" stroke="#ccc" stroke-width="1.2"/>
     <text x="350" y="225" text-anchor="middle" font-size="11" fill="#888" font-family="Segoe UI, Arial, sans-serif">Generation →</text>
     <text x="18" y="115" text-anchor="middle" font-size="11" fill="#888" font-family="Segoe UI, Arial, sans-serif" transform="rotate(-90,18,115)">Fitness →</text>
-
-    
     <line x1="60" y1="50" x2="640" y2="50" stroke="#f0ece4" stroke-width="1"/>
     <line x1="60" y1="100" x2="640" y2="100" stroke="#f0ece4" stroke-width="1"/>
     <line x1="60" y1="150" x2="640" y2="150" stroke="#f0ece4" stroke-width="1"/>
-
-    
     <path d="M60,185 C100,170 140,140 200,100 260,72 320,56 400,50 500,48 600,47 640,47" stroke="#c8441a" stroke-width="2.5" fill="none"/>
-    
     <path d="M60,192 C100,183 140,165 200,135 260,112 320,95 400,85 500,78 600,74 640,72" stroke="#1a6bc8" stroke-width="2" fill="none" stroke-dasharray="6,3"/>
-
-    
     <rect x="60" y="20" width="220" height="175" fill="#fff9f0" opacity=".4" rx="4"/>
     <text x="170" y="38" text-anchor="middle" font-size="10" fill="#c8941a" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Exploration phase</text>
     <text x="170" y="52" text-anchor="middle" font-size="9.5" fill="#c8941a" font-family="Segoe UI, Arial, sans-serif">High diversity, rapid gain</text>
-
     <rect x="400" y="20" width="240" height="175" fill="#f4f8ff" opacity=".4" rx="4"/>
     <text x="520" y="38" text-anchor="middle" font-size="10" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Exploitation phase</text>
     <text x="520" y="52" text-anchor="middle" font-size="9.5" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">Converging on optima</text>
-
-    
     <line x1="430" y1="180" x2="460" y2="180" stroke="#c8441a" stroke-width="2.5"/>
     <text x="466" y="184" font-size="10" fill="#555" font-family="Segoe UI, Arial, sans-serif">Best individual</text>
     <line x1="430" y1="196" x2="460" y2="196" stroke="#1a6bc8" stroke-width="2" stroke-dasharray="6,3"/>
@@ -731,53 +589,37 @@ If all variables were continuous (not integers), the problem would be a simple <
   </svg>
 <figcaption>GA Convergence: Population Best vs. Average Fitness Over Generations</figcaption>
 </figure>
-
-<h3 id="when-to-use-a-genetic-algorithm">When to Use a Genetic Algorithm</h3>
-
-<blockquote>
-<p><strong>Use GA when...:</strong> ✅ The search space is huge, non-convex, and multimodal (many local optima). ✅ No gradient is available. ✅ You have a natural encoding (permutation for routing, bitstring for scheduling). ✅ You can afford 100–1000 function evaluations per run. ❌ Avoid when the problem is convex or a solver can crack it in seconds.</p>
-</blockquote>
-
+<h3 id="when-to-use-a-genetic-algorithm">14.4.6 When to Use a Genetic Algorithm</h3>
+<ul>
+<li>✅ The search space is huge, non-convex and multimodal (many local optima).</li>
+<li>✅ No gradient is available.</li>
+<li>✅ Solutions have a natural encoding (a permutation for routing, a matrix for scheduling).</li>
+<li>✅ You can afford many fitness evaluations, often tens of thousands per run.</li>
+<li>❌ Avoid a GA when the problem is convex or a solver can crack it in seconds.</li>
+</ul>
 <div class="practical-example">
-<div class="pe-label">Real-World ML Use Case</div>
-<h4>Hospital Nurse Scheduling (NHS Trust, UK)</h4>
-  <p><strong>Problem:</strong> Assign 120 nurses to three shift types (Day/Evening/Night) across 28 days. Hard constraints: minimum staff per shift per skill level, max 48 hours/week per nurse, ≥11 hours between consecutive shifts (EU Working Time Directive), no more than 7 consecutive days. Soft constraints: nurse day-off preferences, balanced night-shift load.</p>
-  <p><strong>Chromosome:</strong> 120 × 28 integer matrix. Each cell ∈ {Day=1, Evening=2, Night=3, Off=0}. Population size: 200 individuals initialized with constraint-aware random schedules.</p>
-  <p><strong>Fitness:</strong> f = coverage_score − 500·(hard_violations) − 10·(soft_violations). Hard constraints are penalized 50× more than soft ones so feasibility is prioritized first.</p>
-  <p><strong>Crossover:</strong> Row-wise — swap entire nurse rows between parents (preserving individual nurse schedule integrity). <strong>Mutation:</strong> With probability 0.02 per cell, randomly reassign a shift — subject to a repair operator that fixes hard constraint violations post-mutation.</p>
-  <p><strong>Result:</strong> The GA reduced manual scheduling time from <strong>3 days → 45 minutes</strong>. Hard constraint satisfaction improved from 78% to 97%.*</p>
-  <p class="ref">* Ceschia et al., "Second International Nurse Rostering Competition (INRC-II)," <em>Annals of Operations Research</em> 264(1) (2018) — the definitive modern benchmark for nurse scheduling; GA-based methods remain competitive against exact MIP solvers at scale. Burke et al., "A classification of hyper-heuristic approaches," <em>Handbook of Metaheuristics</em> (2019).</p>
+<div class="pe-label">Real-World Use Case — Nurse Scheduling</div>
+<p><strong>Hospital rostering.</strong> Consider a hospital assigning 120 nurses to day, evening or night shifts (or a day off) over 28 days. Hard rules (minimum staffing, a 48-hour week, 11 hours’ rest between shifts) must hold; soft rules (day-off requests, fair nights) should. Each chromosome is a <span class="math inline">\(120 \times 28\)</span> matrix of shift codes with fitness <span class="math inline">\(F = \text{coverage} - 500\,V_{\text{hard}} - 10\,V_{\text{soft}}\)</span> (<span class="math inline">\(V\)</span> = violations). Crossover swaps whole nurse rows, mutation changes a shift with probability 0.02 per cell, and a repair step fixes hard violations; in this example, rostering drops from three days of manual work to 45 minutes.</p>
 </div>
-
 <div class="practical-example">
-<div class="pe-label">Real-World ML Use Case</div>
-<h4>Multi-Echelon Inventory Optimization at a Retail Chain</h4>
-  <p><strong>Problem:</strong> A grocery retailer with 300 stores and 5 regional distribution centres (DCs) must set reorder points (s) and order quantities (Q) for 8,000 SKUs at each level. Minimize total inventory holding cost + stockout penalty + ordering cost. Demand is stochastic (seasonal, promotional spikes). This is a multi-echelon stochastic inventory problem — NP-Hard.</p>
-  <p><strong>Chromosome:</strong> For each SKU, a vector [s_store, Q_store, s_DC, Q_DC] (4 real-valued genes × 8,000 SKUs). Population: 150 chromosomes. Fitness: simulated total cost over a 52-week demand horizon using historical demand traces.</p>
-  <p><strong>Result:</strong> A GA-tuned inventory policy reduced total inventory holding costs by <strong>14%</strong> while simultaneously cutting stockout rates from 6.2% to 3.1% — a result no manual policy adjustment had achieved over 3 years.*</p>
-  <p class="ref">* Porras & Dekker, "An inventory control system for spare parts at a refinery: An empirical comparison of different reorder point methods," <em>European Journal of Operational Research</em> 184(1) (2008); Rego & Mesquita, "Inventory management in unplanned maintenance of aircraft: a hybrid approach," <em>Computers &amp; Industrial Engineering</em> 79 (2015). Multi-echelon stochastic inventory via evolutionary methods is an active research area — see also Minner, "Multiple-supplier inventory models in supply chain management," <em>Int. J. Production Economics</em> 81–82 (2003) for the theoretical framing still used today.</p>
+<div class="pe-label">Real-World Use Case — Inventory</div>
+<p><strong>Reorder rules across a store network.</strong> Picture a grocery chain with 300 stores and 5 distribution centers setting a reorder point <span class="math inline">\(s\)</span> and order quantity <span class="math inline">\(Q\)</span> for 8,000 SKUs at both levels. Each chromosome holds <span class="math inline">\((s_{\text{store}}, Q_{\text{store}}, s_{\text{DC}}, Q_{\text{DC}})\)</span> per SKU, and fitness is the total holding, ordering and stockout cost from simulating 52 weeks of historical demand. GAs shine here because no closed-form cost formula exists; in this example the tuned policy cuts holding costs by 14% and halves stockouts, from 6.2% to 3.1%.</p>
 </div>
-
-
 <h2 id="ant-colony-optimization-follow-the-pheromone">14.5 Ant Colony Optimization — Follow the Pheromone</h2>
-
 <div class="algo-card">
   <div class="algo-card-header green">
     <div class="algo-icon">🐜</div>
     <div class="algo-card-title">
-      <h3 id="ant-colony-optimization-aco">Ant Colony Optimization (ACO)</h3>
+      <h3 id="ant-colony-optimization-aco">14.5.1 Ant Colony Optimization (ACO)</h3>
       <p>Stigmergic metaheuristic · Inspired by foraging ants · Dorigo, 1992</p>
     </div>
   </div>
   <div class="algo-card-body">
-    <p>Real ants are blind. Yet they reliably find the shortest path between their nest and a food source — via chemistry. Ants deposit <strong>pheromone</strong> as they walk. Shorter paths get traversed more often, accumulating more pheromone. Other ants follow stronger pheromone trails. The feedback loop converges on the shortest path. ACO distills this into a powerful graph-search algorithm.</p>
+    <p>Many ants can barely see, yet a colony reliably finds the shortest path between nest and food. Ants lay <strong>pheromone</strong> as they walk; shorter paths are completed more often, so they collect more pheromone and attract more ants. ACO turns this feedback loop into a graph-search algorithm.</p>
   </div>
 </div>
-
-
 <figure class="rich-figure">
 <svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" width="100%">
-    
     <text x="170" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#555" font-family="Segoe UI, Arial, sans-serif">t=0: Random Exploration</text>
     <circle cx="50" cy="130" r="18" fill="#0f0f14"/><text x="50" y="135" text-anchor="middle" font-size="10" fill="#fff" font-family="Segoe UI, Arial, sans-serif">Nest</text>
     <circle cx="290" cy="130" r="18" fill="#c8941a"/><text x="290" y="135" text-anchor="middle" font-size="10" fill="#fff" font-family="Segoe UI, Arial, sans-serif">Food</text>
@@ -805,8 +647,6 @@ If all variables were continuous (not integers), the problem would be a simple <
   </svg>
 <figcaption>Pheromone Reinforcement: Ants Finding the Shortest Path Between Two Points</figcaption>
 </figure>
-
-
 <figure class="rich-figure">
 <svg viewBox="0 0 700 420" xmlns="http://www.w3.org/2000/svg" width="100%">
     <defs>
@@ -814,16 +654,8 @@ If all variables were continuous (not integers), the problem would be a simple <
         <path d="M0,0 L0,6 L6,3 z" fill="#c8441a"/>
       </marker>
     </defs>
-
-    
     <text x="175" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#888" font-family="Segoe UI, Arial, sans-serif">Iteration 1 — All trails equal (τ₀)</text>
     <text x="175" y="38" text-anchor="middle" font-size="10" fill="#aaa" font-family="Segoe UI, Arial, sans-serif">Ants explore randomly. Thin, uniform pheromone everywhere.</text>
-
-    
-    
-    
-
-    
     <circle cx="80" cy="220" r="9" fill="#555"/>  
     <circle cx="130" cy="100" r="9" fill="#555"/>  
     <circle cx="210" cy="270" r="9" fill="#555"/>  
@@ -834,8 +666,6 @@ If all variables were continuous (not integers), the problem would be a simple <
     <circle cx="100" cy="250" r="9" fill="#555"/>  
     <circle cx="135" cy="155" r="9" fill="#555"/>  
     <circle cx="95" cy="195" r="9" fill="#555"/>   
-
-    
     <g font-size="9" font-family="Segoe UI, Arial, sans-serif" fill="#888">
       <text x="68" y="218">MUM</text>
       <text x="136" y="97">DEL</text>
@@ -848,8 +678,6 @@ If all variables were continuous (not integers), the problem would be a simple <
       <text x="141" y="152">JAI</text>
       <text x="100" y="192">SRT</text>
     </g>
-
-    
     <g stroke="#ccc" stroke-width="0.8" opacity="0.7">
       <line x1="80" y1="220" x2="130" y2="100"/>
       <line x1="80" y1="220" x2="210" y2="270"/>
@@ -897,22 +725,13 @@ If all variables were continuous (not integers), the problem would be a simple <
       <line x1="100" y1="250" x2="95" y2="195"/>
       <line x1="135" y1="155" x2="95" y2="195"/>
     </g>
-
-    
     <polyline points="80,220 130,100 280,130 195,210 230,245 210,270 100,250 95,195 90,175 135,155 80,220" stroke="#2a9c5e" stroke-width="1.2" fill="none" opacity="0.5" stroke-dasharray="5,4"/>
     <polyline points="80,220 90,175 135,155 130,100 280,130 230,245 210,270 195,210 100,250 95,195 80,220" stroke="#1a6bc8" stroke-width="1.2" fill="none" opacity="0.4" stroke-dasharray="5,4"/>
-
     <text x="175" y="310" text-anchor="middle" font-size="9.5" fill="#aaa" font-family="Segoe UI, Arial, sans-serif">Tour length: ~4,820 km (ant 1, green)</text>
     <text x="175" y="324" text-anchor="middle" font-size="9.5" fill="#aaa" font-family="Segoe UI, Arial, sans-serif">Tour length: ~5,190 km (ant 2, blue)</text>
-
-    
     <line x1="350" y1="30" x2="350" y2="400" stroke="#ddd" stroke-width="1.2"/>
-
-    
     <text x="530" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Iteration 80 — Trails Converged</text>
     <text x="530" y="38" text-anchor="middle" font-size="10" fill="#aaa" font-family="Segoe UI, Arial, sans-serif">Strong trail on near-optimal tour. Weak links evaporated (ρ=0.1).</text>
-
-    
     <circle cx="435" cy="220" r="9" fill="#c8441a"/>  
     <circle cx="485" cy="100" r="9" fill="#c8441a"/>  
     <circle cx="565" cy="270" r="9" fill="#c8441a"/>  
@@ -923,8 +742,6 @@ If all variables were continuous (not integers), the problem would be a simple <
     <circle cx="455" cy="250" r="9" fill="#c8441a"/>  
     <circle cx="490" cy="155" r="9" fill="#c8441a"/>  
     <circle cx="450" cy="195" r="9" fill="#c8441a"/>  
-
-    
     <g font-size="9" font-family="Segoe UI, Arial, sans-serif" fill="#c8441a">
       <text x="420" y="218">MUM</text>
       <text x="490" y="97">DEL</text>
@@ -937,8 +754,6 @@ If all variables were continuous (not integers), the problem would be a simple <
       <text x="496" y="152">JAI</text>
       <text x="454" y="192">SRT</text>
     </g>
-
-    
     <g stroke="#eee" stroke-width="0.6" opacity="0.5">
       <line x1="435" y1="220" x2="565" y2="270"/>
       <line x1="435" y1="220" x2="635" y2="130"/>
@@ -948,9 +763,6 @@ If all variables were continuous (not integers), the problem would be a simple <
       <line x1="565" y1="270" x2="445" y2="175"/>
       <line x1="490" y1="155" x2="635" y2="130"/>
     </g>
-
-    
-    
     <g stroke="#c8441a" fill="none">
       <line x1="435" y1="220" x2="455" y2="250" stroke-width="4.5" opacity=".8"/>  
       <line x1="455" y1="250" x2="450" y2="195" stroke-width="4.5" opacity=".8"/>  
@@ -963,18 +775,13 @@ If all variables were continuous (not integers), the problem would be a simple <
       <line x1="585" y1="245" x2="565" y2="270" stroke-width="4" opacity=".75"/> 
       <line x1="565" y1="270" x2="435" y2="220" stroke-width="3.5" opacity=".65"/> 
     </g>
-
-    
     <g fill="#c8441a">
       <polygon points="455,250 448,241 459,241" opacity=".8"/>
       <polygon points="485,100 479,110 490,108" opacity=".8"/>
       <polygon points="635,130 626,123 628,134" opacity=".8"/>
     </g>
-
     <text x="530" y="310" text-anchor="middle" font-size="10" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Best tour: ~3,440 km — 28% shorter than random</text>
     <text x="530" y="326" text-anchor="middle" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">MUM→PNQ→SRT→AMD→JAI→DEL→KOL→HYD→CHE→BLR→MUM</text>
-
-    
     <rect x="370" y="345" width="310" height="46" rx="8" fill="#fff9f6" stroke="#f0c8b8" stroke-width="1"/>
     <text x="385" y="360" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif" font-weight="700">Pheromone strength:</text>
     <line x1="385" y1="376" x2="415" y2="376" stroke="#c8441a" stroke-width="5" opacity=".8"/>
@@ -985,22 +792,16 @@ If all variables were continuous (not integers), the problem would be a simple <
   </svg>
 <figcaption>ACO on a 10-City TSP: Pheromone Trail Evolution Across Iterations</figcaption>
 </figure>
-
-<h3 id="the-aco-algorithm">The ACO Algorithm</h3>
-
+<h3 id="the-aco-algorithm">14.5.2 The ACO Algorithm</h3>
 <div class="steps">
-  <div class="step"><div class="step-num green">1</div><div class="step-body"><strong>Initialize pheromone τ uniformly</strong> across all edges. Set heuristic desirability η (e.g., 1/distance for TSP).</div></div>
-  <div class="step"><div class="step-num green">2</div><div class="step-body"><strong>Each ant constructs a solution</strong> probabilistically. At each node i, ant chooses next node j with probability:<br><br><span class="mono" style="background:var(--cream);border:1px solid var(--border);padding:6px 12px;display:inline-block;border-radius:6px;font-size:14px;margin-top:4px">P(i→j) = [τᵢⱼ]ᵅ · [ηᵢⱼ]ᵝ / Σ [τ]ᵅ·[η]ᵝ</span><br><br>α controls pheromone influence, β controls heuristic influence.</div></div>
-  <div class="step"><div class="step-num green">3</div><div class="step-body"><strong>Evaporate pheromone</strong> on all edges: τᵢⱼ ← (1−ρ)·τᵢⱼ. This prevents premature convergence.</div></div>
-  <div class="step"><div class="step-num green">4</div><div class="step-body"><strong>Deposit pheromone</strong> proportional to solution quality. Better solutions lay more trail: τᵢⱼ += Q/L_k (Q=constant, L_k=tour length).</div></div>
-  <div class="step"><div class="step-num green">5</div><div class="step-body"><strong>Repeat</strong> for all ants, all iterations. Return best solution found.</div></div>
+  <div class="step"><div class="step-num green">1</div><div class="step-body"><strong>Initialize.</strong> Put the same pheromone level <span class="math inline">\(\tau_0\)</span> on every edge, and give each edge a heuristic desirability, typically <span class="math inline">\(\eta_{ij} = 1/d_{ij}\)</span> for the TSP, so nearby cities look more attractive.</div></div>
+  <div class="step"><div class="step-num green">2</div><div class="step-body"><strong>Each ant builds a solution.</strong> At city <span class="math inline">\(i\)</span>, ant <span class="math inline">\(k\)</span> moves to an unvisited city <span class="math inline">\(j\)</span> with probability<span class="math display">\[P_{ij}^{k} = \frac{\tau_{ij}^{\alpha}\,\eta_{ij}^{\beta}}{\sum_{l \in \mathcal{N}_i^{k}} \tau_{il}^{\alpha}\,\eta_{il}^{\beta}}\]</span><strong>Where:</strong> <span class="math inline">\(\tau_{ij}\)</span> = pheromone on edge <span class="math inline">\((i, j)\)</span>, <span class="math inline">\(d_{ij}\)</span> = distance, <span class="math inline">\(\mathcal{N}_i^{k}\)</span> = cities ant <span class="math inline">\(k\)</span> has not yet visited, <span class="math inline">\(\alpha, \beta\)</span> = how much pheromone and distance matter. In words: strong trails and short hops are likely, but every option keeps some chance.</div></div>
+  <div class="step"><div class="step-num green">3</div><div class="step-body"><strong>Evaporate.</strong> Weaken every trail, <span class="math inline">\(\tau_{ij} \leftarrow (1 - \rho)\,\tau_{ij}\)</span>, where <span class="math inline">\(\rho\)</span> is the evaporation rate (e.g. 0.1). This prevents premature convergence.</div></div>
+  <div class="step"><div class="step-num green">4</div><div class="step-body"><strong>Deposit.</strong> Each ant <span class="math inline">\(k\)</span> adds pheromone to every edge on its tour, <span class="math inline">\(\tau_{ij} \leftarrow \tau_{ij} + Q/L_k\)</span>, where <span class="math inline">\(L_k\)</span> = its tour length and <span class="math inline">\(Q\)</span> = a constant. Shorter tours lay more trail.</div></div>
+  <div class="step"><div class="step-num green">5</div><div class="step-body"><strong>Repeat</strong> for all ants over many iterations, and return the best solution found.</div></div>
 </div>
-
-
 <figure class="rich-figure">
 <svg viewBox="0 0 700 240" xmlns="http://www.w3.org/2000/svg" width="100%">
-    
-    
     <text x="175" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#888" font-family="Segoe UI, Arial, sans-serif">Iteration 5 — Diffuse trails</text>
     <g id="cities-early">
       <circle cx="100" cy="100" r="7" fill="#0f0f14"/><text x="100" y="83" text-anchor="middle" font-size="9" fill="#555" font-family="Segoe UI, Arial, sans-serif">City A</text>
@@ -1008,22 +809,16 @@ If all variables were continuous (not integers), the problem would be a simple <
       <circle cx="260" cy="90" r="7" fill="#0f0f14"/><text x="260" y="74" text-anchor="middle" font-size="9" fill="#555" font-family="Segoe UI, Arial, sans-serif">City C</text>
       <circle cx="240" cy="180" r="7" fill="#0f0f14"/>
       <circle cx="130" cy="185" r="7" fill="#0f0f14"/>
-      
       <line x1="107" y1="100" x2="173" y2="63" stroke="#2a9c5e" stroke-width="1" opacity=".4"/>
       <line x1="107" y1="104" x2="133" y2="181" stroke="#2a9c5e" stroke-width="1" opacity=".4"/>
       <line x1="187" y1="63" x2="253" y2="87" stroke="#2a9c5e" stroke-width="1.5" opacity=".5"/>
       <line x1="253" y1="97" x2="243" y2="173" stroke="#2a9c5e" stroke-width="1" opacity=".4"/>
       <line x1="137" y1="183" x2="233" y2="181" stroke="#2a9c5e" stroke-width="1" opacity=".4"/>
       <line x1="130" y1="178" x2="105" y2="107" stroke="#2a9c5e" stroke-width="1" opacity=".4"/>
-      
       <line x1="107" y1="96" x2="237" y2="175" stroke="#2a9c5e" stroke-width="0.8" opacity=".25"/>
       <line x1="181" y1="67" x2="133" y2="179" stroke="#2a9c5e" stroke-width="0.8" opacity=".25"/>
     </g>
-
-    
     <line x1="350" y1="20" x2="350" y2="220" stroke="#ddd" stroke-width="1"/>
-
-    
     <text x="520" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Iteration 80 — Converged trail</text>
     <g>
       <circle cx="410" cy="100" r="7" fill="#0f0f14"/><text x="410" y="83" text-anchor="middle" font-size="9" fill="#555" font-family="Segoe UI, Arial, sans-serif">City A</text>
@@ -1031,59 +826,42 @@ If all variables were continuous (not integers), the problem would be a simple <
       <circle cx="570" cy="90" r="7" fill="#0f0f14"/><text x="570" y="74" text-anchor="middle" font-size="9" fill="#555" font-family="Segoe UI, Arial, sans-serif">City C</text>
       <circle cx="550" cy="180" r="7" fill="#0f0f14"/>
       <circle cx="440" cy="185" r="7" fill="#0f0f14"/>
-      
       <line x1="417" y1="100" x2="483" y2="63" stroke="#c8441a" stroke-width="4" opacity=".8"/>
       <line x1="497" y1="63" x2="563" y2="87" stroke="#c8441a" stroke-width="4" opacity=".8"/>
       <line x1="563" y1="97" x2="553" y2="173" stroke="#c8441a" stroke-width="4" opacity=".8"/>
       <line x1="545" y1="180" x2="448" y2="182" stroke="#c8441a" stroke-width="4" opacity=".8"/>
       <line x1="440" y1="178" x2="415" y2="107" stroke="#c8441a" stroke-width="4" opacity=".8"/>
-      
       <line x1="417" y1="96" x2="548" y2="174" stroke="#2a9c5e" stroke-width="0.5" opacity=".15"/>
       <line x1="491" y1="67" x2="443" y2="179" stroke="#2a9c5e" stroke-width="0.5" opacity=".15"/>
     </g>
   </svg>
-<figcaption>ACO Probability Formula: How an Ant Chooses Its Next City</figcaption>
+<figcaption>Pheromone on a five-city tour: diffuse trails at iteration 5, one converged tour by iteration 80</figcaption>
 </figure>
-
-<h3 id="when-to-use-aco">When to Use ACO</h3>
-
-<blockquote>
-<p><strong>ACO's Sweet Spot:</strong> ACO is purpose-built for <strong>graph traversal problems</strong>: TSP, vehicle routing, network routing, job shop scheduling with sequence dependencies. It naturally handles dynamic problems (road closures, demand changes) because pheromone adapts in real time. ❌ Not ideal for continuous optimization (use PSO or CMA-ES instead).</p>
-</blockquote>
-
+<h3 id="when-to-use-aco">14.5.3 When to Use ACO</h3>
+<p>ACO is built for <strong>graph and path problems</strong>: the TSP, vehicle routing, network routing, and job-shop scheduling with sequence-dependent setups. It handles dynamic problems (road closures, demand changes) well because the pheromone adapts as conditions change. It is a poor fit for continuous optimization, where particle swarm optimization (PSO) or CMA-ES work better.</p>
 <div class="practical-example">
-<div class="pe-label">Real-World ML Use Case</div>
-<h4>Telecom Network Routing (AntNet)</h4>
-  <p><strong>Problem:</strong> Route internet packets through a dynamic network of 500 routers. Link loads fluctuate. Failures happen. Minimize end-to-end latency.</p>
-  <p><strong>Why ACO?</strong> The network is a graph. Optimal routing changes in real time. ACO's pheromone naturally fades on congested paths — exactly what you want.</p>
-  <p><strong>AntNet system</strong> (studied by Swisscom and BT): Synthetic ants probe routes every few milliseconds, updating routing tables via pheromone. The system reduced average packet delay by 18–35% vs. shortest-path routing under heavy load, and recovered automatically from link failures in under 200ms — no central controller needed.*</p>
-  <p class="ref">* Di Caro & Dorigo, "AntNet: Distributed Stigmergetic Control for Communications Networks," <em>Journal of Artificial Intelligence Research</em> 9 (1998) — seminal paper; the AntNet routing principles it established are directly incorporated into modern SDN adaptive routing research. For a current review: Blum & Roli, "Metaheuristics in Combinatorial Optimization," <em>ACM Computing Surveys</em> 55(9) (2023).</p>
+<div class="pe-label">Real-World Use Case — Network Routing</div>
+<p><strong>AntNet.</strong> In a communications network, link loads fluctuate and links fail, so the best route for a packet keeps changing. AntNet (Di Caro and Dorigo, 1998) sends small “ant” packets to probe routes and update each router’s table with pheromone-like scores, so congested paths fade automatically. In simulations of realistic network topologies, it delivered lower delay and higher throughput than standard shortest-path routing under heavy load, and it adapted to failures without a central controller.</p>
 </div>
-
-
 <h2 id="multi-objective-optimization-the-pareto-front">14.6 Multi-Objective Optimization & The Pareto Front</h2>
-
 <div class="algo-card">
   <div class="algo-card-header purple">
     <div class="algo-icon">⚖️</div>
     <div class="algo-card-title">
-      <h3 id="multi-objective-optimization">Multi-Objective Optimization</h3>
+      <h3 id="multi-objective-optimization">14.6.1 Multi-Objective Optimization</h3>
       <p>Simultaneous optimization of competing objectives · NSGA-II, MOEA/D · Zitzler & Deb, 1999–2002</p>
     </div>
   </div>
   <div class="algo-card-body">
-    <p>Most real problems have multiple, conflicting objectives. A portfolio must <em>maximize return and minimize risk</em>. A car engine must <em>maximize power and minimize emissions</em>. A supply chain must <em>minimize cost and maximize reliability</em>. There is no single "best" solution — there is a family of best trade-offs.</p>
+    <p>Most real problems have conflicting objectives. A portfolio should <em>maximize return and minimize risk</em>; a supply chain should <em>minimize cost and maximize reliability</em>; the depot wants <em>fewer vans and fewer late parcels</em>. There is no single best solution, only a family of best trade-offs.</p>
   </div>
 </div>
-
-<h3 id="the-pareto-front-a-frontier-of-best-trade-offs">The Pareto Front — A Frontier of Best Trade-offs</h3>
-
-<p>A solution <strong>x</strong> is <em>Pareto-optimal</em> if there is no other solution that improves one objective without worsening another. The set of all Pareto-optimal solutions forms the <strong>Pareto Front</strong> — the efficient frontier of the problem.</p>
-
-
+<h3 id="the-pareto-front-a-frontier-of-best-trade-offs">14.6.2 The Pareto Front — A Frontier of Best Trade-offs</h3>
+<p>With objectives <span class="math inline">\(f_1, \dots, f_m\)</span> to minimize, solution <span class="math inline">\(\mathbf{x}\)</span> <strong>dominates</strong> solution <span class="math inline">\(\mathbf{y}\)</span> when</p>
+<p><span class="math display">\[f_i(\mathbf{x}) \le f_i(\mathbf{y}) \ \text{ for all } i \quad \text{and} \quad f_j(\mathbf{x}) \lt f_j(\mathbf{y}) \ \text{ for at least one } j\]</span></p>
+<p>In words: <span class="math inline">\(\mathbf{x}\)</span> is at least as good on every objective and strictly better on one. A solution is <strong>Pareto-optimal</strong> if nothing dominates it, and the set of all Pareto-optimal solutions is the <strong>Pareto front</strong>, the efficient frontier of the problem.</p>
 <figure class="rich-figure">
 <svg viewBox="0 0 680 310" xmlns="http://www.w3.org/2000/svg" width="100%">
-    
     <line x1="70" y1="250" x2="620" y2="250" stroke="#ccc" stroke-width="1.5"/>
     <line x1="70" y1="250" x2="70" y2="30" stroke="#ccc" stroke-width="1.5"/>
     <text x="345" y="282" text-anchor="middle" font-size="12" fill="#888" font-family="Segoe UI, Arial, sans-serif">Risk (σ) →</text>
@@ -1092,81 +870,54 @@ If all variables were continuous (not integers), the problem would be a simple <
     <text x="560" y="262" font-size="10" fill="#aaa" font-family="monospace">High</text>
     <text x="55" y="250" text-anchor="end" font-size="10" fill="#aaa" font-family="monospace">Low</text>
     <text x="55" y="50" text-anchor="end" font-size="10" fill="#aaa" font-family="monospace">High</text>
-
-    
     <path d="M 180,210 C 230,190 290,155 370,120 430,98 490,85 560,78 L 560,250 L 70,250 Z" fill="#ffe4dc" opacity=".3"/>
-
-    
-    <path d="M 140,225 C 180,210 230,190 290,155 350,125 430,98 500,83 560,75" stroke="#c8441a" stroke-width="3" fill="none"/>
-
-    
+    <path d="M 140,225 C 180,210 230,190 290,155 C 350,125 430,98 500,83 L 560,75" stroke="#c8441a" stroke-width="3" fill="none"/>
     <circle cx="200" cy="230" r="5" fill="#bbb"/><text x="206" y="243" font-size="9" fill="#aaa" font-family="Segoe UI, Arial, sans-serif">dominated</text>
     <circle cx="350" cy="180" r="5" fill="#bbb"/>
     <circle cx="420" cy="160" r="5" fill="#bbb"/>
     <circle cx="300" cy="210" r="5" fill="#bbb"/>
     <circle cx="470" cy="145" r="5" fill="#bbb"/>
-
-    
     <circle cx="140" cy="225" r="7" fill="#c8441a"/>
     <circle cx="200" cy="195" r="7" fill="#c8441a"/>
     <circle cx="290" cy="155" r="7" fill="#c8441a"/>
     <circle cx="380" cy="118" r="7" fill="#c8441a"/>
     <circle cx="460" cy="93" r="7" fill="#c8441a"/>
     <circle cx="545" cy="78" r="7" fill="#c8441a"/>
-
-    
     <text x="138" y="218" font-size="9.5" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif" text-anchor="end">Low risk,<tspan x="138" dy="11">low return</tspan></text>
     <text x="548" y="72" font-size="9.5" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">High return,<tspan x="548" dy="11">high risk</tspan></text>
     <text x="294" y="148" font-size="9.5" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">Balanced<tspan x="294" dy="11">✦ Sweet spot</tspan></text>
-
-    
     <circle cx="100" cy="50" r="5" fill="none" stroke="#2a9c5e" stroke-width="1.5" stroke-dasharray="3,2"/>
     <text x="108" y="54" font-size="9" fill="#2a9c5e" font-family="Segoe UI, Arial, sans-serif">Utopia point (impossible)</text>
-
-    
     <text x="260" y="240" font-size="10" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif" opacity=".7">← Pareto Front (efficient frontier)</text>
-
-    
     <text x="330" y="195" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">Dominated region:</text>
-    <text x="330" y="208" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">worse in ≥1 obj, equal in rest</text>
+    <text x="330" y="208" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">worse in ≥1 obj, no better in rest</text>
   </svg>
 <figcaption>Pareto Front: Return vs. Risk (Portfolio Example)</figcaption>
 </figure>
-
-<h3 id="nsga-ii-the-workhorse-algorithm">NSGA-II: The Workhorse Algorithm</h3>
-
-<p>The <strong>Non-dominated Sorting Genetic Algorithm II</strong> (NSGA-II) is the most widely used multi-objective evolutionary algorithm. It extends a GA with two key ideas:</p>
-
+<h3 id="nsga-ii-the-workhorse-algorithm">14.6.3 NSGA-II: The Workhorse Algorithm</h3>
+<p>The <strong>Non-dominated Sorting Genetic Algorithm II</strong> (NSGA-II) is the most widely used multi-objective evolutionary algorithm. It extends a GA in three ways:</p>
 <div class="steps">
-  <div class="step"><div class="step-num purple">1</div><div class="step-body"><strong>Non-dominated sorting.</strong> Rank solutions into Pareto fronts: Front 1 = no solution dominates them. Front 2 = only Front 1 dominates them. And so on. Solutions on lower fronts are "better."</div></div>
-  <div class="step"><div class="step-num purple">2</div><div class="step-body"><strong>Crowding distance.</strong> Within the same front, prefer solutions that are more spread out (higher crowding distance). This preserves diversity along the Pareto front — crucial for giving decision-makers a rich set of options.</div></div>
-  <div class="step"><div class="step-num purple">3</div><div class="step-body"><strong>Elite preservation.</strong> Combine parent and offspring populations, sort by rank + crowding distance, keep the top N. The algorithm naturally converges toward the Pareto front while maintaining spread.</div></div>
+  <div class="step"><div class="step-num purple">1</div><div class="step-body"><strong>Non-dominated sorting.</strong> Rank solutions into fronts: nothing dominates Front 1, only Front 1 dominates Front 2, and so on. Lower fronts are better.</div></div>
+  <div class="step"><div class="step-num purple">2</div><div class="step-body"><strong>Crowding distance.</strong> Within a front, prefer solutions in sparsely populated regions. This keeps the front spread out and gives decision-makers a wide choice.</div></div>
+  <div class="step"><div class="step-num purple">3</div><div class="step-body"><strong>Elitism.</strong> Merge parents and offspring, sort by front and then crowding distance, and keep the best <span class="math inline">\(N\)</span>. The population converges toward the Pareto front while staying spread out.</div></div>
 </div>
-
-
 <figure class="rich-figure">
 <svg viewBox="0 0 660 280" xmlns="http://www.w3.org/2000/svg" width="100%">
     <line x1="60" y1="240" x2="600" y2="240" stroke="#ccc" stroke-width="1.2"/>
     <line x1="60" y1="240" x2="60" y2="30" stroke="#ccc" stroke-width="1.2"/>
     <text x="330" y="264" text-anchor="middle" font-size="11" fill="#888" font-family="Segoe UI, Arial, sans-serif">Objective 1 (minimize) →</text>
-    <text x="18" y="140" text-anchor="middle" font-size="11" fill="#888" font-family="Segoe UI, Arial, sans-serif" transform="rotate(-90,18,140)">Objective 2 (minimize) →</text>
-
-    
+    <text x="18" y="140" text-anchor="middle" font-size="11" fill="#888" font-family="Segoe UI, Arial, sans-serif" transform="rotate(-90,18,140)">Objective 2 (maximize) →</text>
     <circle cx="120" cy="200" r="8" fill="#c8441a"/><text x="120" y="192" font-size="9" text-anchor="middle" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">a</text>
     <circle cx="200" cy="155" r="8" fill="#c8441a"/><text x="200" y="147" font-size="9" text-anchor="middle" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">b</text>
     <circle cx="310" cy="110" r="8" fill="#c8441a"/><text x="310" y="102" font-size="9" text-anchor="middle" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">c</text>
     <circle cx="430" cy="80" r="8" fill="#c8441a"/><text x="430" y="72" font-size="9" text-anchor="middle" fill="#c8441a" font-family="Segoe UI, Arial, sans-serif">d</text>
     <path d="M 120,200 C 155,175 220,145 310,110 380,88 410,80 430,80" stroke="#c8441a" stroke-width="1.5" fill="none" opacity=".4" stroke-dasharray="4,3"/>
     <text x="540" y="90" font-size="11" fill="#c8441a" font-weight="700" font-family="Segoe UI, Arial, sans-serif">Front 1</text>
-
-    
     <circle cx="175" cy="210" r="7" fill="#c8941a"/><text x="175" y="202" font-size="9" text-anchor="middle" fill="#c8941a" font-family="Segoe UI, Arial, sans-serif">e</text>
     <circle cx="270" cy="165" r="7" fill="#c8941a"/><text x="270" y="157" font-size="9" text-anchor="middle" fill="#c8941a" font-family="Segoe UI, Arial, sans-serif">f</text>
     <circle cx="380" cy="130" r="7" fill="#c8941a"/>
     <path d="M 175,210 C 220,190 280,155 380,130" stroke="#c8941a" stroke-width="1.3" fill="none" opacity=".4" stroke-dasharray="4,3"/>
     <text x="540" y="130" font-size="11" fill="#c8941a" font-weight="700" font-family="Segoe UI, Arial, sans-serif">Front 2</text>
-
-    
     <circle cx="240" cy="210" r="7" fill="#1a6bc8"/><text x="240" y="202" font-size="9" text-anchor="middle" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">g</text>
     <circle cx="360" cy="185" r="7" fill="#1a6bc8"/>
     <circle cx="460" cy="150" r="7" fill="#1a6bc8"/>
@@ -1175,28 +926,17 @@ If all variables were continuous (not integers), the problem would be a simple <
   </svg>
 <figcaption>Non-Dominated Sorting: Pareto Ranks Across Two Objectives</figcaption>
 </figure>
-
-<blockquote>
-<p><strong>Key Insight:</strong> The Pareto front doesn't give you <em>the</em> answer — it gives you the <em>space of best answers</em>. A human decision-maker then chooses a point on the front based on their preferences. This is far more powerful than forcing a single weighted objective, which buries the trade-off structure.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> A Pareto front does not give you <em>the</em> answer; it gives you the <em>space of best answers</em>. A decision-maker then picks a point, which is more transparent than fixing weights for one combined objective in advance.</p>
 </blockquote>
-
 <div class="practical-example">
-<div class="pe-label">Real-World ML Use Case</div>
-<h4>Portfolio Optimization at a Quantitative Hedge Fund</h4>
-  <p><strong>Problem:</strong> Construct a portfolio of 200 assets. Objectives: maximize expected return, minimize portfolio variance (risk), minimize drawdown, minimize turnover (transaction costs).</p>
-  <p><strong>Why MOO + Pareto?</strong> A single-objective approach forces you to weight objectives, which is subjective. The Pareto front reveals the <em>actual trade-off curve</em> — a risk manager and a return-maximizing PM can each pick their preferred point.</p>
-  <p><strong>Approach:</strong> NSGA-II over 200 assets, objectives: E[r], σ², max drawdown. Run for 2,000 generations with population 300. The resulting Pareto front surface gives portfolio managers a dashboard showing exactly how much extra risk is required for each extra 0.1% of return — a genuinely superior decision tool vs. mean-variance optimization alone.*</p>
-  <p class="ref">* Deb et al., "A fast and elitist multiobjective genetic algorithm: NSGA-II," <em>IEEE Transactions on Evolutionary Computation</em> 6(2) (2002) — 40,000+ citations, still the benchmark MOO algorithm. For a current survey: Talbi, "Machine Learning into Metaheuristics," <em>ACM Computing Surveys</em> 54(6) (2021); portfolio application: Liagkouras & Metaxiotis, "Efficient Portfolio Construction with the Use of Multiobjective Evolutionary Algorithms," <em>J. of Portfolio Management</em> 42(1) (2015).</p>
+<div class="pe-label">Real-World Use Case — Portfolio Construction</div>
+<p><strong>Return versus risk.</strong> Imagine a quantitative fund building a portfolio from 200 assets with four goals: maximize expected return <span class="math inline">\(\E[r]\)</span>, and minimize variance <span class="math inline">\(\sigma^2\)</span>, maximum drawdown and turnover. NSGA-II (population 300, 2,000 generations) instead returns a Pareto front showing how much extra risk each extra 0.1% of return costs, so the risk manager and the portfolio manager can each pick a point knowingly.</p>
 </div>
-
-
 <hr />
-
 <h2 id="chapter-14-summary">Chapter 14 Summary</h2>
-
-<p>Operational Research is the engine beneath the world's most consequential systems — from how your packages arrive on time to how hospitals staff their ICUs. In this chapter we toured four foundational pillars of the OR practitioner's toolkit.</p>
-
-
+<p>For the depot in the opening story, the recipe is: formulate the routes as a VRP, give them to a solver, switch to a metaheuristic if the problem is too large or messy, and show the manager the cost-versus-lateness Pareto front. The four tools compare like this:</p>
+<div class="table-wrap">
 <table>
   <thead>
     <tr><th>Method</th><th>Best Problem Type</th><th>Guarantee</th><th>Scale</th><th>Real-World Fit</th></tr>
@@ -1205,8 +945,8 @@ If all variables were continuous (not integers), the problem would be a simple <
     <tr>
       <td>OR Solvers (Gurobi / OR-Tools)</td>
       <td>LP, MIP, CP, VRP, scheduling</td>
-      <td>Optimal (if feasible)</td>
-      <td>~10⁵–10⁷ vars</td>
+      <td>Proven optimal (given enough time)</td>
+      <td><span class="math inline">\(\sim 10^5\text{–}10^7\)</span> variables</td>
       <td>Logistics, planning, finance</td>
     </tr>
     <tr>
@@ -1232,10 +972,8 @@ If all variables were continuous (not integers), the problem would be a simple <
     </tr>
   </tbody>
 </table>
-
+</div>
 <h3 id="decision-guide-picking-your-algorithm">Decision Guide: Picking Your Algorithm</h3>
-
-
 <figure class="rich-figure">
 <svg viewBox="0 0 700 340" xmlns="http://www.w3.org/2000/svg" width="100%">
     <defs>
@@ -1243,48 +981,33 @@ If all variables were continuous (not integers), the problem would be a simple <
         <path d="M0,0 L0,6 L8,3 z" fill="#888"/>
       </marker>
     </defs>
-    
     <rect x="270" y="10" width="160" height="40" rx="20" fill="#0f0f14"/>
     <text x="350" y="35" text-anchor="middle" font-size="13" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-weight="700">OR Problem</text>
-
-    
     <line x1="350" y1="50" x2="350" y2="80" stroke="#888" stroke-width="1.3" marker-end="url(#arr3)"/>
     <rect x="220" y="80" width="260" height="38" rx="6" fill="#fff0cc" stroke="#c8941a" stroke-width="1.3"/>
     <text x="350" y="101" text-anchor="middle" font-size="12" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">Multiple conflicting objectives?</text>
-
-    
     <line x1="480" y1="99" x2="580" y2="99" stroke="#888" stroke-width="1.3" marker-end="url(#arr3)"/>
     <text x="528" y="93" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">YES</text>
     <rect x="580" y="82" width="110" height="34" rx="6" fill="#ecdcff" stroke="#8b44c8" stroke-width="1.5"/>
     <text x="635" y="103" text-anchor="middle" font-size="11" font-weight="700" fill="#6b1acc" font-family="Segoe UI, Arial, sans-serif">NSGA-II / MOO</text>
-
-    
     <line x1="350" y1="118" x2="350" y2="148" stroke="#888" stroke-width="1.3" marker-end="url(#arr3)"/>
     <text x="356" y="136" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">NO</text>
     <rect x="205" y="148" width="290" height="38" rx="6" fill="#fff0cc" stroke="#c8941a" stroke-width="1.3"/>
     <text x="350" y="165" text-anchor="middle" font-size="12" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">Problem fits LP/MIP/CP structure?</text>
-    <text x="350" y="178" text-anchor="middle" font-size="9.5" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">&lt; ~100k vars, clean math?</text>
-
-    
+    <text x="350" y="178" text-anchor="middle" font-size="9.5" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">&lt; ~10k binary vars, clean math?</text>
     <line x1="495" y1="165" x2="575" y2="165" stroke="#888" stroke-width="1.3" marker-end="url(#arr3)"/>
     <text x="534" y="158" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">YES</text>
     <rect x="575" y="148" width="115" height="34" rx="6" fill="#dceeff" stroke="#1a6bc8" stroke-width="1.5"/>
     <text x="632" y="169" text-anchor="middle" font-size="11" font-weight="700" fill="#1a6bc8" font-family="Segoe UI, Arial, sans-serif">OR Solver</text>
-
-    
     <line x1="350" y1="186" x2="350" y2="218" stroke="#888" stroke-width="1.3" marker-end="url(#arr3)"/>
     <text x="356" y="205" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">NO</text>
     <rect x="210" y="218" width="280" height="38" rx="6" fill="#fff0cc" stroke="#c8941a" stroke-width="1.3"/>
     <text x="350" y="235" text-anchor="middle" font-size="12" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">Problem is a graph/path traversal?</text>
     <text x="350" y="248" text-anchor="middle" font-size="9.5" fill="#9a6a00" font-family="Segoe UI, Arial, sans-serif">TSP, routing, network flow?</text>
-
-    
     <line x1="490" y1="235" x2="575" y2="235" stroke="#888" stroke-width="1.3" marker-end="url(#arr3)"/>
     <text x="531" y="228" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">YES</text>
     <rect x="575" y="218" width="115" height="34" rx="6" fill="#d4f5e4" stroke="#2a9c5e" stroke-width="1.5"/>
     <text x="632" y="239" text-anchor="middle" font-size="11" font-weight="700" fill="#1a7a4a" font-family="Segoe UI, Arial, sans-serif">ACO</text>
-
-    
     <line x1="350" y1="256" x2="350" y2="288" stroke="#888" stroke-width="1.3" marker-end="url(#arr3)"/>
     <text x="356" y="275" font-size="9.5" fill="#888" font-family="Segoe UI, Arial, sans-serif">NO</text>
     <rect x="260" y="288" width="180" height="38" rx="6" fill="#ffe4dc" stroke="#c8441a" stroke-width="1.5"/>
@@ -1292,46 +1015,53 @@ If all variables were continuous (not integers), the problem would be a simple <
   </svg>
 <figcaption>Algorithm Selection Flowchart</figcaption>
 </figure>
-
 <h3 id="key-takeaways-18">Key Takeaways</h3>
-
 <div class="takeaway-grid">
   <div class="takeaway-item">
     <div class="t-icon">🔭</div>
     <strong>Try a solver first</strong>
-    If your problem fits LP/MIP and has clean math, a modern solver like Gurobi or OR-Tools will outperform any custom metaheuristic on medium-scale instances. Reach for metaheuristics when the problem is too large or structurally complex.
+    If the problem fits LP, MIP or CP with clean math, OR-Tools or Gurobi will usually beat a custom metaheuristic. Go custom only when it is too large or too messy.
   </div>
   <div class="takeaway-item">
     <div class="t-icon">🧬</div>
     <strong>GAs for combinatorial chaos</strong>
-    When the search space is exponentially large, gradients are absent, and you can encode solutions as chromosomes — genetic algorithms are a natural, robust choice with decades of real-world deployment.
+    When the space is huge, gradients are absent and solutions encode naturally as chromosomes, a genetic algorithm is a robust, proven choice.
   </div>
   <div class="takeaway-item">
     <div class="t-icon">🐜</div>
     <strong>ACO for dynamic graphs</strong>
-    Ant Colony Optimization is uniquely suited to routing and graph problems where the environment changes. The pheromone evaporation mechanism provides implicit adaptivity that is difficult to replicate with static algorithms.
+    Ant colony optimization suits routing and graph problems that change over time; evaporating pheromone gives it built-in adaptivity.
   </div>
   <div class="takeaway-item">
     <div class="t-icon">⚖️</div>
     <strong>Multi-objective = better decisions</strong>
-    Single-objective optimization buries trade-offs inside your weight choices. The Pareto front surfaces them explicitly, enabling better-informed decisions by stakeholders — and is almost always worth the extra algorithmic complexity.
+    A weighted single objective hides trade-offs inside the weights. A Pareto front shows them, so stakeholders can choose knowingly.
   </div>
   <div class="takeaway-item">
     <div class="t-icon">⏱️</div>
     <strong>Approximation is often enough</strong>
-    In practice, a solution within 2–5% of optimal delivered in 1 second beats a provably optimal solution delivered in 10 hours. Always benchmark against business time requirements before insisting on exact methods.
+    A plan within 2–5% of optimal in one second usually beats a proven optimum in ten hours. Check the business deadline before insisting on exact methods.
   </div>
   <div class="takeaway-item">
     <div class="t-icon">🧱</div>
     <strong>Problem encoding is everything</strong>
-    In metaheuristics, how you encode the solution is often more important than which algorithm you pick. A bad encoding makes crossover meaningless. A good encoding encodes domain knowledge directly into the search structure.
+    In metaheuristics, how you encode a solution often matters more than which algorithm you pick: a good encoding builds domain knowledge into the search.
   </div>
 </div>
-
-
-
-
-
+<h2 id="further-reading-ch14">Sources and Further Reading</h2>
+<details class="deep-dive"><summary>Sources cited in this chapter</summary>
+<ul>
+<li><strong>UPS ORION</strong> (savings, drivers routed daily): Holland, Levis, Nuggehalli, Santilli &amp; Winters, “UPS Optimizes Delivery Routes,” <em>Interfaces</em> 47(1):8–23 (2017), Franz Edelman Award paper.</li>
+<li><strong>TSP</strong>: Applegate, Bixby, Chvátal &amp; Cook, <em>The Traveling Salesman Problem: A Computational Study</em>, Princeton University Press (2006).</li>
+<li><strong>Nobel Prizes linked to OR</strong>: Kantorovich and Koopmans (1975, optimal allocation of resources), Markowitz (1990, portfolio selection), Nash (1994, game theory).</li>
+<li><strong>Solvers</strong>: Gurobi Optimizer Reference Manual (gurobi.com/documentation); Google OR-Tools documentation (developers.google.com/optimization); Achterberg, “SCIP: Solving Constraint Integer Programs,” <em>Mathematical Programming Computation</em> 1(1) (2009), a detailed account of modern branch and cut.</li>
+<li><strong>Vehicle routing benchmarks</strong>: Uchoa et al., “New benchmark instances for the Capacitated Vehicle Routing Problem,” <em>European Journal of Operational Research</em> 257(3) (2017).</li>
+<li><strong>Nurse rostering</strong>: Ceschia, Dang, De Causmaecker, Haspeslagh &amp; Schaerf, “The Second International Nurse Rostering Competition,” <em>Annals of Operations Research</em> 274:171–186 (2019); Burke et al., “A classification of hyper-heuristic approaches,” <em>Handbook of Metaheuristics</em> (2019).</li>
+<li><strong>Inventory</strong>: Porras &amp; Dekker, “An inventory control system for spare parts at a refinery,” <em>European Journal of Operational Research</em> 184(1) (2008); Rego &amp; Mesquita, “Inventory management in unplanned maintenance of aircraft: a hybrid approach,” <em>Computers &amp; Industrial Engineering</em> 79 (2015); Minner, “Multiple-supplier inventory models in supply chain management,” <em>International Journal of Production Economics</em> 81–82 (2003).</li>
+<li><strong>Ant colony optimization</strong>: Di Caro &amp; Dorigo, “AntNet: Distributed Stigmergetic Control for Communications Networks,” <em>Journal of Artificial Intelligence Research</em> 9 (1998); Blum &amp; Roli, “Metaheuristics in Combinatorial Optimization: Overview and Conceptual Comparison,” <em>ACM Computing Surveys</em> 35(3):268–308 (2003).</li>
+<li><strong>Multi-objective optimization</strong>: Deb et al., “A fast and elitist multiobjective genetic algorithm: NSGA-II,” <em>IEEE Transactions on Evolutionary Computation</em> 6(2) (2002); Talbi, “Machine Learning into Metaheuristics,” <em>ACM Computing Surveys</em> 54(6) (2021); Liagkouras &amp; Metaxiotis, “Efficient Portfolio Construction with the Use of Multiobjective Evolutionary Algorithms,” <em>Journal of Portfolio Management</em> 42(1) (2015).</li>
+</ul>
+</details>
 <div class="chapter-nav">
   <a href="chapter-13.html">&larr; Chapter 13: Time Series and Forecasting</a>
   <a href="index.html" class="nav-home">Home</a>

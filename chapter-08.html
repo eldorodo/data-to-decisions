@@ -11,11 +11,23 @@
 </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="description" content="Supervised learning needs labels; unsupervised learning finds structure without them. This chapter covers clustering, dimensionality reduction and anomaly…" />
   <meta name="author" content="Hariram Subramanian Gopal" />
   <title>Chapter 08: Unsupervised Learning | Data to Decisions</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231d4ed8%22/%3E%3Ctext x=%2232%22 y=%2243%22 font-family=%22Georgia,serif%22 font-size=%2232%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22%3EDD%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <script>
-  window.MathJax = { svg: { fontCache: 'local' } };
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]'], ['$$', '$$']],
+      processEscapes: true,
+      macros: { R: '\\mathbb{R}', E: '\\mathbb{E}', Var: '\\operatorname{Var}', Cov: '\\operatorname{Cov}', argmax: '\\operatorname*{arg\\,max}', argmin: '\\operatorname*{arg\\,min}' }
+    },
+    svg: { fontCache: 'global', scale: 1, minScale: 0.6, mtextInheritFont: true },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
   (function () {
     var srcs = [
       'mathjax/tex-svg-full.js',
@@ -32,17 +44,15 @@
     })(0);
   })();
   </script>
+  <script src="book.js" defer></script>
 </head>
-<body>
+<body class="chapter">
 <div class="chapter-nav">
   <a href="chapter-07.html">&larr; Chapter 07: Model Evaluation and Validation</a>
   <a href="index.html" class="nav-home">Home</a>
   <a href="chapter-09.html">Chapter 09: Recommendation Systems &rarr;</a>
 </div>
-<h1 id="chapter-08-unsupervised-learning">Chapter 08: Unsupervised
-
-Learning</h1>
-
+<h1 id="chapter-08-unsupervised-learning">Chapter 08: Unsupervised Learning</h1>
 <div class="lab-card">
   <div class="lab-card-header">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5l4 7H5l4-7V3z"/><path d="M3 21h18"/><circle cx="12" cy="16" r="1"/></svg>
@@ -53,178 +63,60 @@ Learning</h1>
     <a href="labs/ch07_unsupervised.html" target="_blank">Lab 1: K-Means Simulator</a><a href="labs/advanced_unsupervised.html" target="_blank">Lab 2: t-SNE / UMAP Playground</a>
   </div>
 </div>
-
-
+<div class="tldr"><div class="tldr-label">In a nutshell</div><ul>
+<li>Unsupervised learning finds structure in data that has no labels: groups (clustering), simpler coordinates (dimensionality reduction) and oddities (anomaly detection).</li>
+<li>Each clustering method assumes a different cluster shape, so choose by your data and judge the result with internal metrics plus domain sense.</li>
+<li>PCA compresses data linearly and is safe in production pipelines; t-SNE and UMAP are mainly for looking at data, not modeling it.</li>
+<li>You will be able to segment data, reduce its dimensions, flag anomalies and learn compact representations with autoencoders.</li>
+</ul></div>
 <h2 id="chapter-scope-6">8.0 Chapter Scope</h2>
-
-<p>Supervised learning needs labels. Unsupervised learning finds
-
-structure in raw data without them. This chapter covers the three main
-
-branches: clustering (grouping similar points), dimensionality reduction
-
-(compressing representations), and anomaly detection (finding the
-
-unusual).</p>
-
-<p>In practice, anomaly detection often grows into its own topic because
-
-it touches unsupervised learning, monitoring, fraud, security, and
-
-quality control. So this chapter keeps anomaly detection as a short
-
-orientation while going deeper on clustering and representation
-
-learning.</p>
-
-<p><strong>What you will learn:</strong></p>
-
-<table>
-
-<colgroup>
-
-<col style="width: 20%" />
-
-<col style="width: 80%" />
-
-</colgroup>
-
-<thead>
-
-<tr>
-
-<th>Section</th>
-
-<th>Topic</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>8.1</td>
-
-<td>Clustering: K-Means, DBSCAN, hierarchical, GMM</td>
-
-</tr>
-
-<tr>
-
-<td>8.2</td>
-
-<td>Dimensionality reduction: PCA, t-SNE, UMAP</td>
-
-</tr>
-
-<tr>
-
-<td>8.3</td>
-
-<td>Anomaly detection: brief orientation and how it connects to
-
-unsupervised learning</td>
-
-</tr>
-
-<tr>
-
-<td>8.4</td>
-
-<td>Autoencoders and representation learning</td>
-
-</tr>
-
-<tr>
-
-<td>8.5</td>
-
-<td>Choosing the right method</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<p><strong>Prerequisites:</strong> Linear algebra (Chapter 2), model
-
-evaluation concepts (Chapter 7).</p>
-
-<hr />
-
+<p class="story-hook">Imagine your first week on an online store's analytics team. You are handed two million customer records and one question: "What kinds of customers do we have?" There is no label column, no right answer to check against and no accuracy score. Every method in this chapter is a way to answer that question, and to judge whether the answer is any good.</p>
+<p>Supervised learning needs labels; unsupervised learning finds structure without them. This chapter covers clustering, dimensionality reduction and anomaly detection (as a practical orientation), plus autoencoders, which learn compact representations.</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/unsupervised_learning_map.svg" alt="Unsupervised learning: three families — clustering (group), dimensionality reduction (compress), anomaly detection (flag unusual)">
-
 <figcaption>
-
 Unsupervised learning: three families — clustering (group), dimensionality reduction (compress), anomaly detection (flag unusual)
-
 </figcaption>
-
 </figure>
-
-<blockquote>
-
-<p><strong>Key:</strong> Unsupervised learning is used for exploration,
-
-compression, preprocessing, and detecting what you didn’t know to look
-
-for.</p>
-
-</blockquote>
-
+<p><strong>What you will learn:</strong></p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Section</th><th>Topic</th></tr>
+</thead>
+<tbody>
+<tr><td>8.1</td><td>Clustering: K-Means, DBSCAN, hierarchical clustering, GMMs, and evaluating clusters without labels</td></tr>
+<tr><td>8.2</td><td>Dimensionality reduction: PCA (with a worked example), t-SNE, UMAP</td></tr>
+<tr><td>8.3</td><td>Anomaly detection: Isolation Forest, LOF, One-Class SVM, autoencoders</td></tr>
+<tr><td>8.4</td><td>Autoencoders, representation learning and VAEs</td></tr>
+<tr><td>8.5</td><td>Choosing the right method, and common pitfalls</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Prerequisites:</strong> linear algebra (Chapter 2), model evaluation (Chapter 7) and, ideally, section 4.6 on dimensionality reduction (Chapter 4).</p>
 <hr />
-
 <h2 id="clustering-finding-groups">8.1 Clustering — Finding Groups</h2>
-
 <h3 id="the-core-problem">8.1.1 The Core Problem</h3>
-
-<p>You have data points with no labels. You want to discover which
-
-points are similar and should be grouped together.</p>
-
+<p>You have data points with no labels and want to find groups of similar points. In the store example, each customer becomes a vector of features (say, how recently, how often and how much they buy), and clustering looks for groups of nearby vectors.</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/kmeans_before_after.svg" alt="K-means clustering: unlabeled points are assigned to the nearest centroid (marked with X) and color-coded by cluster">
-
 <figcaption>
-
 K-means clustering: unlabeled points are assigned to the nearest centroid (marked with X) and color-coded by cluster
-
 </figcaption>
-
 </figure>
-
 <h3 id="k-means">8.1.2 K-Means</h3>
-
-<p>The default clustering baseline. Fast, simple, works well when
-
-clusters are roughly spherical and similar-sized.</p>
-
-<p><strong>Algorithm:</strong> 1. Pick k initial centroids (use
-
-k-means++ seeding: <code>init='k-means++'</code>) 2. Assign each point
-
-to nearest centroid 3. Recompute each centroid as mean of assigned
-
-points 4. Repeat 2–3 until assignments stop changing</p>
-
-<p>The objective is to minimize total within-cluster sum of squared
-
-distances (inertia):</p>
-
+<p>K-Means is the default baseline: fast, simple, and effective when clusters are roughly round and similar in size.</p>
+<ol>
+<li>Pick <span class="math inline">\(k\)</span> starting centroids. k-means++ seeding (<code>init='k-means++'</code>) spreads them out.</li>
+<li>Assign each point to its nearest centroid.</li>
+<li>Move each centroid to the mean of its assigned points.</li>
+<li>Repeat steps 2–3 until the assignments stop changing.</li>
+</ol>
+<p>This minimizes the within-cluster sum of squared distances, called <strong>inertia</strong>:</p>
 <p><span class="math display">\[
-
-J = \sum_{k=1}^{K} \sum_{x_i \in C_k} \|x_i - \mu_k\|^2
-
+J = \sum_{k=1}^{K} \sum_{\mathbf{x}_i \in C_k} \lVert \mathbf{x}_i - \boldsymbol{\mu}_k \rVert^2
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(J\)</span> = inertia (within-cluster sum of squared distances), <span class="math inline">\(K\)</span> = number of clusters, <span class="math inline">\(C_k\)</span> = set of points in cluster <span class="math inline">\(k\)</span>, <span class="math inline">\(\mu_k\)</span> = centroid of cluster <span class="math inline">\(k\)</span>.</p>
-
+<p class="where"><strong>Where:</strong> <span class="math inline">\(J\)</span> = inertia, <span class="math inline">\(K\)</span> = number of clusters, <span class="math inline">\(C_k\)</span> = the set of points in cluster <span class="math inline">\(k\)</span>, <span class="math inline">\(\mathbf{x}_i\)</span> = a data point, <span class="math inline">\(\boldsymbol{\mu}_k\)</span> = the centroid of cluster <span class="math inline">\(k\)</span>. <em>In words:</em> the total squared distance from points to their centroids. Each step lowers it, so the algorithm converges, possibly to a local optimum.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb263-1"><a href="#cb263-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.cluster <span class="im">import</span> KMeans</span>
 <span id="cb263-2"><a href="#cb263-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb263-3"><a href="#cb263-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -233,50 +125,25 @@ J = \sum_{k=1}^{K} \sum_{x_i \in C_k} \|x_i - \mu_k\|^2
 <span id="cb263-6"><a href="#cb263-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb263-7"><a href="#cb263-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Inertia: </span><span class="sc">{</span>kmeans<span class="sc">.</span>inertia_<span class="sc">:.1f}</span><span class="ss">&quot;</span>)         <span class="co"># within-cluster SSQ</span></span>
 <span id="cb263-8"><a href="#cb263-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Centers: </span><span class="sc">{</span>kmeans<span class="sc">.</span>cluster_centers_<span class="sc">.</span>shape<span class="sc">}</span><span class="ss">&quot;</span>) <span class="co"># (k, n_features)</span></span></code></pre></div>
-
-<p><strong>Choosing k — the Elbow Method:</strong></p>
-
+<h4>Choosing k</h4>
+<p>The <strong>elbow method</strong> plots inertia against <span class="math inline">\(k\)</span> and looks for the "elbow" where extra clusters stop helping much:</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/kmeans_elbow.svg" alt="Choosing k: inertia elbow method (drop flattens) and silhouette score peak both point to k=3">
-
 <figcaption>
-
 Choosing k: inertia elbow method (drop flattens) and silhouette score peak both point to k=3
-
 </figcaption>
-
 </figure>
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb264-1"><a href="#cb264-1" aria-hidden="true" tabindex="-1"></a>inertias <span class="op">=</span> []</span>
 <span id="cb264-2"><a href="#cb264-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">12</span>):</span>
 <span id="cb264-3"><a href="#cb264-3" aria-hidden="true" tabindex="-1"></a>    km <span class="op">=</span> KMeans(n_clusters<span class="op">=</span>k, n_init<span class="op">=</span><span class="dv">10</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span>
 <span id="cb264-4"><a href="#cb264-4" aria-hidden="true" tabindex="-1"></a>    km.fit(X)</span>
 <span id="cb264-5"><a href="#cb264-5" aria-hidden="true" tabindex="-1"></a>    inertias.append(km.inertia_)</span>
 <span id="cb264-6"><a href="#cb264-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot inertias vs k, look for the elbow</span></span></code></pre></div>
-
-<p><strong>Silhouette Score</strong> — internal evaluation without
-
-ground truth labels:</p>
-
+<p>The <strong>silhouette score</strong> asks how well each point fits its own cluster compared with the next-best one:</p>
 <p><span class="math display">\[
-
-s(i) = \frac{b(i) - a(i)}{\max(a(i), b(i))}
-
+s(i) = \frac{b(i) - a(i)}{\max\{a(i),\, b(i)\}}
 \]</span></p>
-
-<ul>
-
-<li>a(i) = mean distance to other points in same cluster (cohesion)</li>
-
-<li>b(i) = mean distance to points in nearest other cluster
-
-(separation)</li>
-
-<li>Range: -1 (wrong cluster) to +1 (tight, well-separated)</li>
-
-</ul>
-
+<p class="where"><strong>Where:</strong> <span class="math inline">\(a(i)\)</span> = mean distance from point <span class="math inline">\(i\)</span> to the rest of its cluster (cohesion), <span class="math inline">\(b(i)\)</span> = mean distance to the nearest other cluster (separation). <span class="math inline">\(s(i)\)</span> runs from <span class="math inline">\(-1\)</span> (wrong cluster) to <span class="math inline">\(+1\)</span> (tight and well separated); pick the <span class="math inline">\(k\)</span> with the highest average.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb265-1"><a href="#cb265-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> silhouette_score</span>
 <span id="cb265-2"><a href="#cb265-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Try multiple k values, pick highest silhouette</span></span>
 <span id="cb265-3"><a href="#cb265-3" aria-hidden="true" tabindex="-1"></a>best_k, best_score <span class="op">=</span> <span class="dv">2</span>, <span class="op">-</span><span class="dv">1</span></span>
@@ -286,69 +153,24 @@ s(i) = \frac{b(i) - a(i)}{\max(a(i), b(i))}
 <span id="cb265-7"><a href="#cb265-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> score <span class="op">&gt;</span> best_score:</span>
 <span id="cb265-8"><a href="#cb265-8" aria-hidden="true" tabindex="-1"></a>        best_k, best_score <span class="op">=</span> k, score</span>
 <span id="cb265-9"><a href="#cb265-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Best k=</span><span class="sc">{</span>best_k<span class="sc">}</span><span class="ss">, silhouette=</span><span class="sc">{</span>best_score<span class="sc">:.3f}</span><span class="ss">&quot;</span>)</span></code></pre></div>
-
-<p><strong>K-Means limitations:</strong> assumes spherical similar-sized
-
-clusters; sensitive to outliers; must specify k; can hit local optima
-
-(run with n_init=10+).</p>
-
+<p><strong>Limitations:</strong> K-Means assumes round, similar-sized clusters, is sensitive to outliers and feature scale, needs <span class="math inline">\(k\)</span> in advance, and can stop at a local optimum (keep <code>n_init</code> at 10 or more).</p>
 <div class="practical-example">
-
 <div class="pe-label">Real-World ML Use Case — K-Means Clustering</div>
-
-<strong>Customer segmentation for targeted marketing.</strong> A retail bank applies K-Means (k=5) to cluster customers based on RFM features: Recency (days since last transaction), Frequency (transactions per month), and Monetary value (average transaction amount). The resulting segments — high-value loyalists, at-risk churners, occasional spenders, new customers, and dormant accounts — each receive a tailored marketing campaign. K-Means is ideal here because the features are numeric, clusters are roughly spherical after standardisation, and the business needs interpretable, mutually exclusive segments. The elbow method with silhouette scoring identifies k=5 as the stable configuration.
-
+<p><strong>Customer segmentation (the opening story).</strong> The store standardizes three RFM features: recency (days since the last order), frequency (orders per month) and monetary value (average spend). Elbow and silhouette both point to <span class="math inline">\(k = 5\)</span>: loyal high spenders, at-risk regulars, occasional buyers, newcomers and dormant accounts, each with its own campaign. K-Means fits because the features are numeric, the clusters are roughly round after scaling, and marketing wants simple, non-overlapping groups.</p>
 </div>
-
-<h3 id="dbscan-density-based-clustering">8.1.3 DBSCAN — Density-Based
-
-Clustering</h3>
-
-<p>Groups densely packed points, labels sparse points as noise. Does not
-
-require specifying k.</p>
-
-<p>Two parameters: <code>eps</code> (neighbourhood radius) and
-
-<code>min_samples</code> (minimum points to form a core point).</p>
-
-<p><strong>Three point types:</strong></p>
-
-<table style="border-collapse:collapse; margin:16px 0; width:100%; max-width:600px;">
-<thead><tr>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1; color:#4f46e5; width:25%;">Point Type</th>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1; color:#4f46e5; width:75%;">Definition</th>
-</tr></thead>
-<tbody>
-<tr>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#166534;">Core</td>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;">Has &ge; <code>min_samples</code> neighbours within <code>eps</code> radius. Forms the backbone of clusters.</td>
-</tr>
-<tr>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#1e40af;">Border</td>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;">Within <code>eps</code> of a core point, but does not itself have enough neighbours to be core. Belongs to a cluster but sits on its edge.</td>
-</tr>
-<tr>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#dc2626;">Noise</td>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;">Not within <code>eps</code> of any core point &mdash; gets label &minus;1. These are the outliers DBSCAN identifies.</td>
-</tr>
-</tbody>
-</table>
-
-
+<h3 id="dbscan-density-based-clustering">8.1.3 DBSCAN — Density-Based Clustering</h3>
+<p>DBSCAN groups points in dense regions and labels isolated points as noise. Instead of <span class="math inline">\(k\)</span>, you set <code>eps</code>, the neighborhood radius, and <code>min_samples</code>, the neighbors a point needs to be a core point. That gives three kinds of point:</p>
+<ul>
+<li><strong>Core:</strong> has at least <code>min_samples</code> neighbors within <code>eps</code>. Core points form the backbone of a cluster.</li>
+<li><strong>Border:</strong> within <code>eps</code> of a core point but without enough neighbors of its own, so it sits on a cluster's edge.</li>
+<li><strong>Noise:</strong> not within <code>eps</code> of any core point. It gets the label <code>-1</code>; these are the outliers DBSCAN finds.</li>
+</ul>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/dbscan_density_clusters.svg" alt="DBSCAN visual intuition: dense regions become clusters, border points attach to clusters, and isolated points are labeled as noise">
-
 <figcaption>
-
 DBSCAN visual intuition: dense regions become clusters, border points attach to clusters, and isolated points are labeled as noise
-
 </figcaption>
-
 </figure>
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb267-1"><a href="#cb267-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.cluster <span class="im">import</span> DBSCAN</span>
 <span id="cb267-2"><a href="#cb267-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb267-3"><a href="#cb267-3" aria-hidden="true" tabindex="-1"></a>db <span class="op">=</span> DBSCAN(eps<span class="op">=</span><span class="fl">0.5</span>, min_samples<span class="op">=</span><span class="dv">5</span>)</span>
@@ -357,53 +179,25 @@ DBSCAN visual intuition: dense regions become clusters, border points attach to 
 <span id="cb267-6"><a href="#cb267-6" aria-hidden="true" tabindex="-1"></a>n_clusters <span class="op">=</span> <span class="bu">len</span>(<span class="bu">set</span>(labels)) <span class="op">-</span> (<span class="dv">1</span> <span class="cf">if</span> <span class="op">-</span><span class="dv">1</span> <span class="kw">in</span> labels <span class="cf">else</span> <span class="dv">0</span>)</span>
 <span id="cb267-7"><a href="#cb267-7" aria-hidden="true" tabindex="-1"></a>n_noise    <span class="op">=</span> (labels <span class="op">==</span> <span class="op">-</span><span class="dv">1</span>).<span class="bu">sum</span>()</span>
 <span id="cb267-8"><a href="#cb267-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Clusters: </span><span class="sc">{</span>n_clusters<span class="sc">}</span><span class="ss">, Noise: </span><span class="sc">{</span>n_noise<span class="sc">}</span><span class="ss">&quot;</span>)</span></code></pre></div>
-
-<p><strong>Choosing eps:</strong> plot sorted k-nearest-neighbour
-
-distances and find the “knee.”</p>
-
+<p><strong>Choosing eps:</strong> sort every point's distance to its <code>min_samples</code>-th nearest neighbor and look for the "knee" where the curve shoots up.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb268-1"><a href="#cb268-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.neighbors <span class="im">import</span> NearestNeighbors</span>
 <span id="cb268-2"><a href="#cb268-2" aria-hidden="true" tabindex="-1"></a>nbrs <span class="op">=</span> NearestNeighbors(n_neighbors<span class="op">=</span><span class="dv">5</span>).fit(X)</span>
 <span id="cb268-3"><a href="#cb268-3" aria-hidden="true" tabindex="-1"></a>distances, _ <span class="op">=</span> nbrs.kneighbors(X)</span>
 <span id="cb268-4"><a href="#cb268-4" aria-hidden="true" tabindex="-1"></a>knee_dist <span class="op">=</span> np.sort(distances[:, <span class="op">-</span><span class="dv">1</span>])</span>
 <span id="cb268-5"><a href="#cb268-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot knee_dist — the knee value is your eps</span></span></code></pre></div>
-
-<p>DBSCAN strengths: arbitrary cluster shapes, built-in outlier
-
-detection, no k required. DBSCAN weaknesses: eps and min_samples are
-
-sensitive; struggles when cluster densities vary.</p>
-
+<p><strong>Strengths:</strong> any cluster shape, built-in outlier detection, no <span class="math inline">\(k\)</span>. <strong>Weaknesses:</strong> sensitive to <code>eps</code> and <code>min_samples</code>, and one <code>eps</code> cannot fit clusters of very different density (HDBSCAN can).</p>
 <div class="practical-example">
-
 <div class="pe-label">Real-World ML Use Case — DBSCAN</div>
-
-<strong>Geospatial hotspot detection for ride-sharing.</strong> Uber and Lyft use DBSCAN to identify pickup and drop-off hotspots from GPS coordinate clusters. Unlike K-Means, DBSCAN naturally handles the irregular shapes of city zones (an airport terminal, a stadium, a downtown street grid) and flags isolated rides as noise rather than forcing them into a cluster. Setting eps ≈ 200 metres and min_samples ≈ 5 identifies dense pickup zones that become pre-positioned driver staging areas. The same DBSCAN approach is used in epidemiology to detect spatial disease clusters of irregular shape and in logistics to group delivery addresses into efficient zones.
-
+<p><strong>Pickup hotspots (hypothetical).</strong> A ride-sharing service could run DBSCAN on pickup GPS points with <code>eps</code> of about 200 meters and <code>min_samples</code> of about 5. Unlike K-Means, it follows irregular zones such as an airport terminal or a stadium and leaves one-off pickups as noise. The dense zones become driver staging areas; epidemiologists use the same idea to find disease clusters.</p>
 </div>
-
 <h3 id="hierarchical-clustering">8.1.4 Hierarchical Clustering</h3>
-
-<p>Builds a tree (dendrogram) of nested clusters. Cut the tree at any
-
-height to get any number of clusters — no need to commit to k
-
-upfront.</p>
-
+<p>Hierarchical (agglomerative) clustering starts with every point as its own cluster and repeatedly merges the closest pair. The merge history forms a tree, the <strong>dendrogram</strong>. Cut the tree at any height to get that many clusters, so you need not commit to <span class="math inline">\(k\)</span> up front.</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/hierarchical_dendrogram.svg" alt="Hierarchical clustering: nearby points merge first, a dendrogram records merge height, and a horizontal cut defines the final clusters">
-
 <figcaption>
-
 Hierarchical clustering: nearby points merge first, a dendrogram records merge height, and a horizontal cut defines the final clusters
-
 </figcaption>
-
 </figure>
-
-<!-- Inline dendrogram SVG removed — the generated figure above already illustrates the concept -->
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb270-1"><a href="#cb270-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> scipy.cluster.hierarchy <span class="im">import</span> dendrogram, linkage</span>
 <span id="cb270-2"><a href="#cb270-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb270-3"><a href="#cb270-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.cluster <span class="im">import</span> AgglomerativeClustering</span>
@@ -418,53 +212,24 @@ Hierarchical clustering: nearby points merge first, a dendrogram records merge h
 <span id="cb270-12"><a href="#cb270-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Then cluster at chosen k</span></span>
 <span id="cb270-13"><a href="#cb270-13" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AgglomerativeClustering(n_clusters<span class="op">=</span><span class="dv">4</span>, linkage<span class="op">=</span><span class="st">&#39;ward&#39;</span>)</span>
 <span id="cb270-14"><a href="#cb270-14" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> model.fit_predict(X)</span></code></pre></div>
-
-<p>Linkage methods: <strong>Ward</strong> (minimize within-cluster
-
-variance) is the default recommendation. Complete = max distance;
-
-Average = mean distance; Single = min distance (prone to chaining).</p>
-
+<p>The <strong>linkage</strong> rule defines "closest". <em>Ward</em> (the usual default) merges the pair that least increases within-cluster variance; <em>complete</em>, <em>average</em> and <em>single</em> use the largest, mean and smallest distance between the clusters' points. Single linkage is prone to "chaining" into long, straggly clusters.</p>
+<div class="practical-example">
+<div class="pe-label">Real-World ML Use Case — Hierarchical Clustering</div>
+<p><strong>Gene expression profiling.</strong> Researchers cluster expression profiles (thousands of genes across hundreds of tumor samples) hierarchically. The dendrogram shows which genes move together and which patients share patterns, at any level of detail. This kind of analysis first identified the molecular subtypes of breast cancer (luminal A, luminal B, HER2-enriched, basal-like), which now help guide treatment.</p>
+</div>
 <h3 id="gaussian-mixture-models-gmm">8.1.5 Gaussian Mixture Models (GMM)</h3>
-
-<p>GMM is probabilistic clustering — each cluster is a Gaussian. Points
-
-get soft assignments: a probability of belonging to each cluster.</p>
-
+<p>A GMM treats the data as a blend of <span class="math inline">\(K\)</span> Gaussian (bell-shaped) clusters. Each point gets a <strong>soft assignment</strong>: a probability of belonging to each cluster.</p>
 <p><span class="math display">\[
-
-p(x) = \sum_{k=1}^{K} \pi_k \cdot \mathcal{N}(x \mid \mu_k, \Sigma_k)
-
+p(\mathbf{x}) = \sum_{k=1}^{K} \pi_k \, \mathcal{N}(\mathbf{x} \mid \boldsymbol{\mu}_k, \Sigma_k)
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(K\)</span> = number of Gaussian components, <span class="math inline">\(\pi_k\)</span> = mixing weight (<span class="math inline">\(\sum \pi_k = 1\)</span>), <span class="math inline">\(\mu_k\)</span> = component mean, <span class="math inline">\(\Sigma_k\)</span> = component covariance matrix.</p>
-
+<p class="where"><strong>Where:</strong> <span class="math inline">\(\pi_k\)</span> = mixing weight of component <span class="math inline">\(k\)</span> (the weights sum to 1), <span class="math inline">\(\boldsymbol{\mu}_k\)</span> = its mean, <span class="math inline">\(\Sigma_k\)</span> = its covariance matrix, which sets the cluster's shape and orientation.</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/gmm_soft_assignments.svg" alt="Gaussian Mixture Model intuition: overlapping elliptical clusters give soft cluster probabilities instead of hard boundaries">
-
 <figcaption>
-
 Gaussian Mixture Model intuition: overlapping elliptical clusters give soft cluster probabilities instead of hard boundaries
-
 </figcaption>
-
 </figure>
-
-<table style="border-collapse:collapse; margin:16px 0; font-size:0.92rem; width:100%; max-width:520px;">
-<caption style="text-align:left; font-weight:700; padding-bottom:6px; color:#1e293b;">K-Means vs GMM</caption>
-<thead><tr>
-<th style="text-align:left; padding:8px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Property</th>
-<th style="text-align:left; padding:8px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">K-Means</th>
-<th style="text-align:left; padding:8px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">GMM</th>
-</tr></thead>
-<tbody>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Assignment</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Hard boundaries</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Soft probabilities</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Cluster shape</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Spherical only</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Elliptical shapes OK</td></tr>
-</tbody>
-</table>
-
-
+<p>Compared with K-Means, a GMM gives probabilities instead of hard boundaries, and with full covariance matrices it handles elliptical, overlapping clusters.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb272-1"><a href="#cb272-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.mixture <span class="im">import</span> GaussianMixture</span>
 <span id="cb272-2"><a href="#cb272-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb272-3"><a href="#cb272-3" aria-hidden="true" tabindex="-1"></a>gmm <span class="op">=</span> GaussianMixture(n_components<span class="op">=</span><span class="dv">3</span>, covariance_type<span class="op">=</span><span class="st">&#39;full&#39;</span>, random_state<span class="op">=</span><span class="dv">42</span>)</span>
@@ -475,116 +240,35 @@ Gaussian Mixture Model intuition: overlapping elliptical clusters give soft clus
 <span id="cb272-8"><a href="#cb272-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Choose n_components using BIC (lower = better balance of fit vs complexity)</span></span>
 <span id="cb272-9"><a href="#cb272-9" aria-hidden="true" tabindex="-1"></a>bics <span class="op">=</span> [GaussianMixture(n, random_state<span class="op">=</span><span class="dv">42</span>).fit(X).bic(X) <span class="cf">for</span> n <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">1</span>, <span class="dv">10</span>)]</span>
 <span id="cb272-10"><a href="#cb272-10" aria-hidden="true" tabindex="-1"></a>best_n <span class="op">=</span> np.argmin(bics) <span class="op">+</span> <span class="dv">1</span></span></code></pre></div>
-
-<p>GMM uses EM (Expectation-Maximisation) internally. E-step: assign
-
-points to clusters probabilistically. M-step: update Gaussian parameters
-
-to maximize likelihood.</p>
-
-<h3 id="when-to-use-which-clustering-algorithm">8.1.6 When to Use Which
-
-Clustering Algorithm</h3>
-
+<p>A GMM is fitted with <strong>expectation–maximization (EM)</strong>: the E-step computes each point's cluster probabilities, the M-step re-estimates each Gaussian from them, and the two repeat until the likelihood stops improving. Choose <span class="math inline">\(K\)</span> with BIC, which balances fit against complexity (lower is better).</p>
+<h3 id="when-to-use-which-clustering-algorithm">8.1.6 When to Use Which Clustering Algorithm</h3>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/clustering_method_guide.svg" alt="Clustering method guide: K-Means for fast spherical clusters, DBSCAN for arbitrary shapes and noise, hierarchical clustering for nested structure and dendrograms, and GMM for soft elliptical clusters">
-
 <figcaption>
-
 Clustering method guide: K-Means for fast spherical clusters, DBSCAN for arbitrary shapes and noise, hierarchical clustering for nested structure and dendrograms, and GMM for soft elliptical clusters
-
 </figcaption>
-
 </figure>
-
+<div class="table-wrap">
 <table>
-
 <thead>
-
-<tr>
-
-<th>Method</th>
-
-<th>Best when</th>
-
-<th>Watch out for</th>
-
-</tr>
-
+<tr><th>Method</th><th>Best when</th><th>Watch out for</th></tr>
 </thead>
-
 <tbody>
-
-<tr>
-
-<td>K-Means</td>
-
-<td>You need a fast baseline and clusters are roughly round and similar in size</td>
-
-<td>Fails on non-spherical clusters and outliers</td>
-
-</tr>
-
-<tr>
-
-<td>DBSCAN</td>
-
-<td>You expect irregular cluster shapes and want noise detection built in</td>
-
-<td>Sensitive to <code>eps</code>; struggles with varying densities</td>
-
-</tr>
-
-<tr>
-
-<td>Hierarchical</td>
-
-<td>You want nested structure, a dendrogram, or flexible cut levels</td>
-
-<td>Can be expensive on large datasets</td>
-
-</tr>
-
-<tr>
-
-<td>GMM</td>
-
-<td>You want soft membership or elliptical clusters with overlap</td>
-
-<td>More parameters to tune; can overfit small datasets</td>
-
-</tr>
-
+<tr><td>K-Means</td><td>You need a fast baseline and clusters are roughly round and similar in size</td><td>Fails on non-spherical clusters and outliers</td></tr>
+<tr><td>DBSCAN</td><td>You expect irregular shapes and want noise detection built in</td><td>Sensitive to <code>eps</code>; struggles with varying densities</td></tr>
+<tr><td>Hierarchical</td><td>You want nested structure, a dendrogram or flexible cut levels</td><td>Expensive on large datasets</td></tr>
+<tr><td>GMM</td><td>You want soft membership or elliptical, overlapping clusters</td><td>More parameters; can overfit small datasets</td></tr>
 </tbody>
-
 </table>
-
+</div>
 <h3 id="clustering-evaluation">8.1.7 Clustering Evaluation</h3>
-
-<table style="border-collapse:collapse; margin:16px 0; width:100%; max-width:680px;">
-<caption style="text-align:left; font-weight:700; padding-bottom:6px; color:#1e293b;">Clustering Evaluation Metrics</caption>
-<thead><tr>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1; color:#4f46e5; width:50%;">WITH Ground Truth Labels</th>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1; color:#4f46e5; width:50%;">WITHOUT Ground Truth</th>
-</tr></thead>
-<tbody>
-<tr>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;"><strong>Adjusted Rand Index (ARI)</strong> &mdash; chance-corrected agreement between true and predicted labels. Range: &minus;1 to +1, higher is better.</td>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;"><strong>Silhouette score</strong> &mdash; cohesion vs separation per point. Range: &minus;1 to +1, higher is better.</td>
-</tr>
-<tr>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;"><strong>Normalized Mutual Info (NMI)</strong> &mdash; information-theoretic overlap. Range: 0 to 1, higher is better.</td>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;"><strong>Davies-Bouldin index</strong> &mdash; ratio of within-cluster to between-cluster distances. <em>Lower</em> is better.</td>
-</tr>
-<tr>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;"><strong>Fowlkes-Mallows score</strong> &mdash; geometric mean of precision and recall of cluster pairs. Range: 0 to 1, higher is better.</td>
-  <td style="padding:8px 14px; border-bottom:1px solid #e2e8f0;"><strong>Calinski-Harabasz index</strong> &mdash; ratio of between-cluster to within-cluster variance. Higher is better, but favours convex clusters.</td>
-</tr>
-</tbody>
-</table>
-
-
+<p><strong>Without ground-truth labels</strong> (the usual case), use internal metrics:</p>
+<ul>
+<li><strong>Silhouette score</strong> (8.1.2): cohesion against separation, from <span class="math inline">\(-1\)</span> to <span class="math inline">\(+1\)</span>; higher is better.</li>
+<li><strong>Davies–Bouldin index:</strong> compares each cluster's spread with its distance to the most similar other cluster; lower is better.</li>
+<li><strong>Calinski–Harabasz index:</strong> the ratio of between-cluster to within-cluster variance; higher is better, but it favors convex, blob-like clusters.</li>
+</ul>
+<p><strong>With ground-truth labels</strong> (e.g., when benchmarking an algorithm), use the <strong>adjusted Rand index</strong> (ARI: about 0 for random labels, 1 for a perfect match), <strong>normalized mutual information</strong> (NMI, 0 to 1) or the <strong>Fowlkes–Mallows score</strong> (geometric mean of pairwise precision and recall, 0 to 1).</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb274-1"><a href="#cb274-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> (</span>
 <span id="cb274-2"><a href="#cb274-2" aria-hidden="true" tabindex="-1"></a>    adjusted_rand_score, silhouette_score, davies_bouldin_score</span>
 <span id="cb274-3"><a href="#cb274-3" aria-hidden="true" tabindex="-1"></a>)</span>
@@ -592,73 +276,30 @@ Clustering method guide: K-Means for fast spherical clusters, DBSCAN for arbitra
 <span id="cb274-5"><a href="#cb274-5" aria-hidden="true" tabindex="-1"></a>ari  <span class="op">=</span> adjusted_rand_score(true_labels, pred_labels)  <span class="co"># needs ground truth</span></span>
 <span id="cb274-6"><a href="#cb274-6" aria-hidden="true" tabindex="-1"></a>sil  <span class="op">=</span> silhouette_score(X, pred_labels)               <span class="co"># no ground truth needed</span></span>
 <span id="cb274-7"><a href="#cb274-7" aria-hidden="true" tabindex="-1"></a>db   <span class="op">=</span> davies_bouldin_score(X, pred_labels)           <span class="co"># lower is better</span></span></code></pre></div>
-
-<div class="practical-example">
-
-<div class="pe-label">Real-World ML Use Case — Hierarchical Clustering</div>
-
-<strong>Gene expression profiling and drug discovery.</strong> Pharmaceutical researchers apply hierarchical clustering (Ward linkage) to RNA-seq data from thousands of genes across hundreds of patient samples. The dendrogram reveals which genes co-regulate together and which patient sub-populations share similar expression patterns. Unlike K-Means, hierarchical clustering requires no pre-specified k — researchers can cut the dendrogram at different heights to explore coarse or fine-grained groupings. This has directly led to the discovery of breast cancer subtypes (Luminal A, Luminal B, HER2+, Triple Negative) that now guide treatment decisions globally.
-
-</div>
-
+<p>No metric replaces a sanity check: do the clusters make sense to someone who knows the business?</p>
 <hr />
-
 <h2 id="dimensionality-reduction">8.2 Dimensionality Reduction</h2>
-
-<p>High-dimensional data has three problems: the curse of dimensionality
-
-(distances become meaningless), visualization is impossible, and models
-
-overfit.</p>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
-<caption style="text-align:left; font-weight:700; padding-bottom:6px;">Dimensionality reduction tool summary</caption>
-<thead><tr>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1;">Method</th>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1;">Type</th>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1;">Use for</th>
-</tr></thead>
+<p>High-dimensional data causes three problems: distances become less informative (the curse of dimensionality), you cannot plot it, and models overfit. <a href="chapter-04.html#dimensionality-reduction-pca-t-sne-umap">Section 4.6 of Chapter 4</a> introduced PCA, t-SNE and UMAP as preprocessing tools; here we ask what structure each one discovers and keeps.</p>
+<figure class="rich-figure">
+<img src="figures/generated/07_unsupervised_learning/dimensionality_reduction_toolmap.svg" alt="Dimensionality reduction tool map: PCA preserves linear variance for compression, t-SNE preserves local neighborhoods for visualization, and UMAP balances local structure with a more reusable embedding">
+<figcaption>
+Dimensionality reduction tool map: PCA preserves linear variance for compression, t-SNE preserves local neighborhoods for visualization, and UMAP balances local structure with a more reusable embedding
+</figcaption>
+</figure>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Method</th><th>Type</th><th>Preserves</th><th>Use for</th><th>Maps new data?</th></tr>
+</thead>
 <tbody>
-<tr><td style="padding:6px 14px; font-weight:600; border-bottom:1px solid rgba(0,0,0,0.06);">PCA</td>
-    <td style="padding:6px 14px; border-bottom:1px solid rgba(0,0,0,0.06);">Linear, fast</td>
-    <td style="padding:6px 14px; border-bottom:1px solid rgba(0,0,0,0.06);">Preprocessing and compression</td></tr>
-<tr><td style="padding:6px 14px; font-weight:600; border-bottom:1px solid rgba(0,0,0,0.06);">t-SNE</td>
-    <td style="padding:6px 14px; border-bottom:1px solid rgba(0,0,0,0.06);">Nonlinear, slow</td>
-    <td style="padding:6px 14px; border-bottom:1px solid rgba(0,0,0,0.06);">ONLY visualization</td></tr>
-<tr><td style="padding:6px 14px; font-weight:600;">UMAP</td>
-    <td style="padding:6px 14px;">Nonlinear, faster</td>
-    <td style="padding:6px 14px;">Viz + some global structure preserved</td></tr>
+<tr><td><strong>PCA</strong></td><td>Linear, fast</td><td>Global variance</td><td>Preprocessing and compression (e.g., 100 features to 20)</td><td>Yes</td></tr>
+<tr><td><strong>t-SNE</strong></td><td>Nonlinear, slow</td><td>Local neighborhoods</td><td>2-D or 3-D visualization only</td><td>No</td></tr>
+<tr><td><strong>UMAP</strong></td><td>Nonlinear, faster</td><td>Local plus some global structure</td><td>Visualization; finding structure in embeddings (UMAP, then cluster)</td><td>Yes</td></tr>
 </tbody>
 </table>
-
-<h3 id="pca-principal-component-analysis-1">8.2.1 PCA — Principal Component
-
-Analysis</h3>
-
-<p>If Chapter 4.6 introduced these tools as preprocessing choices, this
-
-section reframes them from the unsupervised side: each method discovers a
-
-smaller representation of the same data, but the type of structure it
-
-preserves is different.</p>
-
-<figure class="rich-figure">
-
-<img src="figures/generated/07_unsupervised_learning/dimensionality_reduction_toolmap.svg" alt="Dimensionality reduction tool map: PCA preserves linear variance for compression, t-SNE preserves local neighborhoods for visualization, and UMAP balances local structure with a more reusable embedding">
-
-<figcaption>
-
-Dimensionality reduction tool map: PCA preserves linear variance for compression, t-SNE preserves local neighborhoods for visualization, and UMAP balances local structure with a more reusable embedding
-
-</figcaption>
-
-</figure>
-
-<p>Finds the directions of maximum variance and projects your data onto them.
-Think of it as finding the best angle to cast a shadow of your data so that points stay as spread-apart as possible.</p>
-
-<!-- Fig 8.2a — The Shadow Analogy (3 panels) -->
+</div>
+<h3 id="pca-principal-component-analysis-1">8.2.1 PCA — Principal Component Analysis</h3>
+<p>PCA finds the directions along which the data varies most and projects the data onto them. Think of casting a shadow of the data: PCA picks the angle at which the shadow stays as spread out as possible.</p>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 280" style="display:block; margin:20px auto; max-width:820px; width:100%;" role="img" aria-label="Shadow analogy: bad projection bunches points, PC1 projection spreads them maximally, PC2 is perpendicular">
   <style>
     .sh-title { font: bold 13px system-ui, sans-serif; }
@@ -667,7 +308,6 @@ Think of it as finding the best angle to cast a shadow of your data so that poin
   </style>
   <rect width="820" height="280" rx="10" fill="#1e1e2e"/>
   <text x="410" y="24" text-anchor="middle" class="sh-title" fill="#e2e8f0">Fig 8.2a &#x2014; The Shadow Analogy: Why Projection Direction Matters</text>
-
   <!-- Panel 1 — Bad projection -->
   <rect x="15" y="38" width="250" height="230" rx="8" fill="#252540"/>
   <text x="140" y="58" text-anchor="middle" class="sh-label" fill="#f87171" font-weight="600">Bad Projection</text>
@@ -702,11 +342,9 @@ Think of it as finding the best angle to cast a shadow of your data so that poin
   <circle cx="50" cy="150" r="3.5" fill="#f87171"/>
   <text x="140" y="215" text-anchor="middle" class="sh-note">Shadows bunched &#x2014; lost structure!</text>
   <text x="140" y="250" text-anchor="middle" class="sh-label" fill="#f87171">&#x2717; Low variance kept</text>
-
   <!-- Arrow panel 1 → 2 -->
   <line x1="268" y1="150" x2="282" y2="150" stroke="#a78bfa" stroke-width="2"/>
   <polygon points="282,150 275,145 275,155" fill="#a78bfa"/>
-
   <!-- Panel 2 — PC1 (best) -->
   <rect x="285" y="38" width="250" height="230" rx="8" fill="#252540"/>
   <text x="410" y="58" text-anchor="middle" class="sh-label" fill="#facc15" font-weight="600">PC1 &#x2014; Best Direction</text>
@@ -738,11 +376,9 @@ Think of it as finding the best angle to cast a shadow of your data so that poin
   <circle cx="458" cy="92" r="3.5" fill="#facc15"/>
   <text x="410" y="215" text-anchor="middle" class="sh-note">Shadows maximally spread!</text>
   <text x="410" y="250" text-anchor="middle" class="sh-label" fill="#4ade80">&#x2713; Maximum variance kept</text>
-
   <!-- Arrow panel 2 → 3 -->
   <line x1="538" y1="150" x2="552" y2="150" stroke="#a78bfa" stroke-width="2"/>
   <polygon points="552,150 545,145 545,155" fill="#a78bfa"/>
-
   <!-- Panel 3 — PC2 (perpendicular) -->
   <rect x="555" y="38" width="250" height="230" rx="8" fill="#252540"/>
   <text x="680" y="58" text-anchor="middle" class="sh-label" fill="#38bdf8" font-weight="600">PC2 &#x2014; Perpendicular to PC1</text>
@@ -765,11 +401,7 @@ Think of it as finding the best angle to cast a shadow of your data so that poin
   <text x="680" y="215" text-anchor="middle" class="sh-note">PC2 captures remaining variance</text>
   <text x="680" y="250" text-anchor="middle" class="sh-label" fill="#38bdf8">Always 90&#xb0; to PC1</text>
 </svg>
-
-<p><strong>The key insight:</strong> PCA finds these best shadow directions automatically, using <em>eigenvectors</em> of the covariance matrix.
-Each eigenvector defines a principal component direction; its <em>eigenvalue</em> tells you how much variance that direction captures.</p>
-
-<!-- Fig 8.2b — Eigenvector vs Regular Vector -->
+<p>These directions are the <strong>eigenvectors</strong> of the covariance matrix: vectors that the matrix only stretches, never rotates. Each one's <strong>eigenvalue</strong> is the variance its component captures.</p>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 240" style="display:block; margin:20px auto; max-width:820px; width:100%;" role="img" aria-label="Eigenvector is only scaled by matrix multiplication, not rotated, unlike a regular vector">
   <style>
     .ev-title { font: bold 13px system-ui, sans-serif; }
@@ -778,7 +410,6 @@ Each eigenvector defines a principal component direction; its <em>eigenvalue</em
   </style>
   <rect width="820" height="240" rx="10" fill="#1e1e2e"/>
   <text x="410" y="24" text-anchor="middle" class="ev-title" fill="#e2e8f0">Fig 8.2b &#x2014; What Makes Eigenvectors Special?</text>
-
   <!-- Left panel — Regular vector -->
   <rect x="15" y="38" width="385" height="190" rx="8" fill="#252540"/>
   <text x="207" y="58" text-anchor="middle" class="ev-label" fill="#94a3b8" font-weight="600">Regular Vector: Av changes direction</text>
@@ -796,7 +427,6 @@ Each eigenvector defines a principal component direction; its <em>eigenvalue</em
   <!-- Rotation arc -->
   <path d="M 190,115 A 40,40 0 0,1 230,135" fill="none" stroke="#a78bfa" stroke-width="1.5"/>
   <text x="225" y="110" class="ev-label" fill="#a78bfa">rotated!</text>
-
   <!-- Right panel — Eigenvector -->
   <rect x="420" y="38" width="385" height="190" rx="8" fill="#252540"/>
   <text x="612" y="58" text-anchor="middle" class="ev-label" fill="#94a3b8" font-weight="600">Eigenvector: Ae = &#x3bb;e (only scaled!)</text>
@@ -817,8 +447,6 @@ Each eigenvector defines a principal component direction; its <em>eigenvalue</em
   <rect x="475" y="195" width="280" height="26" rx="5" fill="#1e1e2e" stroke="#a78bfa" stroke-width="1"/>
   <text x="615" y="213" text-anchor="middle" class="ev-math" fill="#a78bfa">&#x3A3;v = &#x3bb;v &#x2192; v is eigenvector, &#x3bb; is eigenvalue</text>
 </svg>
-
-<!-- Fig 8.2c — Eigenvalue Importance -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 200" style="display:block; margin:20px auto; max-width:820px; width:100%;" role="img" aria-label="Eigenvalues show how much variance each principal component captures: PC1 much more than PC2">
   <style>
     .ei-title { font: bold 13px system-ui, sans-serif; }
@@ -826,7 +454,6 @@ Each eigenvector defines a principal component direction; its <em>eigenvalue</em
   </style>
   <rect width="820" height="200" rx="10" fill="#1e1e2e"/>
   <text x="410" y="22" text-anchor="middle" class="ei-title" fill="#e2e8f0">Fig 8.2c &#x2014; Eigenvalues = Variance Captured by Each PC</text>
-
   <!-- Left panel — Data ellipse + PC arrows -->
   <rect x="15" y="35" width="460" height="155" rx="8" fill="#252540"/>
   <!-- Ellipse representing data cloud -->
@@ -843,7 +470,6 @@ Each eigenvector defines a principal component direction; its <em>eigenvalue</em
   <text x="275" y="89" class="ei-label" fill="#38bdf8">&#x3bb;&#x2082; = 0.92</text>
   <!-- Annotation -->
   <text x="245" y="180" text-anchor="middle" class="ei-label" fill="#94a3b8">Longer arrow = more variance = larger eigenvalue</text>
-
   <!-- Right panel — Bar chart -->
   <rect x="495" y="35" width="310" height="155" rx="8" fill="#252540"/>
   <text x="650" y="55" text-anchor="middle" class="ei-label" fill="#e2e8f0" font-weight="600">Explained Variance</text>
@@ -859,90 +485,48 @@ Each eigenvector defines a principal component direction; its <em>eigenvalue</em
   <line x1="560" y1="158" x2="700" y2="158" stroke="#475569" stroke-width="1"/>
   <text x="650" y="175" text-anchor="middle" class="ei-label" fill="#4ade80">Total = 100%</text>
 </svg>
-
-<h4>Numerical Walkthrough: PCA on Height &#x26; Weight</h4>
-
-<p>Let&#x2019;s walk through PCA end-to-end on a tiny dataset so every number is traceable.
-We have <strong>5 persons</strong> measured on <strong>2 features</strong>: Height (cm) and Weight (kg).</p>
-
-<p><strong>Step 1 &#x2014; Raw data</strong></p>
-
-<p><em>What:</em> Collect your original measurements.<br/>
-<em>Why:</em> This is your starting point &#x2014; PCA will find a compact representation of this table.</p>
-
+<p>The algorithm has four steps:</p>
+<ol>
+<li><strong>Center</strong> the data (and usually standardize it): <span class="math inline">\(\mathbf{X} \leftarrow \mathbf{X} - \bar{\mathbf{x}}\)</span>.</li>
+<li><strong>Compute the covariance matrix:</strong> <span class="math inline">\(\Sigma = \frac{1}{n-1}\mathbf{X}^\top \mathbf{X}\)</span>.</li>
+<li><strong>Eigendecompose it:</strong> <span class="math inline">\(\Sigma \mathbf{v}_k = \lambda_k \mathbf{v}_k\)</span>, sorted so that <span class="math inline">\(\lambda_1 \ge \lambda_2 \ge \dots\)</span></li>
+<li><strong>Project</strong> onto the top <span class="math inline">\(m\)</span> eigenvectors: <span class="math inline">\(\mathbf{Z} = \mathbf{X} \mathbf{V}_m\)</span>.</li>
+</ol>
+<p class="where"><strong>Where:</strong> <span class="math inline">\(\mathbf{X}\)</span> = the <span class="math inline">\(n \times d\)</span> data matrix, <span class="math inline">\(\bar{\mathbf{x}}\)</span> = column means, <span class="math inline">\(\mathbf{v}_k\)</span>, <span class="math inline">\(\lambda_k\)</span> = the <span class="math inline">\(k\)</span>-th principal direction and its variance, <span class="math inline">\(\mathbf{V}_m\)</span> = the top <span class="math inline">\(m\)</span> eigenvectors as columns, <span class="math inline">\(\mathbf{Z}\)</span> = the new coordinates (scores). Component <span class="math inline">\(k\)</span> explains a share <span class="math inline">\(\lambda_k / \sum_j \lambda_j\)</span> of the variance.</p>
+<h4>Numerical Walkthrough: PCA on Height &amp; Weight</h4>
+<p>Five people, two features, every number traceable by hand. <strong>Step 1, center:</strong> subtract the means (180 cm and 75 kg).</p>
+<div class="table-wrap">
 <table>
-<thead><tr><th>Person</th><th>Height (cm)</th><th>Weight (kg)</th></tr></thead>
+<thead><tr><th>Person</th><th>Height (cm)</th><th>Weight (kg)</th><th>Centered height</th><th>Centered weight</th></tr></thead>
 <tbody>
-<tr><td>A</td><td>170</td><td>65</td></tr>
-<tr><td>B</td><td>175</td><td>70</td></tr>
-<tr><td>C</td><td>180</td><td>75</td></tr>
-<tr><td>D</td><td>185</td><td>80</td></tr>
-<tr><td>E</td><td>190</td><td>85</td></tr>
+<tr><td>A</td><td>170</td><td>65</td><td>−10</td><td>−10</td></tr>
+<tr><td>B</td><td>175</td><td>70</td><td>−5</td><td>−5</td></tr>
+<tr><td>C</td><td>180</td><td>75</td><td>0</td><td>0</td></tr>
+<tr><td>D</td><td>185</td><td>80</td><td>+5</td><td>+5</td></tr>
+<tr><td>E</td><td>190</td><td>85</td><td>+10</td><td>+10</td></tr>
 </tbody>
 </table>
-
-<p><strong>Step 2 &#x2014; Center the data</strong></p>
-
-<p><em>What:</em> Subtract each column’s mean so the data is centred at the origin (mean height μ<sub>h</sub>=180, mean weight μ<sub>w</sub>=75).<br/>
-<em>Why:</em> PCA looks for directions of maximum <em>variance</em>. If the data isn’t centred, the mean location dominates and the variance directions are misleading.
-This step makes the data “about the spread,” not about the absolute position.</p>
-
+</div>
+<p><strong>Step 2, covariance</strong> (<span class="math inline">\(n = 5\)</span>, so divide by 4):</p>
+<p><span class="math display">\[
+\Sigma = \frac{1}{4}\mathbf{X}^\top \mathbf{X} = \begin{bmatrix} 62.5 &amp; 62.5 \\ 62.5 &amp; 62.5 \end{bmatrix}
+\]</span></p>
+<p>The diagonal holds the two variances and the off-diagonal their covariance. All four are equal: in this toy data, height and weight are perfectly correlated.</p>
+<p><strong>Step 3, eigendecomposition:</strong> <span class="math inline">\(\lambda_1 = 125\)</span> with <span class="math inline">\(\mathbf{v}_1 = [0.707,\ 0.707]\)</span>, the 45° diagonal (equal parts height and weight), and <span class="math inline">\(\lambda_2 = 0\)</span> with <span class="math inline">\(\mathbf{v}_2 = [0.707,\ -0.707]\)</span>, the perpendicular direction, which has no variance at all.</p>
+<p><strong>Step 4, project onto PC1:</strong> each person's score is the dot product of their centered row with <span class="math inline">\(\mathbf{v}_1\)</span>.</p>
+<div class="table-wrap">
 <table>
-<thead><tr><th>Person</th><th>Height&#x2212;180</th><th>Weight&#x2212;75</th></tr></thead>
+<thead><tr><th>Person</th><th>Centered [H, W]</th><th>PC1 score</th></tr></thead>
 <tbody>
-<tr><td>A</td><td>&#x2212;10</td><td>&#x2212;10</td></tr>
-<tr><td>B</td><td>&#x2212;5</td><td>&#x2212;5</td></tr>
-<tr><td>C</td><td>0</td><td>0</td></tr>
-<tr><td>D</td><td>+5</td><td>+5</td></tr>
-<tr><td>E</td><td>+10</td><td>+10</td></tr>
-</tbody>
-</table>
-
-<p><strong>Step 3 — Compute the covariance matrix</strong></p>
-
-<p><em>What:</em> Build a matrix Σ that measures how each pair of features varies together.
-For our 2-feature example, Σ is a <strong>2×2 matrix</strong> (one row and column per feature: Height, Weight).
-The formula is Σ = X<sup>T</sup>X / (n−1), where X is the centred data from Step 2 (5 rows × 2 columns).<br/>
-<em>Why:</em> The covariance matrix captures <em>all</em> the spread and correlation information.
-PCA’s next step (eigendecomposition) only needs this matrix — not the raw rows.</p>
-
-<pre><code>Σ = [[62.5, 62.5],
-     [62.5, 62.5]]</code></pre>
-
-<p>Reading this matrix: the diagonal (62.5, 62.5) gives the variance of Height and Weight respectively.
-The off-diagonals (62.5) give the covariance between them.
-Since all four values are equal, height and weight are <strong>perfectly correlated</strong> in this toy dataset — when one goes up by 5, so does the other.</p>
-
-<p><strong>Step 4 — Eigendecompose the covariance matrix</strong></p>
-
-<p><em>What:</em> Find the eigenvectors (directions) and eigenvalues (importance) of Σ.
-Each eigenvector points along a principal component; its eigenvalue tells you how much variance lies in that direction.<br/>
-<em>Why:</em> This is the core of PCA — the eigenvectors <em>are</em> the new axes, and the eigenvalues let you rank them and decide how many to keep.</p>
-<ul>
-<li><strong>&#x3bb;&#x2081; = 125</strong> with eigenvector <strong>v&#x2081; = [0.707, 0.707]</strong> &#x2192; the 45&#xb0; diagonal direction (equal parts height + weight)</li>
-<li><strong>&#x3bb;&#x2082; = 0</strong> with eigenvector <strong>v&#x2082; = [0.707, &#x2212;0.707]</strong> &#x2192; perpendicular direction (no variance at all!)</li>
-</ul>
-
-<p><strong>Step 5 — Project onto PC1</strong></p>
-
-<p><em>What:</em> Multiply each centred data row by the chosen eigenvector(s) to get new coordinates (scores).
-Here we keep only PC1, so each person gets one number: score = dot product of their centred [H, W] with v₁ = [0.707, 0.707].<br/>
-<em>Why:</em> This is the actual dimensionality reduction. The 2D table becomes a 1D list of scores — yet those scores capture the maximum possible variance.</p>
-
-<table>
-<thead><tr><th>Person</th><th>Centred [H, W]</th><th>PC1 Score</th></tr></thead>
-<tbody>
-<tr><td>A</td><td>[&#x2212;10, &#x2212;10]</td><td>&#x2212;14.14</td></tr>
-<tr><td>B</td><td>[&#x2212;5, &#x2212;5]</td><td>&#x2212;7.07</td></tr>
+<tr><td>A</td><td>[−10, −10]</td><td>−14.14</td></tr>
+<tr><td>B</td><td>[−5, −5]</td><td>−7.07</td></tr>
 <tr><td>C</td><td>[0, 0]</td><td>0.00</td></tr>
 <tr><td>D</td><td>[+5, +5]</td><td>+7.07</td></tr>
 <tr><td>E</td><td>[+10, +10]</td><td>+14.14</td></tr>
 </tbody>
 </table>
-
-<p>We reduced 2 features to 1 score while retaining <strong>100%</strong> of the variance (&#x3bb;&#x2081;/(&#x3bb;&#x2081;+&#x3bb;&#x2082;) = 125/125).</p>
-
-<!-- Fig 8.2d — Worked Example: Before & After -->
+</div>
+<p>Two features became one score that keeps 100% of the variance: <span class="math inline">\(\lambda_1 / (\lambda_1 + \lambda_2) = 125/125\)</span>.</p>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 230" style="display:block; margin:20px auto; max-width:820px; width:100%;" role="img" aria-label="Before: 5 data points in 2D height-weight space with PC1 diagonal. After: same 5 points projected onto 1D PC1 axis.">
   <style>
     .we-title { font: bold 13px system-ui, sans-serif; }
@@ -952,7 +536,6 @@ Here we keep only PC1, so each person gets one number: score = dot product of th
   </style>
   <rect width="820" height="230" rx="10" fill="#1e1e2e"/>
   <text x="410" y="22" text-anchor="middle" class="we-title" fill="#e2e8f0">Fig 8.2d &#x2014; Worked Example: 2D &#x2192; 1D via PCA</text>
-
   <!-- Left panel — 2D scatter -->
   <rect x="15" y="35" width="385" height="185" rx="8" fill="#252540"/>
   <text x="207" y="55" text-anchor="middle" class="we-label" fill="#e2e8f0" font-weight="600">Before: 2D (Height &#xd7; Weight)</text>
@@ -975,10 +558,8 @@ Here we keep only PC1, so each person gets one number: score = dot product of th
   <text x="260" y="108" text-anchor="middle" class="we-pt" fill="#1e1e2e">D</text>
   <circle cx="310" cy="75" r="7" fill="#38bdf8" opacity="0.9"/>
   <text x="310" y="78" text-anchor="middle" class="we-pt" fill="#1e1e2e">E</text>
-
   <!-- Arrow between panels -->
   <text x="413" y="130" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" fill="#a78bfa" font-weight="700">&#x2192;</text>
-
   <!-- Right panel — 1D projection -->
   <rect x="420" y="35" width="385" height="185" rx="8" fill="#252540"/>
   <text x="612" y="55" text-anchor="middle" class="we-label" fill="#e2e8f0" font-weight="600">After: 1D (PC1 scores)</text>
@@ -1009,23 +590,9 @@ Here we keep only PC1, so each person gets one number: score = dot product of th
   <text x="605" y="178" text-anchor="middle" class="we-label" fill="#4ade80">&#x3bb;&#x2081; = 125 &#x2192; 100% variance kept</text>
   <text x="605" y="196" text-anchor="middle" class="we-note">2 features &#x2192; 1 score, zero info lost</text>
 </svg>
-
-<p>The steps formalised:</p>
-<ol>
-<li><strong>Center</strong> the data: X ← X − mean(X) — <em>remove the mean so variance is all that remains</em></li>
-<li><strong>Compute covariance matrix:</strong> Σ = X<sup>T</sup>X / (n−1) — <em>summarise how features co-vary</em></li>
-<li><strong>Eigendecompose:</strong> Σ v<sub>k</sub> = λ<sub>k</sub> v<sub>k</sub> — <em>find the principal directions and their importance</em></li>
-<li><strong>Project</strong> onto top-k eigenvectors — <em>reduce dimensions while keeping maximum variance</em></li>
-</ol>
-
-<blockquote>
-
-<p><strong>Key:</strong> Always scale before PCA. Unscaled features
-
-dominate for the wrong reason.</p>
-
+<blockquote class="key-point">
+<p><strong>Key:</strong> Standardize before PCA unless all features share the same units and scale; otherwise the feature with the biggest numbers dominates the components. (In the walkthrough both columns happen to have the same spread, so standardizing would not change the answer.)</p>
 </blockquote>
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb277-1"><a href="#cb277-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler</span>
 <span id="cb277-2"><a href="#cb277-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.decomposition <span class="im">import</span> PCA</span>
 <span id="cb277-3"><a href="#cb277-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
@@ -1044,53 +611,27 @@ dominate for the wrong reason.</p>
 <span id="cb277-16"><a href="#cb277-16" aria-hidden="true" tabindex="-1"></a>plt.plot(<span class="bu">range</span>(<span class="dv">1</span>, <span class="bu">len</span>(cumvar)<span class="op">+</span><span class="dv">1</span>), cumvar, <span class="st">&#39;o-&#39;</span>)</span>
 <span id="cb277-17"><a href="#cb277-17" aria-hidden="true" tabindex="-1"></a>plt.axhline(<span class="fl">0.95</span>, ls<span class="op">=</span><span class="st">&#39;--&#39;</span>, color<span class="op">=</span><span class="st">&#39;r&#39;</span>, label<span class="op">=</span><span class="st">&#39;95% threshold&#39;</span>)</span>
 <span id="cb277-18"><a href="#cb277-18" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">&#39;Components&#39;</span>)<span class="op">;</span> plt.ylabel(<span class="st">&#39;Cumulative variance&#39;</span>)<span class="op">;</span> plt.legend()</span></code></pre></div>
-
-
-
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/pca_explained_variance.svg"
-
-     alt="PCA scree plot and cumulative explained variance"
-
-     style="max-width:100%; height:auto;">
-
+     alt="PCA scree plot and cumulative explained variance">
 <figcaption>Left: scree plot showing variance per principal component. Right: cumulative explained variance curve &mdash; pick the component count where the curve crosses the 95% threshold (the knee).</figcaption>
-
 </figure>
-
-
-
-<p><strong>How to choose the number of components:</strong></p>
-
+<p><strong>How many components?</strong></p>
 <ul>
-
-<li><strong>95% variance rule</strong> &mdash; pass <code>n_components=0.95</code> to keep components until 95% variance explained. Reliable default for preprocessing.</li>
-
-<li><strong>Elbow/scree method</strong> &mdash; the steep drop in the bar chart marks the natural cut; additional components add diminishing signal.</li>
-
-<li><strong>Downstream task metric</strong> &mdash; try 10, 50, 100 components and compare validation accuracy of the downstream model.</li>
-
+<li><strong>95% rule:</strong> <code>n_components=0.95</code> keeps 95% of the variance, a reliable default for preprocessing.</li>
+<li><strong>Scree elbow:</strong> stop where extra components add little variance.</li>
+<li><strong>Downstream metric:</strong> try, say, 10, 50 and 100 components and compare validation scores.</li>
 </ul>
-
-<p><strong>When PCA falls short:</strong> PCA captures only <em>linear</em> structure. For nonlinear manifolds (rings, spirals), use <strong>UMAP</strong> or <strong>t-SNE</strong> for visualization and <strong>kernel PCA</strong> for nonlinear compression.</p>
-
-
-
+<p><strong>When PCA falls short:</strong> it captures only <em>linear</em> structure. For curved structure such as rings or spirals, use UMAP or t-SNE to visualize and kernel PCA to compress.</p>
 <h3 id="t-sne-1">8.2.2 t-SNE</h3>
-
-<p>Preserves local neighbourhood structure. Use only for visualization —
-
-cannot transform new data.</p>
-
-<div style="border-left:4px solid #8b5cf6; padding:12px 16px; background:#faf5ff; border-radius:6px; margin:16px 0; font-size:0.9rem; line-height:1.8;">
-<strong>High-dim similarities → Low-dim arrangement</strong><br>
-(Gaussian kernel) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (t-distribution — heavier tails)<br><br>
-Minimise KL divergence between the two similarity distributions.<br>
-<strong>Nearby high-dim points → nearby low-dim points.</strong><br>
-<em>Inter-cluster distances in t-SNE are NOT meaningful.</em>
-</div>
-
+<p>t-SNE preserves <strong>local neighborhoods</strong>: points that are close in the original space stay close in a 2-D map. It turns distances into neighbor probabilities, using a Gaussian in the original space and a heavy-tailed Student-t distribution in the map. Then it moves the map points until the two sets of probabilities match. The heavy tails let dissimilar points drift far apart, which is why t-SNE clusters look so well separated.</p>
+<details class="deep-dive"><summary>The t-SNE objective</summary>
+<p>t-SNE minimizes the Kullback–Leibler (KL) divergence between the two sets of neighbor probabilities:</p>
+<p><span class="math display">\[
+\mathrm{KL}(P \,\|\, Q) = \sum_{i \ne j} p_{ij} \log \frac{p_{ij}}{q_{ij}}
+\]</span></p>
+<p class="where"><strong>Where:</strong> <span class="math inline">\(p_{ij}\)</span> = similarity of points <span class="math inline">\(i\)</span> and <span class="math inline">\(j\)</span> in the original space, <span class="math inline">\(q_{ij}\)</span> = their similarity in the map. <em>In words:</em> the map is penalized most when close neighbors (large <span class="math inline">\(p_{ij}\)</span>) end up far apart (small <span class="math inline">\(q_{ij}\)</span>); the reverse mistake costs little, which is why global distances are unreliable.</p>
+</details>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb279-1"><a href="#cb279-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.manifold <span class="im">import</span> TSNE</span>
 <span id="cb279-2"><a href="#cb279-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb279-3"><a href="#cb279-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Run PCA first for speed on large datasets</span></span>
@@ -1102,27 +643,12 @@ Minimise KL divergence between the two similarity distributions.<br>
 <span id="cb279-9"><a href="#cb279-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb279-10"><a href="#cb279-10" aria-hidden="true" tabindex="-1"></a>plt.scatter(X_2d[:, <span class="dv">0</span>], X_2d[:, <span class="dv">1</span>], c<span class="op">=</span>labels, cmap<span class="op">=</span><span class="st">&#39;tab10&#39;</span>, s<span class="op">=</span><span class="dv">5</span>, alpha<span class="op">=</span><span class="fl">0.7</span>)</span>
 <span id="cb279-11"><a href="#cb279-11" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">&#39;t-SNE — 2D visualization&#39;</span>)</span></code></pre></div>
-
-<p>Perplexity (5–50): roughly how many neighbours to consider. Try
-
-several values.</p>
-
-<blockquote>
-
-<p><strong>Key:</strong> t-SNE is for exploration, not production.
-
-Cluster distances are meaningless. Run multiple times with different
-
-random seeds to verify stability.</p>
-
+<p><strong>Perplexity</strong> (typically 5–50) is roughly the number of neighbors each point considers. Try several values.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> t-SNE is for exploration, not production. It cannot map new points, and the distances between clusters (and their sizes) mean little. Re-run with several seeds and perplexities to check that a pattern is stable.</p>
 </blockquote>
-
 <h3 id="umap-1">8.2.3 UMAP</h3>
-
-<p>Faster than t-SNE, better global structure, and can transform new
-
-data.</p>
-
+<p>UMAP is usually faster than t-SNE, keeps more of the global structure, and can map new data into an existing embedding.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb280-1"><a href="#cb280-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pip install umap-learn</span></span>
 <span id="cb280-2"><a href="#cb280-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> umap</span>
 <span id="cb280-3"><a href="#cb280-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1131,105 +657,14 @@ data.</p>
 <span id="cb280-6"><a href="#cb280-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb280-7"><a href="#cb280-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Transform new data (t-SNE cannot do this)</span></span>
 <span id="cb280-8"><a href="#cb280-8" aria-hidden="true" tabindex="-1"></a>X_new_umap <span class="op">=</span> reducer.transform(X_new_scaled)</span></code></pre></div>
-
-<p>Parameters: <code>n_neighbors</code> (local vs global tradeoff),
-
-<code>min_dist</code> (cluster tightness).</p>
-
-<p><strong>When to use what:</strong></p>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Task</th>
-
-<th>Tool</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>Preprocessing before ML model</td>
-
-<td>PCA</td>
-
-</tr>
-
-<tr>
-
-<td>Compress features (100→20)</td>
-
-<td>PCA</td>
-
-</tr>
-
-<tr>
-
-<td>Visualize clusters 2D/3D</td>
-
-<td>UMAP (fast) or t-SNE (thorough)</td>
-
-</tr>
-
-<tr>
-
-<td>Transform new data after dim reduction</td>
-
-<td>PCA or UMAP</td>
-
-</tr>
-
-<tr>
-
-<td>Find structure in embeddings</td>
-
-<td>UMAP then cluster</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
+<p>Key parameters: <code>n_neighbors</code> (small values favor local detail, large values global structure) and <code>min_dist</code> (how tightly points may pack together).</p>
 <div class="practical-example">
-
 <div class="pe-label">Real-World ML Use Case — PCA / Dimensionality Reduction</div>
-
-<strong>Face recognition preprocessing and image compression.</strong> PCA (Eigenfaces) was the first scalable face recognition method: a 100×100 face image has 10,000 dimensions, but the top 50–150 principal components capture &gt;95% of variance. The compressed representation enables real-time comparison and storage. In modern ML pipelines, PCA is used as a preprocessing step before clustering (reducing noise) and in feature compression pipelines: a fraud model with 500 raw features might reduce to 50 PCA components before training, improving speed and reducing overfitting. UMAP is preferred for <em>visualization</em> of high-dimensional embeddings (e.g., plotting word2vec or BERT embeddings by topic), while PCA is preferred when linear structure and interpretability matter.
-
+<p><strong>From eigenfaces to embeddings.</strong> Eigenfaces, an early face-recognition method, described each face by its top principal components instead of thousands of pixels, which made comparisons fast. Today PCA often compresses wide feature sets (say, 500 fraud features to 50 components) before clustering or training, while UMAP is the usual way to plot embeddings, such as documents by topic.</p>
 </div>
-
 <hr />
-
 <h2 id="anomaly-detection">8.3 Anomaly Detection</h2>
-
-<p>Anomaly detection (also called outlier detection) finds data points that
-
-deviate significantly from the expected pattern &mdash; without needing labeled
-
-examples of what an anomaly looks like. It is used in fraud detection, network
-
-intrusion detection, predictive maintenance, and quality control.</p>
-
-<p><strong>Core idea:</strong> assign an anomaly score to every point; flag
-
-points whose score exceeds a threshold. The score definition varies by method.</p>
-
-<p><strong>Practical progression:</strong> start with z-score or IQR (fast,
-
-univariate baselines), move to Isolation Forest or LOF for multivariate tabular
-
-data, and reach for autoencoders when the data is high-dimensional, sequential,
-
-or image-based.</p>
-
+<p>Anomaly (or outlier) detection scores how unusual each point is and flags points above a threshold, without labeled examples of anomalies. Typical uses are fraud, intrusion detection, predictive maintenance and quality control. Start with simple rules on single features (z-scores or the interquartile range, IQR), move to Isolation Forest or LOF for multivariate tabular data, and use autoencoders for high-dimensional, sequential or image data.</p>
 <svg viewBox="0 0 320 120" style="display:block; margin:16px auto; max-width:300px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Anomaly detection: normal data cloud vs scattered anomalies">
 <!-- Normal cluster -->
 <text x="30" y="16" font-family="system-ui" font-size="10" fill="#1e40af" font-weight="600">Normal data</text>
@@ -1244,23 +679,14 @@ or image-based.</p>
 <!-- Caption -->
 <text x="160" y="112" text-anchor="middle" font-family="system-ui" font-size="10" fill="#64748b" font-style="italic">Goal: score each point by how unusual it is</text>
 </svg>
-
-
 <h3 id="isolation-forest">8.3.1 Isolation Forest</h3>
-
-<p>The go-to method for tabular anomaly detection. Anomalies are
-
-isolated with fewer random splits.</p>
-
-<div style="border-left:4px solid #6366f1; padding:12px 16px; background:#f8fafc; border-radius:6px; margin:16px 0; font-size:0.92rem; line-height:1.8;">
-Build many random decision trees.<br>
-For each point, measure path length to isolate it.<br>
-<span style="color:#166534;"><strong>Normal point:</strong></span>&ensp;needs many splits — deeply buried<br>
-<span style="color:#dc2626;"><strong>Anomaly:</strong></span>&ensp;isolated quickly — it’s already alone<br>
-<strong>Score</strong> = average path length <em>(shorter = more anomalous)</em>
-</div>
-
-
+<p>Isolation Forest is the usual first choice for tabular data. It builds many random trees, each splitting on a random feature at a random value. An unusual point is cut off after only a few splits; a normal point sits deep inside the data and needs many. Short average paths therefore mean anomalies.</p>
+<details class="deep-dive"><summary>The Isolation Forest score</summary>
+<p><span class="math display">\[
+s(\mathbf{x}) = 2^{-\E[h(\mathbf{x})] / c(n)}
+\]</span></p>
+<p class="where"><strong>Where:</strong> <span class="math inline">\(h(\mathbf{x})\)</span> = the number of splits needed to isolate <span class="math inline">\(\mathbf{x}\)</span> in one tree, <span class="math inline">\(\E[h(\mathbf{x})]\)</span> = its average over all trees, <span class="math inline">\(c(n)\)</span> = the average path length for a sample of <span class="math inline">\(n\)</span> points, used to normalize. Scores near 1 flag anomalies; scores well below 0.5 look normal.</p>
+</details>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb283-1"><a href="#cb283-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.ensemble <span class="im">import</span> IsolationForest</span>
 <span id="cb283-2"><a href="#cb283-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb283-3"><a href="#cb283-3" aria-hidden="true" tabindex="-1"></a>iso <span class="op">=</span> IsolationForest(</span>
@@ -1274,58 +700,27 @@ For each point, measure path length to isolate it.<br>
 <span id="cb283-11"><a href="#cb283-11" aria-hidden="true" tabindex="-1"></a>labels  <span class="op">=</span> iso.predict(X)             <span class="co"># +1 = normal, -1 = anomaly</span></span>
 <span id="cb283-12"><a href="#cb283-12" aria-hidden="true" tabindex="-1"></a>n_anom  <span class="op">=</span> (labels <span class="op">==</span> <span class="op">-</span><span class="dv">1</span>).<span class="bu">sum</span>()</span>
 <span id="cb283-13"><a href="#cb283-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&quot;Anomalies: </span><span class="sc">{</span>n_anom<span class="sc">}</span><span class="ss"> (</span><span class="sc">{</span>n_anom<span class="op">/</span><span class="bu">len</span>(labels)<span class="sc">:.1%}</span><span class="ss">)&quot;</span>)</span></code></pre></div>
-
-
-
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/isolation_forest_intuition.svg"
-
-     alt="Isolation Forest: normal points need many splits; anomalies are isolated quickly"
-
-     style="max-width:100%; height:auto;">
-
+     alt="Isolation Forest: normal points need many splits; anomalies are isolated quickly">
 <figcaption>Isolation Forest intuition: a normal point (left) is buried deep in the data and requires many random splits to isolate &mdash; long average path length = low anomaly score. An anomaly (right) stands apart and is isolated with just 2 splits &mdash; short path length = high anomaly score.</figcaption>
-
 </figure>
-
-
-
 <h3 id="local-outlier-factor-lof">8.3.2 Local Outlier Factor (LOF)</h3>
-
-<p>LOF compares the local density around a point to the density around its neighbours. If a point
-sits in a much sparser region than its neighbours, it receives a high LOF score and is flagged
-as an outlier. This makes LOF especially effective when clusters have varying density &mdash;
-a point that looks normal globally may be anomalous relative to its local neighbourhood.</p>
-
+<p>LOF compares the density around a point with the density around its neighbors. A point in a much sparser region than its neighbors gets a high score. That makes LOF good when clusters have different densities: a point that looks normal globally can still be odd for its neighborhood.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb284-1"><a href="#cb284-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.neighbors <span class="im">import</span> LocalOutlierFactor</span>
 <span id="cb284-2"><a href="#cb284-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb284-3"><a href="#cb284-3" aria-hidden="true" tabindex="-1"></a>lof <span class="op">=</span> LocalOutlierFactor(n_neighbors<span class="op">=</span><span class="dv">20</span>, contamination<span class="op">=</span><span class="fl">0.05</span>)</span>
 <span id="cb284-4"><a href="#cb284-4" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> lof.fit_predict(X)      <span class="co"># +1 normal, -1 anomaly</span></span>
 <span id="cb284-5"><a href="#cb284-5" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> <span class="op">-</span>lof.negative_outlier_factor_   <span class="co"># higher = more anomalous</span></span></code></pre></div>
-
-<h3 id=”one-class-svm”>8.3.3 One-Class SVM</h3>
-
-<p>One-Class SVM fits a tight decision boundary (using an RBF kernel by default) around a training
-set that contains only normal examples. At test time, any point falling outside this boundary is
-classified as an anomaly. It works best when you have a clean, label-free training set of normal
-behaviour and the anomaly rate is roughly known (controlled by the <code>nu</code> parameter,
-which upper-bounds the fraction of outliers).</p>
-
+<h3 id="one-class-svm">8.3.3 One-Class SVM</h3>
+<p>One-Class SVM learns a tight boundary (with an RBF kernel by default) around a training set of normal examples only, and flags anything outside it. Use it when you have a clean sample of normal behavior and a rough idea of the anomaly rate: the <code>nu</code> parameter is an upper bound on the fraction of training points treated as outliers.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb285-1"><a href="#cb285-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.svm <span class="im">import</span> OneClassSVM</span>
 <span id="cb285-2"><a href="#cb285-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb285-3"><a href="#cb285-3" aria-hidden="true" tabindex="-1"></a>oc_svm <span class="op">=</span> OneClassSVM(kernel<span class="op">=</span><span class="st">&#39;rbf&#39;</span>, nu<span class="op">=</span><span class="fl">0.05</span>)</span>
 <span id="cb285-4"><a href="#cb285-4" aria-hidden="true" tabindex="-1"></a>oc_svm.fit(X_train_normal_only)</span>
 <span id="cb285-5"><a href="#cb285-5" aria-hidden="true" tabindex="-1"></a>labels <span class="op">=</span> oc_svm.predict(X_test)   <span class="co"># +1 normal, -1 anomaly</span></span></code></pre></div>
-
-<h3 id="autoencoder-anomaly-detection">8.3.4 Autoencoder Anomaly
-
-Detection</h3>
-
-<p>Train on normal data. At test time, anomalies have high
-
-reconstruction error.</p>
-
+<h3 id="autoencoder-anomaly-detection">8.3.4 Autoencoder Anomaly Detection</h3>
+<p>Train an autoencoder (8.4) on normal data only. It learns to rebuild normal patterns well, so anomalies come back with a high reconstruction error:</p>
 <svg xmlns="http://www.w3.org/2000/svg" width="500" height="110" viewBox="0 0 500 110" style="display:block; margin:20px auto; max-width:100%;">
   <style>
     .ae-lbl { font: bold 12px system-ui, sans-serif; fill: #1e293b; }
@@ -1360,7 +755,6 @@ reconstruction error.</p>
   <text x="442" y="64" text-anchor="middle" class="ae-lbl" fill="#ef4444">HIGH error</text>
   <text x="250" y="100" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="600" fill="#6366f1">Threshold reconstruction error → flag anomalies above it</text>
 </svg>
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb287-1"><a href="#cb287-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch, torch.nn <span class="im">as</span> nn, torch.nn.functional <span class="im">as</span> F</span>
 <span id="cb287-2"><a href="#cb287-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb287-3"><a href="#cb287-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> AE(nn.Module):</span>
@@ -1372,132 +766,37 @@ reconstruction error.</p>
 <span id="cb287-9"><a href="#cb287-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span>.dec(<span class="va">self</span>.enc(x))</span>
 <span id="cb287-10"><a href="#cb287-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb287-11"><a href="#cb287-11" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AE(X.shape[<span class="dv">1</span>])</span>
-<span id="cb287-12"><a href="#cb287-12" aria-hidden="true" tabindex="-1"></a><span class="co"># . train on normal data .</span></span>
+<span id="cb287-12"><a href="#cb287-12" aria-hidden="true" tabindex="-1"></a><span class="co"># ... train on normal data only ...</span></span>
 <span id="cb287-13"><a href="#cb287-13" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.no_grad():</span>
 <span id="cb287-14"><a href="#cb287-14" aria-hidden="true" tabindex="-1"></a>    errors <span class="op">=</span> F.mse_loss(model(X_t), X_t, reduction<span class="op">=</span><span class="st">&#39;none&#39;</span>).mean(<span class="dv">1</span>)</span>
 <span id="cb287-15"><a href="#cb287-15" aria-hidden="true" tabindex="-1"></a>threshold <span class="op">=</span> errors.quantile(<span class="fl">0.95</span>)</span>
 <span id="cb287-16"><a href="#cb287-16" aria-hidden="true" tabindex="-1"></a>anomalies <span class="op">=</span> errors <span class="op">&gt;</span> threshold</span></code></pre></div>
-
-<h3 id="choosing-an-anomaly-detection-method">8.3.5 Choosing an Anomaly
-
-Detection Method</h3>
-
-<table>
-
-<colgroup>
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-</colgroup>
-
-<thead>
-
-<tr>
-
-<th>Method</th>
-
-<th>Best for</th>
-
-<th>Speed</th>
-
-<th>Tuning</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td><strong>Isolation Forest</strong></td>
-
-<td>General tabular, large data</td>
-
-<td>Fast</td>
-
-<td>contamination</td>
-
-</tr>
-
-<tr>
-
-<td><strong>LOF</strong></td>
-
-<td>Varying-density clusters</td>
-
-<td>Moderate</td>
-
-<td>n_neighbors</td>
-
-</tr>
-
-<tr>
-
-<td><strong>One-Class SVM</strong></td>
-
-<td>Small clean normal dataset</td>
-
-<td>Slow</td>
-
-<td>nu, gamma</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Autoencoder</strong></td>
-
-<td>High-dim, images, sequences</td>
-
-<td>Slow (training)</td>
-
-<td>architecture</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Z-score / IQR</strong></td>
-
-<td>Quick baseline, univariate</td>
-
-<td>Very fast</td>
-
-<td>threshold</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
 <div class="practical-example">
-
-<div class="pe-label">Real-World ML Use Case — Anomaly Detection (Isolation Forest)</div>
-
-<strong>Manufacturing quality control — defect detection.</strong> A semiconductor fab applies Isolation Forest to sensor readings (temperature, pressure, vibration) from 50+ sensors on each wafer-processing step. Normal wafers produce tightly clustered sensor signatures; defective wafers produce anomalous combinations that are easy to isolate. Isolation Forest achieves this without labeled defect examples (unsupervised) — critical because defects are rare and labeling them requires expensive expert review. The model flags the top 1% anomaly scores for human inspection, reducing the defect escape rate by 40% compared to rule-based threshold systems. The same approach is used in predictive maintenance, network intrusion detection, and financial transaction screening.
-
+<div class="pe-label">Real-World ML Use Case — Autoencoders</div>
+<p><strong>Card fraud from reconstruction error (hypothetical).</strong> A bank trains an autoencoder on legitimate transactions only, squeezing 30 features into 8 latent dimensions. Fraud produces unusual combinations the model never learned to rebuild, so transactions above the 99th percentile of reconstruction error go to review. Because the model learns only what normal looks like, it needs no fraud labels and can catch new fraud patterns.</p>
 </div>
-
+<h3 id="choosing-an-anomaly-detection-method">8.3.5 Choosing an Anomaly Detection Method</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Method</th><th>Best for</th><th>Speed</th><th>Main settings</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Isolation Forest</strong></td><td>General tabular data, large datasets</td><td>Fast</td><td><code>contamination</code></td></tr>
+<tr><td><strong>LOF</strong></td><td>Clusters of varying density</td><td>Moderate</td><td><code>n_neighbors</code></td></tr>
+<tr><td><strong>One-Class SVM</strong></td><td>Small, clean sets of normal data</td><td>Slow</td><td><code>nu</code>, <code>gamma</code></td></tr>
+<tr><td><strong>Autoencoder</strong></td><td>High-dimensional data, images, sequences</td><td>Slow to train</td><td>Architecture</td></tr>
+<tr><td><strong>Z-score / IQR</strong></td><td>Quick univariate baseline</td><td>Very fast</td><td>Threshold</td></tr>
+</tbody>
+</table>
+</div>
+<div class="practical-example">
+<div class="pe-label">Real-World ML Use Case — Anomaly Detection (Isolation Forest)</div>
+<p><strong>Wafer defect detection (hypothetical).</strong> Imagine a chip fab feeding readings from 50+ sensors (temperature, pressure, vibration) into an Isolation Forest. Normal wafers give tightly grouped signatures; defective ones give unusual combinations that are easy to isolate. No labeled defects are needed, which matters because defects are rare and costly to label, and the top 1% of scores go to human inspection.</p>
+</div>
 <hr />
-
-<h2 id="autoencoders-and-representation-learning">8.4 Autoencoders and
-
-Representation Learning</h2>
-
-<p>An autoencoder learns to compress data into a small latent
-
-representation and reconstruct the original. The bottleneck forces the
-
-network to learn the most essential structure.</p>
-
+<h2 id="autoencoders-and-representation-learning">8.4 Autoencoders and Representation Learning</h2>
+<p>An <strong>autoencoder</strong> is a neural network trained to reproduce its own input through a narrow middle layer, the bottleneck. The encoder compresses an input <span class="math inline">\(\mathbf{x}\)</span> into a latent vector <span class="math inline">\(\mathbf{z}\)</span>, the decoder rebuilds <span class="math inline">\(\hat{\mathbf{x}}\)</span> from it, and training minimizes the reconstruction error <span class="math inline">\(\lVert \mathbf{x} - \hat{\mathbf{x}} \rVert^2\)</span>:</p>
 <svg xmlns="http://www.w3.org/2000/svg" width="470" height="86" viewBox="0 0 470 86" style="display:block; margin:20px auto; max-width:100%;">
   <style>
     .enc-lbl { font: bold 12px system-ui, sans-serif; fill: #1e293b; }
@@ -1517,300 +816,125 @@ network to learn the most essential structure.</p>
   <text x="390" y="46" text-anchor="middle" class="enc-sub">[128 dims]</text>
   <text x="230" y="72" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#64748b">Loss = MSE between input and reconstruction</text>
 </svg>
-
+<p><strong>Why the bottleneck matters:</strong> a network that could copy its input straight through would learn nothing. With only a few latent dimensions, it must keep what matters most for rebuilding the input: edges and shapes in images, combinations of correlated columns in tables, a summary of recent behavior in sequences.</p>
+<p>The payoff is the latent space itself: similar inputs get similar codes, as the figure shows.</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/autoencoder_representation.svg" alt="Autoencoder intuition: an encoder compresses inputs into a low-dimensional latent space, and a decoder reconstructs them; nearby inputs stay nearby in latent space">
-
 <figcaption>
-
 Autoencoder intuition: an encoder compresses inputs into a low-dimensional latent space, and a decoder reconstructs them; nearby inputs stay nearby in latent space
-
 </figcaption>
-
 </figure>
-
-<p>Uses: dimensionality reduction, anomaly detection, denoising,
-
-pretraining features.</p>
-
-<p><strong>Why the bottleneck matters:</strong> if the network could simply
-
-copy every input feature straight through, it would learn nothing useful.
-
-The narrow latent layer forces the model to keep only the structure that
-
-helps reconstruction.</p>
-
-<ul>
-
-<li>For images, that structure may be edges, textures, and shapes.</li>
-
-<li>For tabular data, it is often a compressed combination of correlated features.</li>
-
-<li>For sequences, it can be a compact summary of recent behavior.</li>
-
-</ul>
-
-<p>The latent vector <span class="math inline">\(z\)</span> is useful beyond
-
-reconstruction: you can cluster it, visualize it, feed it to a
-
-downstream model, or monitor it for drift over time.</p>
-
-<p><strong>Variational Autoencoder (VAE)</strong> adds a probabilistic
-
-bottleneck — instead of a fixed point z, the encoder predicts a
-
-distribution N(mu, sigma). This enables generating new samples by
-
-sampling z ~ N(0,I) and decoding.</p>
-
+<p>So <span class="math inline">\(\mathbf{z}\)</span> is useful beyond reconstruction: cluster it, plot it, feed it to a downstream model or monitor it for drift. Autoencoders also serve for denoising (noisy inputs, clean targets), pretraining and anomaly detection (8.3.4).</p>
+<p>A <strong>variational autoencoder (VAE)</strong> makes the bottleneck probabilistic: the encoder outputs a distribution <span class="math inline">\(\mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\sigma}^2)\)</span> (a mean and a variance per latent dimension) instead of a single point, and <span class="math inline">\(\mathbf{z}\)</span> is sampled from it. The loss adds a term that pulls these distributions towards a standard normal:</p>
 <p><span class="math display">\[
-
-\mathcal{L}_{VAE} = \underbrace{\|x -
-
-\hat{x}\|^2}_{\text{reconstruction}} + \underbrace{D_{KL}(q(z|x) \|
-
-\mathcal{N}(0,I))}_{\text{regularization}}
-
+\mathcal{L}_{\text{VAE}} = \underbrace{\lVert \mathbf{x} - \hat{\mathbf{x}} \rVert^2}_{\text{reconstruction}} + \underbrace{D_{\mathrm{KL}}\big(q(\mathbf{z} \mid \mathbf{x}) \,\|\, \mathcal{N}(\mathbf{0}, \mathbf{I})\big)}_{\text{regularization}}
 \]</span></p>
-
-<p><strong>Where:</strong> the first term measures reconstruction quality (how well the decoder recovers the input), and the KL term regularizes the latent space to be close to a standard normal <span class="math inline">\(\mathcal{N}(0, I)\)</span>.</p>
-
-<p>The KL term keeps the latent space smooth and regular — enabling
-
-interpolation between points.</p>
-
-<div class="practical-example">
-
-<div class="pe-label">Real-World ML Use Case — Autoencoders</div>
-
-<strong>Credit card fraud detection with reconstruction error.</strong> A bank trains an autoencoder exclusively on legitimate transactions (unlabeled). The encoder compresses a 30-feature transaction vector (amount, merchant type, time patterns, geographic data) into an 8-dimensional latent representation; the decoder reconstructs it. At inference, fraudulent transactions — which have unusual feature combinations — produce high reconstruction error because the autoencoder never saw such patterns during training. Transactions with reconstruction error above the 99th percentile are flagged for review. This unsupervised approach is especially powerful when fraud patterns evolve continuously, as the model only needs to learn "what is normal" rather than labeled fraud examples.
-
-</div>
-
+<p class="where"><strong>Where:</strong> <span class="math inline">\(q(\mathbf{z} \mid \mathbf{x})\)</span> = the encoder's distribution for input <span class="math inline">\(\mathbf{x}\)</span>, <span class="math inline">\(D_{\mathrm{KL}}\)</span> = Kullback–Leibler divergence, <span class="math inline">\(\mathcal{N}(\mathbf{0}, \mathbf{I})\)</span> = the standard normal. <em>In words:</em> rebuild the input well, but keep the codes near a standard normal. The latent space stays smooth, so you can interpolate between points, and you can generate new samples by drawing <span class="math inline">\(\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})\)</span> and decoding it.</p>
 <hr />
-
 <h2 id="choosing-the-right-method">8.5 Choosing the Right Method</h2>
-
-<p>Use this guide to navigate the full unsupervised learning toolbox. Start with
-
-your goal, follow the branches, and land on the right method for your data.</p>
-
-
-
+<p>Start from your goal, follow the branches, and land on a method that suits your data:</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/07_unsupervised_learning/unsupervised_selection_guide.svg"
-
-     alt="Full unsupervised learning selection guide across clustering, dimensionality reduction, anomaly detection, and representation learning"
-
-     style="max-width:100%; height:auto;">
-
+     alt="Full unsupervised learning selection guide across clustering, dimensionality reduction, anomaly detection, and representation learning">
 <figcaption>Full unsupervised learning selection guide. Four pathways: group similar items (K-Means / DBSCAN / Hierarchical / GMM), reduce dimensions (PCA / UMAP / t-SNE), detect anomalies (Isolation Forest / LOF / One-Class SVM), or learn a compact representation (Autoencoder / VAE). Bottom row summarizes how to evaluate each family without labels.</figcaption>
-
 </figure>
-
 <h3 id="common-pitfalls-18">8.5.1 Common Pitfalls</h3>
-
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 50%" />
-
-<col style="width: 50%" />
-
-</colgroup>
-
 <thead>
-
-<tr>
-
-<th>Mistake</th>
-
-<th>Fix</th>
-
-</tr>
-
+<tr><th>Mistake</th><th>Fix</th></tr>
 </thead>
-
 <tbody>
-
-<tr>
-
-<td>Running PCA on unscaled features</td>
-
-<td>StandardScaler first, always</td>
-
-</tr>
-
-<tr>
-
-<td>Interpreting t-SNE inter-cluster distances</td>
-
-<td>Not meaningful — local structure only</td>
-
-</tr>
-
-<tr>
-
-<td>Using k-means on non-spherical clusters</td>
-
-<td>DBSCAN or GMM instead</td>
-
-</tr>
-
-<tr>
-
-<td>Setting contamination=0.05 without thinking</td>
-
-<td>Tune to match domain expectation of anomaly rate</td>
-
-</tr>
-
-<tr>
-
-<td>Only using one cluster metric</td>
-
-<td>Combine silhouette with domain sanity checks</td>
-
-</tr>
-
+<tr><td>Running PCA or K-Means on unscaled features</td><td>Standardize first (e.g., <code>StandardScaler</code>)</td></tr>
+<tr><td>Reading meaning into t-SNE distances between clusters</td><td>Treat the plot as local structure only</td></tr>
+<tr><td>Using K-Means on non-spherical clusters</td><td>Try DBSCAN or a GMM</td></tr>
+<tr><td>Leaving <code>contamination=0.05</code> at an arbitrary value</td><td>Set it from the anomaly rate you expect in the domain</td></tr>
+<tr><td>Trusting a single cluster metric</td><td>Combine silhouette with domain sanity checks</td></tr>
 </tbody>
-
 </table>
-
-
-
+</div>
 <hr />
-
+<h2 id="key-takeaways-ch8">Key Takeaways</h2>
+<ul>
+<li>Without labels, judge results with internal metrics plus domain knowledge.</li>
+<li>K-Means is the fast baseline for round clusters; use DBSCAN for odd shapes and noise, hierarchical clustering for nested groups, and GMMs for soft, elliptical clusters.</li>
+<li>Choose <span class="math inline">\(k\)</span> with the elbow method and silhouette scores, then check that the clusters make business sense.</li>
+<li>PCA projects onto the eigenvectors of the covariance matrix; each eigenvalue is the variance its component keeps.</li>
+<li>t-SNE and UMAP are for visualization; only PCA and UMAP can map new data.</li>
+<li>For anomalies, start with simple rules, then Isolation Forest or LOF; use autoencoders for complex data.</li>
+<li>Autoencoders learn compact representations through a bottleneck; VAEs make that space smooth enough to generate new samples.</li>
+</ul>
+<hr />
 <h2 id="ch8-interview-qa">Chapter 8 Interview Q&amp;A</h2>
-
-<p>Common unsupervised learning questions in ML interviews.</p>
-
-
-
-<h3>Q1. What is the difference between K-Means and GMM clustering?</h3>
-
-<p><strong>A.</strong> K-Means assigns each point to exactly one cluster (hard assignment) and assumes clusters are spherical and equal in size. It minimizes within-cluster sum of squared distances. GMM is probabilistic — each cluster is a Gaussian distribution, and every point receives a <em>soft membership probability</em> across all clusters. GMM can model elliptical clusters and overlapping distributions. K-Means is faster (especially with k-means++ init); GMM is more flexible but has more parameters. For cluster count selection, K-Means uses the elbow/silhouette method; GMM uses BIC/AIC.</p>
-
-
-
-<h3>Q2. How do you choose the number of clusters in K-Means?</h3>
-
-<p><strong>A.</strong> Two complementary methods:</p>
-
+<p>Try answering each question before you open it.</p>
+<details class="qa"><summary><span class="q-num">Q1.</span> What is the difference between K-Means and GMM clustering?</summary>
+<p>K-Means gives each point exactly one cluster (hard assignment), assumes round, similar-sized clusters and minimizes the within-cluster sum of squared distances. A GMM models each cluster as a Gaussian and gives every point a probability of belonging to each cluster (soft assignment), so it handles elliptical and overlapping clusters. K-Means is faster and simpler; a GMM is more flexible but has more parameters. To choose the number of clusters, K-Means usually relies on the elbow method and silhouette scores; GMMs use BIC or AIC.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q2.</span> How do you choose the number of clusters in K-Means?</summary>
+<p>Use two complementary checks:</p>
 <ul>
-
-<li><strong>Elbow method</strong> &mdash; plot inertia (within-cluster SSQ) vs k. The curve flattens after the optimal k; pick the elbow.</li>
-
-<li><strong>Silhouette score</strong> &mdash; for each point, s(i) = (b &minus; a) / max(a, b) where a = mean intra-cluster distance, b = mean distance to nearest other cluster. Range &minus;1 to +1. Pick k with the highest average silhouette. Always use both; neither is definitive alone. Domain knowledge is the final tiebreaker.</li>
-
+<li><strong>Elbow method:</strong> plot inertia (within-cluster sum of squares) against <span class="math inline">\(k\)</span> and pick the point where the curve flattens.</li>
+<li><strong>Silhouette score:</strong> for each point, <span class="math inline">\(s(i) = \frac{b(i) - a(i)}{\max\{a(i),\, b(i)\}}\)</span>, where <span class="math inline">\(a(i)\)</span> is the mean distance to its own cluster and <span class="math inline">\(b(i)\)</span> the mean distance to the nearest other cluster. It ranges from <span class="math inline">\(-1\)</span> to <span class="math inline">\(+1\)</span>; pick the <span class="math inline">\(k\)</span> with the highest average.</li>
 </ul>
-
-
-
-<h3>Q3. When would you use DBSCAN instead of K-Means?</h3>
-
-<p><strong>A.</strong> Use DBSCAN when: (a) cluster shapes are non-spherical (rings, crescents, arbitrary), (b) you expect noise/outliers and want them explicitly flagged (label &minus;1), (c) you don&apos;t know k in advance. DBSCAN requires tuning <code>eps</code> (neighbourhood radius) and <code>min_samples</code>. It struggles when clusters have very different densities. For datasets with widely varying densities, consider HDBSCAN (hierarchical DBSCAN) instead.</p>
-
-
-
-<h3>Q4. Explain PCA. What does &ldquo;explained variance&rdquo; mean?</h3>
-
-<p><strong>A.</strong> PCA finds the directions (principal components) of maximum variance in the data by computing the eigenvectors of the covariance matrix. Each eigenvector defines a new axis; the corresponding eigenvalue is the variance along that axis. Explained variance ratio = eigenvalue / sum of all eigenvalues. If PC1 has explained variance 0.38, it means projecting onto PC1 retains 38% of the total variance. Keeping enough components to explain 95% is a common heuristic. <strong>Always scale before PCA</strong> &mdash; features with larger magnitude dominate the covariance matrix.</p>
-
-
-
-<h3>Q5. What is the difference between t-SNE and UMAP?</h3>
-
-<p><strong>A.</strong> Both are nonlinear dimensionality reduction methods for visualization:</p>
-
+<p>Neither is decisive on its own, so use both, and let domain knowledge break ties.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q3.</span> When would you use DBSCAN instead of K-Means?</summary>
+<p>Use DBSCAN when clusters have irregular shapes (rings, crescents), when you expect noise and want outliers flagged explicitly (label <code>-1</code>), or when you do not know <span class="math inline">\(k\)</span>. It needs <code>eps</code> (the neighborhood radius) and <code>min_samples</code> to be tuned, and it struggles when clusters have very different densities; HDBSCAN (hierarchical DBSCAN) handles that case better.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q4.</span> Explain PCA. What does "explained variance" mean?</summary>
+<p>PCA finds the orthogonal directions of maximum variance (principal components) as the eigenvectors of the covariance matrix; each eigenvalue <span class="math inline">\(\lambda_k\)</span> is the variance along its direction. The explained variance ratio of component <span class="math inline">\(k\)</span> is <span class="math inline">\(\lambda_k / \sum_j \lambda_j\)</span>: if PC1's ratio is 0.38, projecting onto PC1 keeps 38% of the total variance. Keeping enough components to explain about 95% is a common heuristic. Standardize first, or features with large numbers dominate the covariance matrix.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q5.</span> What is the difference between t-SNE and UMAP?</summary>
+<p>Both are nonlinear methods mainly used for visualization:</p>
+<div class="table-wrap">
 <table>
-
 <thead><tr><th>Property</th><th>t-SNE</th><th>UMAP</th></tr></thead>
-
 <tbody>
-
-<tr><td>Speed</td><td>Slow (O(n log n))</td><td>Much faster</td></tr>
-
-<tr><td>Global structure</td><td>Not preserved</td><td>Better preserved</td></tr>
-
-<tr><td>New data transform</td><td>Not supported</td><td>Supported (<code>transform()</code>)</td></tr>
-
-<tr><td>Cluster distances</td><td>Not meaningful</td><td>More meaningful</td></tr>
-
-<tr><td>Key parameter</td><td>perplexity (5&ndash;50)</td><td>n_neighbors, min_dist</td></tr>
-
+<tr><td>Speed</td><td>Slow (<span class="math inline">\(O(n \log n)\)</span> with the Barnes–Hut approximation)</td><td>Much faster</td></tr>
+<tr><td>Global structure</td><td>Poorly preserved</td><td>Better preserved</td></tr>
+<tr><td>Mapping new data</td><td>Not supported</td><td>Supported (<code>transform()</code>)</td></tr>
+<tr><td>Distances between clusters</td><td>Not meaningful</td><td>Somewhat more meaningful, still read with care</td></tr>
+<tr><td>Key parameters</td><td>Perplexity (5–50)</td><td><code>n_neighbors</code>, <code>min_dist</code></td></tr>
 </tbody>
-
 </table>
-
-<p>Neither should be used for feature engineering in production models &mdash; only for exploration and visualization.</p>
-
-
-
-<h3>Q6. How does Isolation Forest detect anomalies?</h3>
-
-<p><strong>A.</strong> Isolation Forest builds many random decision trees. At each node, it picks a random feature and a random split value. The <strong>path length</strong> to isolate a point measures how unusual it is: normal points blend in with the data and require many splits; anomalies stand apart and are isolated with just a few random cuts. The anomaly score = average normalized path length across all trees. Shorter path = higher anomaly score. Key hyperparameter: <code>contamination</code> (expected fraction of anomalies, used to set the decision threshold). It is fast (O(n log n)), scales well, and handles high-dimensional data better than LOF.</p>
-
-
-
-<h3>Q7. How do you evaluate a clustering result when you have no ground-truth labels?</h3>
-
-<p><strong>A.</strong> Three internal metrics:</p>
-
+</div>
+<p>Use t-SNE only for exploration; UMAP embeddings can also feed downstream steps such as clustering.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q6.</span> How does Isolation Forest detect anomalies?</summary>
+<p>It builds many random trees; each node splits on a random feature at a random value. Normal points sit inside dense regions and need many splits to isolate, while anomalies stand apart and are isolated after a few cuts. The anomaly score is based on the average path length across trees, normalized by the expected path length for the sample size: shorter paths mean higher scores. The <code>contamination</code> parameter (expected share of anomalies) sets the decision threshold. It is fast because each tree is grown on a small random subsample, and it copes with high-dimensional data better than distance-based methods such as LOF.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q7.</span> How do you evaluate a clustering result when you have no ground-truth labels?</summary>
+<p>Use internal metrics:</p>
 <ul>
-
-<li><strong>Silhouette score</strong> &mdash; measures cohesion vs separation. Range &minus;1 to +1; higher is better. Works for any clustering algorithm.</li>
-
-<li><strong>Davies-Bouldin index</strong> &mdash; ratio of within-cluster scatter to between-cluster separation. Lower is better.</li>
-
-<li><strong>Calinski-Harabasz index</strong> &mdash; ratio of between-cluster to within-cluster variance. Higher is better, but favors convex clusters.</li>
-
+<li><strong>Silhouette score:</strong> cohesion against separation, from <span class="math inline">\(-1\)</span> to <span class="math inline">\(+1\)</span>; higher is better and it works for any algorithm.</li>
+<li><strong>Davies–Bouldin index:</strong> within-cluster scatter relative to separation from the most similar cluster; lower is better.</li>
+<li><strong>Calinski–Harabasz index:</strong> between-cluster to within-cluster variance; higher is better, but it favors convex clusters.</li>
 </ul>
-
-<p>Always supplement metrics with domain sanity checks: do the clusters make business sense? Are cluster profiles interpretable?</p>
-
-
-
-<h3>Q8. What is an autoencoder and what is it used for?</h3>
-
-<p><strong>A.</strong> An autoencoder is a neural network trained to reconstruct its own input through a narrow <em>bottleneck layer</em>. The encoder compresses the input to a low-dimensional latent vector <em>z</em>; the decoder reconstructs the input from <em>z</em>. The bottleneck forces the model to learn only the most essential structure. Uses: (1) <strong>dimensionality reduction</strong> &mdash; use the latent vector as a compressed representation; (2) <strong>anomaly detection</strong> &mdash; anomalies have high reconstruction error; (3) <strong>denoising</strong> &mdash; train on noisy inputs with clean targets; (4) <strong>pretraining</strong> &mdash; use encoder weights to initialize a supervised model. VAE (Variational Autoencoder) adds a probabilistic bottleneck, enabling generation of new samples.</p>
-
-
-
-<h3>Q9. What is the curse of dimensionality and how does it affect unsupervised learning?</h3>
-
-<p><strong>A.</strong> As dimensionality increases, distances between points become increasingly similar (concentration phenomenon). In high dimensions: (1) K-Means and LOF struggle because Euclidean distance loses discriminative power; (2) density estimates become unreliable (all regions appear sparse); (3) visualization is impossible. Mitigations: (a) apply PCA before clustering to reduce noise dimensions; (b) use cosine similarity instead of Euclidean for text/embeddings; (c) feature selection to remove irrelevant features; (d) use UMAP/t-SNE for visualization.</p>
-
-
-
-<h3>Q10. You&rsquo;re given 10M transaction records and asked to find unusual spending patterns. Walk through your approach.</h3>
-
-<p><strong>A.</strong></p>
-
+<p>Then check with domain experts: do the clusters make business sense, are their profiles interpretable, and are they stable across random seeds and samples?</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q8.</span> What is an autoencoder and what is it used for?</summary>
+<p>A neural network trained to reconstruct its own input through a narrow bottleneck: the encoder compresses the input into a latent vector <span class="math inline">\(\mathbf{z}\)</span> and the decoder rebuilds the input from it, so the model must keep only the essential structure. Uses:</p>
+<ul>
+<li><strong>Dimensionality reduction:</strong> use <span class="math inline">\(\mathbf{z}\)</span> as a compact representation.</li>
+<li><strong>Anomaly detection:</strong> anomalies have high reconstruction error.</li>
+<li><strong>Denoising:</strong> train on noisy inputs with clean targets.</li>
+<li><strong>Pretraining:</strong> reuse the encoder's weights in a supervised model.</li>
+</ul>
+<p>A VAE makes the bottleneck probabilistic, which lets it generate new samples.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q9.</span> What is the curse of dimensionality and how does it affect unsupervised learning?</summary>
+<p>As the number of dimensions grows, distances between points become more and more alike, so "near" and "far" lose meaning. As a result, distance-based methods such as K-Means and LOF lose discriminating power, density estimates become unreliable because every region looks sparse, and the data cannot be plotted. Mitigations: reduce dimensions with PCA before clustering, use cosine similarity for text and embeddings, remove irrelevant features, and use UMAP or t-SNE to visualize.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q10.</span> You are given 10M transaction records and asked to find unusual spending patterns. Walk through your approach.</summary>
 <ol>
-
-<li><strong>Baseline</strong>: z-score or IQR on single features (transaction amount, frequency) to catch obvious extremes quickly. Fast, interpretable, useful for initial triage.</li>
-
-<li><strong>Multivariate</strong>: Apply Isolation Forest on a scaled feature matrix (amount, time-of-day, merchant category, velocity). Set <code>contamination=0.01</code>&ndash;<code>0.05</code> based on domain expectation.</li>
-
-<li><strong>Clustering context</strong>: K-Means to segment customers first, then detect anomalies within each segment (relative outliers are more meaningful than global outliers for behavioral data).</li>
-
-<li><strong>Evaluation</strong>: With no labels, use silhouette score + domain expert review of flagged cases. If labeled fraud data exists, measure precision@k (of the top-1000 flagged, how many are confirmed fraud?).</li>
-
-<li><strong>Production</strong>: Score transactions in near-real-time using the trained Isolation Forest. Log scores, monitor score distribution drift, retrain monthly.</li>
-
+<li><strong>Baseline:</strong> z-score or IQR rules on single features (amount, frequency) to catch obvious extremes quickly and interpretably.</li>
+<li><strong>Multivariate model:</strong> Isolation Forest on scaled features such as amount, time of day, merchant category and transaction velocity, with <code>contamination</code> between 0.01 and 0.05 based on domain expectations.</li>
+<li><strong>Context:</strong> segment customers first (e.g., with K-Means) and look for anomalies within each segment, because "unusual for this segment" is more telling than "unusual overall".</li>
+<li><strong>Evaluation:</strong> without labels, have domain experts review the top-ranked cases and check that scores are stable; if some confirmed fraud exists, measure precision@k (of the top 1,000 flagged, how many are fraud?).</li>
+<li><strong>Production:</strong> score transactions in near real time, log the scores, monitor their distribution for drift, and retrain on a schedule (e.g., monthly).</li>
 </ol>
-
-
-
+</details>
 <hr />
-
-
 <div class="chapter-nav">
   <a href="chapter-07.html">&larr; Chapter 07: Model Evaluation and Validation</a>
   <a href="index.html" class="nav-home">Home</a>

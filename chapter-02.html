@@ -11,11 +11,23 @@
 </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="description" content="ML rests on four areas of mathematics: linear algebra (the geometry of data), statistics (variation), information theory (surprise and mismatch) and…" />
   <meta name="author" content="Hariram Subramanian Gopal" />
   <title>Chapter 02: Math Foundations | Data to Decisions</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231d4ed8%22/%3E%3Ctext x=%2232%22 y=%2243%22 font-family=%22Georgia,serif%22 font-size=%2232%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22%3EDD%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <script>
-  window.MathJax = { svg: { fontCache: 'local' } };
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]'], ['$$', '$$']],
+      processEscapes: true,
+      macros: { R: '\\mathbb{R}', E: '\\mathbb{E}', Var: '\\operatorname{Var}', Cov: '\\operatorname{Cov}', argmax: '\\operatorname*{arg\\,max}', argmin: '\\operatorname*{arg\\,min}' }
+    },
+    svg: { fontCache: 'global', scale: 1, minScale: 0.6, mtextInheritFont: true },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
   (function () {
     var srcs = [
       'mathjax/tex-svg-full.js',
@@ -32,15 +44,15 @@
     })(0);
   })();
   </script>
+  <script src="book.js" defer></script>
 </head>
-<body>
+<body class="chapter">
 <div class="chapter-nav">
   <a href="chapter-01.html">&larr; Chapter 01: Statistics and Probability</a>
   <a href="index.html" class="nav-home">Home</a>
   <a href="chapter-03.html">Chapter 03: Python for Data Science &rarr;</a>
 </div>
 <h1 id="chapter-02-math-foundations">Chapter 02: Math Foundations</h1>
-
 <div class="lab-card">
   <div class="lab-card-header">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5l4 7H5l4-7V3z"/><path d="M3 21h18"/><circle cx="12" cy="16" r="1"/></svg>
@@ -51,109 +63,64 @@
     <a href="labs/ch01_math_foundations.html" target="_blank">Open Interactive Lab</a>
   </div>
 </div>
-
-
+<div class="tldr"><div class="tldr-label">In a nutshell</div><ul>
+<li>Matrices transform space. The determinant says whether a transformation can be undone; eigenvectors are the directions it only stretches, which is how PCA works.</li>
+<li>Mean, variance and covariance summarize data, and the covariance matrix is where statistics meets linear algebra.</li>
+<li>Cross-entropy (log loss) equals entropy plus KL divergence, so minimizing it pulls a model’s probabilities towards the truth.</li>
+<li>Gradient descent, momentum and Adam are how models learn. You will be able to read the maths in later chapters and debug a misbehaving training run.</li>
+</ul></div>
 <h2 id="chapter-scope">2.0 Chapter Scope</h2>
-
-<p>ML is built on four areas of mathematics: linear algebra (the
-
-geometry of data), statistics and probability (uncertainty and
-
-inference), information theory (measuring surprise and divergence), and
-
-optimization (finding minima of loss functions). This chapter covers the
-
-essentials of each.</p>
-
+<p class="story-hook">Imagine you are training a fraud-detection model. The loss falls nicely for a few hundred steps, then suddenly turns into <code>NaN</code>. One teammate blames the learning rate. Another suspects the model gave a real fraud case a probability of exactly zero, so <span class="math inline">\(\log 0\)</span> blew up. This chapter gives you the maths to tell which.</p>
+<p>ML rests on four areas of mathematics: <strong>linear algebra</strong> (the geometry of data), <strong>statistics</strong> (variation), <strong>information theory</strong> (surprise and mismatch) and <strong>optimization</strong> (finding the minimum of a loss). This chapter covers the essentials of each, intuition first.</p>
 <p><strong>What you will learn:</strong></p>
-
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
 <th>Section</th>
-
 <th>Topic</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>2.1</td>
-
-<td>Linear algebra: vectors, matrices, eigenvalues</td>
-
+<td>Linear algebra: matrix multiplication, determinants, eigenvalues</td>
 </tr>
-
 <tr>
-
 <td>2.2</td>
-
-<td>Statistics foundations (connecting to PCA)</td>
-
+<td>Statistics for PCA: expectation, variance, covariance, correlation</td>
 </tr>
-
 <tr>
-
 <td>2.3</td>
-
-<td>Entropy, cross-entropy, and KL divergence</td>
-
+<td>Information theory: entropy, cross-entropy, KL divergence, softmax</td>
 </tr>
-
 <tr>
-
 <td>2.4</td>
-
-<td>Optimization basics: gradients, chain rule</td>
-
+<td>Optimization: gradient descent, momentum, Adam, learning-rate schedules</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<p><strong>How to use this chapter:</strong> These foundations are
-
-referenced throughout the book. Read for understanding; return as a
-
-reference when you encounter the math in context.</p>
-
+</div>
+<p><strong>Prerequisites:</strong> school algebra and what a derivative is; Chapter 1 goes deeper into statistics. Read this chapter once, then return to it when the maths reappears later.</p>
 <hr />
-
 <figure class="rich-figure">
-
 <img src="figures/generated/01_math_foundations/math_foundations_map.svg" alt="The four math areas used throughout ML: linear algebra, statistics, information theory, and optimization">
-
 <figcaption>
-
 The four math areas used throughout ML: linear algebra, statistics, information theory, and optimization
-
 </figcaption>
-
 </figure>
-
 <h2 id="linear-algebra-essentials">2.1 Linear Algebra Essentials</h2>
-
-<p>Almost every ML algorithm — from linear regression to transformers — boils down to <strong>matrix multiplication</strong>. Before we dive into eigenvalues and PCA, let’s make sure the foundation is solid.</p>
-
-<h3 id="matrix-multiplication">2.1.0 Matrix Multiplication — The Engine of ML</h3>
-
-<p>A matrix is just a grid of numbers. Matrix multiplication combines two grids to produce a third — and this single operation powers nearly everything in machine learning: predictions, gradient updates, attention scores, and more.</p>
-
+<p>Almost every ML algorithm, from linear regression to transformers, boils down to <strong>matrix multiplication</strong>. We start there, then look at what a matrix <em>does</em> to space.</p>
+<h3 id="matrix-multiplication">2.1.1 Matrix Multiplication — The Engine of ML</h3>
 <div class="intuition-note">
 <div class="in-label">Why This Matters</div>
-<p>When you call <code>model.predict(X)</code>, what actually happens is a matrix multiply: <strong>X &middot; W</strong>. Every input gets multiplied by learned weights, summed, and passed forward. Understanding this operation — its shape rules, its cost, and its geometric meaning — unlocks the rest of linear algebra for ML.</p>
+<p>When a linear model or neural-network layer runs <code>model.predict(X)</code>, the core step is a matrix product <span class="math inline">\(XW\)</span>: each input row is multiplied by learned weights and summed.</p>
 </div>
-
-<p><strong>The rule:</strong> To multiply matrix <strong>A</strong> (shape <em>m &times; n</em>) by matrix <strong>B</strong> (shape <em>n &times; p</em>), the inner dimensions must match. The result <strong>C</strong> has shape <em>m &times; p</em>.</p>
-
+<p><strong>The shape rule:</strong> <span class="math inline">\(A\)</span> (shape <span class="math inline">\(m\times n\)</span>) times <span class="math inline">\(B\)</span> (shape <span class="math inline">\(n\times p\)</span>) gives <span class="math inline">\(C=AB\)</span> (shape <span class="math inline">\(m\times p\)</span>); the inner dimensions must match. Entry <span class="math inline">\(c_{ij}\)</span> combines row <span class="math inline">\(i\)</span> of <span class="math inline">\(A\)</span> with column <span class="math inline">\(j\)</span> of <span class="math inline">\(B\)</span>:</p>
+<p><span class="math display">\[
+c_{ij}=\sum_{k=1}^{n}a_{ik}\,b_{kj}
+\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(k\)</span> runs along the shared inner dimension <span class="math inline">\(n\)</span>.</p>
 <!-- Matrix Multiplication Visual -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" viewBox="0 0 720 280" style="display:block; margin:20px auto; max-width:100%;">
   <style>
@@ -162,7 +129,6 @@ The four math areas used throughout ML: linear algebra, statistics, information 
     .mm-dim { font: italic 12px ‘Segoe UI’, sans-serif; fill: #64748b; }
     .mm-note { font: 13px ‘Segoe UI’, sans-serif; fill: #475569; }
   </style>
-
   <!-- Matrix A -->
   <rect x="20" y="60" width="120" height="80" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
   <text x="80" y="50" text-anchor="middle" class="mm-lbl" fill="#1e40af">A</text>
@@ -170,20 +136,16 @@ The four math areas used throughout ML: linear algebra, statistics, information 
   <text x="50" y="92" class="mm-cell" fill="#1e293b">a&#8321;&#8321;  a&#8321;&#8322;</text>
   <text x="50" y="112" class="mm-cell" fill="#1e293b">a&#8322;&#8321;  a&#8322;&#8322;</text>
   <text x="50" y="132" class="mm-cell" fill="#1e293b">a&#8323;&#8321;  a&#8323;&#8322;</text>
-
   <!-- Multiply sign -->
   <text x="165" y="107" text-anchor="middle" font-size="22" fill="#64748b">&times;</text>
-
   <!-- Matrix B -->
   <rect x="190" y="60" width="130" height="80" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
   <text x="255" y="50" text-anchor="middle" class="mm-lbl" fill="#166534">B</text>
   <text x="255" y="155" text-anchor="middle" class="mm-dim">(n &times; p)</text>
   <text x="210" y="92" class="mm-cell" fill="#1e293b">b&#8321;&#8321;  b&#8321;&#8322;  b&#8321;&#8323;</text>
   <text x="210" y="112" class="mm-cell" fill="#1e293b">b&#8322;&#8321;  b&#8322;&#8322;  b&#8322;&#8323;</text>
-
   <!-- Equals sign -->
   <text x="345" y="107" text-anchor="middle" font-size="22" fill="#64748b">=</text>
-
   <!-- Matrix C -->
   <rect x="370" y="60" width="150" height="80" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
   <text x="445" y="50" text-anchor="middle" class="mm-lbl" fill="#92400e">C</text>
@@ -191,54 +153,30 @@ The four math areas used throughout ML: linear algebra, statistics, information 
   <text x="390" y="92" class="mm-cell" fill="#1e293b">c&#8321;&#8321;  c&#8321;&#8322;  c&#8321;&#8323;</text>
   <text x="390" y="112" class="mm-cell" fill="#1e293b">c&#8322;&#8321;  c&#8322;&#8322;  c&#8322;&#8323;</text>
   <text x="390" y="132" class="mm-cell" fill="#1e293b">c&#8323;&#8321;  c&#8323;&#8322;  c&#8323;&#8323;</text>
-
   <!-- Annotation: how one cell is computed -->
   <rect x="370" y="80" width="48" height="16" rx="3" fill="none" stroke="#dc2626" stroke-width="2"/>
   <line x1="418" y1="88" x2="540" y2="88" stroke="#dc2626" stroke-width="1" stroke-dasharray="4,3"/>
   <rect x="540" y="60" width="170" height="55" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1"/>
   <text x="625" y="80" text-anchor="middle" class="mm-note" fill="#991b1b">c&#8321;&#8321; = a&#8321;&#8321;&middot;b&#8321;&#8321; + a&#8321;&#8322;&middot;b&#8322;&#8321;</text>
   <text x="625" y="100" text-anchor="middle" class="mm-note" fill="#991b1b">Row of A &middot; Column of B</text>
-
   <!-- Shape rule at bottom -->
   <rect x="130" y="185" width="460" height="75" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
   <text x="360" y="210" text-anchor="middle" class="mm-lbl" fill="#0f172a">Shape rule</text>
   <text x="360" y="232" text-anchor="middle" class="mm-note">(m &times; <tspan fill="#dc2626" font-weight="bold">n</tspan>) &times; (<tspan fill="#dc2626" font-weight="bold">n</tspan> &times; p) = (m &times; p)</text>
   <text x="360" y="250" text-anchor="middle" class="mm-dim">Inner dimensions must match. Result keeps the outer dimensions.</text>
 </svg>
-
 <div class="practical-example">
 <div class="pe-label">Practical Example — Linear Regression as Matrix Multiply</div>
-<p>Given 100 samples with 5 features, your data matrix <strong>X</strong> is (100 × 5) and your weight vector <strong>w</strong> is (5 × 1). The prediction <strong>ŷ = Xw</strong> is a single matrix multiply that produces (100 × 1) — one prediction per sample, computed all at once.</p>
+<p>With 100 samples and 5 features, <span class="math inline">\(X\)</span> is <span class="math inline">\(100\times5\)</span> and the weight vector <span class="math inline">\(\mathbf{w}\)</span> is <span class="math inline">\(5\times1\)</span>. One product, <span class="math inline">\(\hat{\mathbf{y}}=X\mathbf{w}\)</span>, gives all 100 predictions at once.</p>
 </div>
-
-<p><strong>Where you’ll see this again:</strong> neural network layers (<em>z = Wx + b</em>), attention scores in transformers (<em>QK<sup>T</sup></em>), covariance matrices (<em>X<sup>T</sup>X</em>), and PCA projections — all matrix multiplies at their core.</p>
-
-<p>With multiplication in hand, we can now talk about what a matrix <em>does</em> to the space it operates on — which brings us to determinants and eigenvalues.</p>
-
-<p>Before you can understand PCA, gradient descent, or most of ML’s
-
-geometry, you need two ideas from linear algebra: <em>determinants</em>
-
-and <em>eigenvalues</em>.</p>
-
-<p>Think of a matrix as a transformation — it takes vectors and
-
-stretches, rotates, or squishes them. The <strong>determinant</strong>
-
-tells you whether the transformation is reversible (non-zero) or
-
-collapses space (zero). The <strong>eigenvectors</strong> are the
-
-special directions that only stretch — they don’t rotate. How much they
-
-stretch is the <strong>eigenvalue</strong>.</p>
-
-<p>In PCA, the covariance matrix’s eigenvectors become your principal
-
-components, and the eigenvalues tell you how much variance each
-
-direction captures.</p>
-
+<p><strong>You will meet it again in</strong> neural-network layers <span class="math inline">\(\mathbf{z}=W\mathbf{x}+\mathbf{b}\)</span> (Chapter 10), attention scores <span class="math inline">\(QK^\top\)</span> (Chapter 11), the covariance matrix <span class="math inline">\(X^\top X\)</span> (Section 2.2) and PCA (Chapter 8).</p>
+<h3 id="what-it-is">2.1.2 Determinants and Eigenvalues: The Idea</h3>
+<p>Think of a matrix as a transformation that stretches, rotates or squashes vectors.</p>
+<ul>
+<li>The <strong>determinant</strong> is the factor by which it scales area (2D) or volume (3D and up). If it is zero, space is flattened into fewer dimensions and the matrix is <em>singular</em>: it has no inverse.</li>
+<li><strong>Eigenvectors</strong> are directions that only get stretched, never rotated. The stretch factor is the <strong>eigenvalue</strong>.</li>
+</ul>
+<p>In PCA, the covariance matrix’s eigenvectors are the principal components, and its eigenvalues are the variance each one captures.</p>
 <svg xmlns="http://www.w3.org/2000/svg" width="500" height="300" viewBox="0 0 500 300" style="display:block; margin:20px auto; max-width:100%;">
   <style>
     .pca-lbl { font: bold 13px system-ui, sans-serif; fill: #1e293b; }
@@ -251,7 +189,7 @@ direction captures.</p>
   <text x="250" y="36" text-anchor="middle" class="pca-lbl">n×p Data matrix X</text>
   <!-- Arrow + step 1 -->
   <line x1="250" y1="50" x2="250" y2="90" stroke="#6366f1" stroke-width="2" marker-end="url(#pca-a)"/>
-  <text x="340" y="75" class="pca-step">step 1: center, compute XᵀX / n</text>
+  <text x="340" y="75" class="pca-step">step 1: center, XᵀX / n</text>
   <!-- Covariance matrix -->
   <rect x="150" y="96" width="200" height="40" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
   <text x="250" y="122" text-anchor="middle" class="pca-lbl">p×p Covariance Σ</text>
@@ -265,271 +203,35 @@ direction captures.</p>
   <line x1="100" y1="248" x2="400" y2="248" stroke="#22c55e" stroke-width="0.5"/>
   <text x="250" y="270" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="bold" fill="#166534">Keep top-k columns of V → k-dim projection</text>
 </svg>
-
-<blockquote>
-
-<p><strong>Key:</strong> Determinant = invertibility/volume scaling;
-
-eigenpairs = preserved directions + stretch.</p>
-
-</blockquote>
-
-<h3 id="what-it-is">2.1.1 What It Is</h3>
-
-<table>
-
-<colgroup>
-
-<col style="width: 50%" />
-
-<col style="width: 50%" />
-
-</colgroup>
-
-<thead>
-
-<tr>
-
-<th>Term</th>
-
-<th>Meaning</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td><strong>Determinant</strong></td>
-
-<td>Scalar for a square matrix; tests invertibility and volume
-
-scaling.</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Eigenvector</strong></td>
-
-<td>Nonzero vector whose direction is unchanged by <span
-
-class="math inline">\(A\)</span>.</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Eigenvalue</strong></td>
-
-<td>Scale factor <span class="math inline">\(\lambda\)</span> in <span
-
-class="math inline">\(Ax=\lambda x\)</span>.</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Identity matrix</strong></td>
-
-<td><span class="math inline">\(I\)</span>: ones on diagonal, zeros
-
-elsewhere.</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Characteristic equation</strong></td>
-
-<td><span class="math inline">\(\det(A-\lambda I)=0\)</span>; roots are
-
-eigenvalues.</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Non-trivial solution</strong></td>
-
-<td>Any solution other than <span
-
-class="math inline">\(x=0\)</span>.</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<ul>
-
-<li>If <span class="math inline">\(\det(A)=0\)</span>, the transform
-
-<strong>collapses</strong> space to lower dimension.</li>
-
-<li>In 2D determinant scales area; in 3D volume; higher-D
-
-hyper-volume.</li>
-
-</ul>
-
+<p>In symbols, for a square matrix <span class="math inline">\(A\)</span>:</p>
 <p><span class="math display">\[
-
-\det(A) \neq 0 \iff A \text{ is invertible}
-
+\begin{gathered}
+\det(A)\neq0\iff A\text{ is invertible}\\
+A\mathbf{x}=\lambda\mathbf{x},\qquad\mathbf{x}\neq\mathbf{0}
+\end{gathered}
 \]</span></p>
-
+<h3 id="key-concepts-and-formulas">2.1.3 Key Formulas</h3>
+<h4 id="determinant-formulas">Computing a determinant</h4>
+<p>The determinant is written <span class="math inline">\(\det(A)\)</span> or <span class="math inline">\(|A|\)</span>; here the bars do not mean absolute value. For <span class="math inline">\(2\times2\)</span> and <span class="math inline">\(3\times3\)</span> matrices:</p>
 <p><span class="math display">\[
-
-Ax = \lambda x, \qquad x \neq 0
-
+\begin{aligned}
+\det\begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix}&amp;=ad-bc\\
+\det\begin{bmatrix}a&amp;b&amp;c\\d&amp;e&amp;f\\g&amp;h&amp;i\end{bmatrix}&amp;=a(ei-fh)-b(di-fg)+c(dh-eg)
+\end{aligned}
 \]</span></p>
-
-<h3 id="optimization-aside-quadratic-forms">2.1.2 Optimization aside:
-
-quadratic forms</h3>
-
-<p>For quadratic objectives:</p>
-
+<p>The <span class="math inline">\(3\times3\)</span> rule expands along the first row: each entry multiplies its <em>minor</em> (the determinant left after deleting that entry’s row and column), with signs alternating <span class="math inline">\(+,-,+\)</span>.</p>
+<details class="deep-dive"><summary>Larger matrices: the <span class="math inline">\(4\times4\)</span> cofactor expansion</summary>
+<p>The same rule works for any size: expand along the first row and alternate the signs <span class="math inline">\(+,-,+,-\)</span>. For a matrix with rows <span class="math inline">\((a,b,c,d)\)</span>, <span class="math inline">\((e,f,g,h)\)</span>, <span class="math inline">\((i,j,k,l)\)</span> and <span class="math inline">\((m,n,o,p)\)</span>:</p>
 <p><span class="math display">\[
-
-\nabla_x(x^T A x) = (A + A^T)x
-
+\begin{aligned}
+|A|={}&amp;a\begin{vmatrix}f&amp;g&amp;h\\j&amp;k&amp;l\\n&amp;o&amp;p\end{vmatrix}
+-b\begin{vmatrix}e&amp;g&amp;h\\i&amp;k&amp;l\\m&amp;o&amp;p\end{vmatrix}\\
+&amp;+c\begin{vmatrix}e&amp;f&amp;h\\i&amp;j&amp;l\\m&amp;n&amp;p\end{vmatrix}
+-d\begin{vmatrix}e&amp;f&amp;g\\i&amp;j&amp;k\\m&amp;n&amp;o\end{vmatrix}
+\end{aligned}
 \]</span></p>
-
-<p>Only if <span class="math inline">\(A\)</span> is symmetric:</p>
-
-<p><span class="math display">\[
-
-\nabla_x(x^T A x)=2Ax
-
-\]</span></p>
-
-<p>Scalar analogy:</p>
-
-<p><span class="math display">\[
-
-\frac{d}{dx}(kx^2)=2kx
-
-\]</span></p>
-
-<blockquote>
-
-<p><strong>Key:</strong> Use <span class="math inline">\(2Ax\)</span>
-
-only when <span class="math inline">\(A=A^T\)</span>.</p>
-
-</blockquote>
-
-<h3 id="key-concepts-and-formulas">2.1.3 Key Concepts and Formulas</h3>
-
-<h4 id="determinant-notation">Determinant notation</h4>
-
-<p><span class="math display">\[
-
-|A|
-
-\]</span></p>
-
-<ul>
-
-<li>Means determinant of matrix <span
-
-class="math inline">\(A\)</span>.</li>
-
-<li>Same bars as absolute value; use context.</li>
-
-</ul>
-
-<h4 id="determinant-formulas">Determinant formulas</h4>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Matrix size</th>
-
-<th>Formula</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>2×2</td>
-
-<td>det([a b; c d]) = ad−bc</td>
-
-</tr>
-
-<tr>
-
-<td>3×3</td>
-
-<td>a(ei−fh) − b(di−fg) + c(dh−eg)</td>
-
-</tr>
-
-<tr>
-
-<td>4×4</td>
-
-<td>Cofactor expansion; alternating signs + − + −</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<p><span class="math display">\[
-
-A = \begin{bmatrix}a&amp;b\\c&amp;d\end{bmatrix}
-
-\quad \Rightarrow \quad
-
-\det(A) = ad - bc
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-|A| = a(ei - fh) - b(di - fg) + c(dh - eg)
-
-\]</span></p>
-
-<p>For <span class="math inline">\(4\times4\)</span>, first-row cofactor
-
-expansion:</p>
-
-<p><span class="math display">\[
-
-\left|A\right| = a\begin{vmatrix} f &amp; g &amp; h \\ j &amp; k &amp; l
-
-\\ n &amp; o &amp; p \end{vmatrix}
-
-- b\begin{vmatrix} e &amp; g &amp; h \\ i &amp; k &amp; l \\ m &amp; o
-
-&amp; p \end{vmatrix}
-
-+ c\begin{vmatrix} e &amp; f &amp; h \\ i &amp; j &amp; l \\ m &amp; n
-
-&amp; p \end{vmatrix}
-
-- d\begin{vmatrix} e &amp; f &amp; g \\ i &amp; j &amp; k \\ m &amp; n
-
-&amp; o \end{vmatrix}
-
-\]</span></p>
-
+<p>The cost of cofactor expansion grows factorially with size, so numerical libraries compute determinants from an LU factorization instead.</p>
+</details>
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="110" viewBox="0 0 480 110" style="display:block; margin:20px auto; max-width:100%;">
   <style>
     .dt-q { font: bold 14px system-ui, sans-serif; fill: #1e293b; }
@@ -553,39 +255,12 @@ expansion:</p>
   <text x="340" y="86" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="bold" fill="#166534">Invertible</text>
   <text x="340" y="100" text-anchor="middle" class="dt-desc">A⁻¹ exists, full-rank</text>
 </svg>
-
-<blockquote>
-
-<p><strong>Key:</strong> <span class="math inline">\(\det(A)=0\)</span>
-
-means singular, non-invertible, dimension collapse.</p>
-
-</blockquote>
-
 <h4 id="eigenvalues-and-eigenvectors">Eigenvalues and Eigenvectors</h4>
-
-<p>The core equation <span class="math inline">\(Ax = \lambda x\)</span>
-
-says: vector <span class="math inline">\(x\)</span> only scales (doesn’t
-
-rotate) under <span class="math inline">\(A\)</span>.</p>
-
-<p>Rearranging to find <span class="math inline">\(\lambda\)</span>:</p>
-
+<p>Rearrange <span class="math inline">\(A\mathbf{x}=\lambda\mathbf{x}\)</span>, using the identity matrix <span class="math inline">\(I\)</span> (ones on the diagonal, zeros elsewhere):</p>
 <p><span class="math display">\[
-
-(A - \lambda I)x = 0 \quad \Rightarrow \quad \det(A - \lambda I) = 0
-
+(A-\lambda I)\mathbf{x}=\mathbf{0}\quad\Rightarrow\quad\det(A-\lambda I)=0
 \]</span></p>
-
-<p>This <strong>characteristic equation</strong> is a polynomial in
-
-<span class="math inline">\(\lambda\)</span>. Its roots are the
-
-eigenvalues; plug each back in to find the corresponding
-
-eigenvector.</p>
-
+<p>A non-zero <span class="math inline">\(\mathbf{x}\)</span> can solve the left-hand equation only if <span class="math inline">\(A-\lambda I\)</span> is singular. This <strong>characteristic equation</strong> is a polynomial in <span class="math inline">\(\lambda\)</span>. Its roots are the eigenvalues; substitute each one back to find its eigenvector.</p>
 <svg xmlns="http://www.w3.org/2000/svg" width="440" height="340" viewBox="0 0 440 340" style="display:block; margin:20px auto; max-width:100%;">
   <style>
     .eig-lbl { font: bold 13px system-ui, sans-serif; fill: #1e293b; }
@@ -621,786 +296,166 @@ eigenvector.</p>
   <rect x="120" y="264" width="200" height="36" rx="8" fill="#6366f1"/>
   <text x="220" y="288" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="bold" fill="#fff">x₁, x₂, … eigenvectors</text>
 </svg>
-
-<blockquote>
-
-<p><strong>Key:</strong> Set <span class="math inline">\(\det(A-\lambda
-
-I)=0\)</span> so <span class="math inline">\((A-\lambda I)x=0\)</span>
-
-has a nonzero solution.</p>
-
-</blockquote>
-
-<h3 id="example-walkthrough">2.1.4 Example / Walkthrough</h3>
-
-<h4 id="example-1-determinant">Example 1: determinant</h4>
-
+<h3 id="example-walkthrough">2.1.4 Worked Examples</h3>
+<h4 id="example-1-determinant">Example 1: a determinant</h4>
 <p><span class="math display">\[
-
-A = \begin{bmatrix}
-
-2 &amp; 3 \\
-
-1 &amp; 4
-
-\end{bmatrix}
-
+A=\begin{bmatrix}2&amp;3\\1&amp;4\end{bmatrix},\qquad|A|=(2)(4)-(3)(1)=5
 \]</span></p>
-
+<p>Since <span class="math inline">\(|A|=5\neq0\)</span>, <span class="math inline">\(A\)</span> is invertible, and it scales every area by 5.</p>
+<h4 id="example-2-eigenvalueseigenvectors">Example 2: eigenvalues and eigenvectors</h4>
 <p><span class="math display">\[
-
-|A| = (2)(4) - (3)(1) = 8 - 3 = 5
-
+\begin{aligned}
+A&amp;=\begin{bmatrix}2&amp;1\\1&amp;2\end{bmatrix}\\
+\det(A-\lambda I)&amp;=(2-\lambda)^2-1=0\\
+\Rightarrow\quad\lambda&amp;=3\text{ or }\lambda=1
+\end{aligned}
 \]</span></p>
-
-<ul>
-
-<li><span class="math inline">\(|A|=5\neq0\)</span> → invertible.</li>
-
-</ul>
-
-<h4 id="example-2-eigenvalueseigenvectors">Example 2:
-
-eigenvalues/eigenvectors</h4>
-
-<p>Let</p>
-
+<p>Substitute each eigenvalue into <span class="math inline">\((A-\lambda I)\mathbf{x}=\mathbf{0}\)</span>. The first system forces <span class="math inline">\(x_1=x_2\)</span>, the second <span class="math inline">\(x_1=-x_2\)</span>:</p>
 <p><span class="math display">\[
-
-A = \begin{bmatrix}
-
-2 &amp; 1 \\
-
-1 &amp; 2
-
-\end{bmatrix}
-
+\begin{aligned}
+\lambda=3:&amp;\quad\begin{bmatrix}-1&amp;1\\1&amp;-1\end{bmatrix}\mathbf{x}=\mathbf{0}\;\Rightarrow\;\mathbf{x}=(1,1)^\top\\
+\lambda=1:&amp;\quad\begin{bmatrix}1&amp;1\\1&amp;1\end{bmatrix}\mathbf{x}=\mathbf{0}\;\Rightarrow\;\mathbf{x}=(1,-1)^\top
+\end{aligned}
 \]</span></p>
-
-<p>Characteristic equation:</p>
-
+<p>So <span class="math inline">\(A\)</span> stretches the direction <span class="math inline">\((1,1)\)</span> by 3 and leaves <span class="math inline">\((1,-1)\)</span> unchanged. If <span class="math inline">\(A\)</span> were a covariance matrix, PCA’s first component would point along <span class="math inline">\((1,1)\)</span> and explain <span class="math inline">\(3/(3+1)\)</span> = 75% of the variance.</p>
+<details class="deep-dive" id="optimization-aside-quadratic-forms"><summary>Optimization aside: gradients of quadratic forms</summary>
+<p>A <em>quadratic form</em> <span class="math inline">\(\mathbf{x}^\top A\mathbf{x}\)</span> is the matrix version of <span class="math inline">\(kx^2\)</span>, and many losses contain one. Its gradient is:</p>
 <p><span class="math display">\[
-
-\det(A - \lambda I) = 0
-
+\nabla_{\mathbf{x}}\big(\mathbf{x}^\top A\mathbf{x}\big)=(A+A^\top)\mathbf{x}\qquad\text{which is }2A\mathbf{x}\text{ only if }A=A^\top
 \]</span></p>
-
-<p><span class="math display">\[
-
-A - \lambda I =
-
-\begin{bmatrix}
-
-2 - \lambda &amp; 1 \\
-
-1 &amp; 2 - \lambda
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-\det(A - \lambda I) = (2 - \lambda)^2 - 1
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-(2 - \lambda)^2 - 1 = 0
-
-\]</span></p>
-
-<p>So:</p>
-
-<p><span class="math display">\[
-
-\lambda = 1,\; 3
-
-\]</span></p>
-
-<p>For <span class="math inline">\(\lambda=3\)</span>:</p>
-
-<p><span class="math display">\[
-
-(A - 3I)x = 0
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-\begin{bmatrix}
-
--1 &amp; 1 \\
-
-1 &amp; -1
-
-\end{bmatrix}
-
-\begin{bmatrix}
-
-x_1 \\ x_2
-
-\end{bmatrix}
-
-=
-
-\begin{bmatrix}
-
-0 \\ 0
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-x_1=x_2
-
-\]</span></p>
-
-<p>One eigenvector:</p>
-
-<p><span class="math display">\[
-
-\begin{bmatrix}
-
-1 \\ 1
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p>For <span class="math inline">\(\lambda=1\)</span>:</p>
-
-<p><span class="math display">\[
-
-(A - I)x = 0
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-\begin{bmatrix}
-
-1 &amp; 1 \\
-
-1 &amp; 1
-
-\end{bmatrix}
-
-\begin{bmatrix}
-
-x_1 \\ x_2
-
-\end{bmatrix}
-
-=
-
-\begin{bmatrix}
-
-0 \\ 0
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-x_1=-x_2
-
-\]</span></p>
-
-<p>One eigenvector:</p>
-
-<p><span class="math display">\[
-
-\begin{bmatrix}
-
-1 \\ -1
-
-\end{bmatrix}
-
-\]</span></p>
-
-<ul>
-
-<li>Larger eigenvalue (<span class="math inline">\(3\)</span>) =
-
-stronger stretch.</li>
-
-<li>In PCA, larger eigenvalue usually = more variance.</li>
-
-</ul>
-
-<h3 id="key-takeaways">2.1.5 Key Takeaways</h3>
-
-<ul>
-
-<li>Determinant <span class="math inline">\(|A|\)</span> checks
-
-invertibility and volume scaling.</li>
-
-<li><span class="math inline">\(2\times2\)</span> determinant: <span
-
-class="math inline">\(ad-bc\)</span>.</li>
-
-<li>Cofactor expansion uses alternating signs.</li>
-
-<li>Eigenpairs satisfy <span class="math inline">\(Ax=\lambda
-
-x\)</span>.</li>
-
-<li>Eigenvalues come from <span class="math inline">\(\det(A-\lambda
-
-I)=0\)</span>.</li>
-
-<li>In PCA, eigenvectors = directions; eigenvalues = variance.</li>
-
-<li><span class="math inline">\(\nabla_x(x^TAx)=2Ax\)</span> only for
-
-symmetric <span class="math inline">\(A\)</span>.</li>
-
-</ul>
-
-<h3 id="common-pitfalls">2.1.6 Common Pitfalls</h3>
-
-<ul>
-
-<li>Confusing <span class="math inline">\(|A|\)</span> with absolute
-
-value.</li>
-
-<li>Writing <span class="math inline">\(bc-ad\)</span> instead of <span
-
-class="math inline">\(ad-bc\)</span>.</li>
-
-<li>Forgetting cofactor sign alternation.</li>
-
-<li>Removing wrong row/column for minors.</li>
-
-<li>Forgetting eigenvectors must be nonzero.</li>
-
-<li>Assuming any <span class="math inline">\(\lambda\)</span> gives
-
-nontrivial <span class="math inline">\((A-\lambda I)x=0\)</span>.</li>
-
-<li>Using <span class="math inline">\(2Ax\)</span> when <span
-
-class="math inline">\(A\)</span> is not symmetric.</li>
-
-</ul>
-
+<p><strong>Where:</strong> <span class="math inline">\(A\)</span> is a square matrix and <span class="math inline">\(\nabla_{\mathbf{x}}\)</span> is the vector of partial derivatives with respect to the entries of <span class="math inline">\(\mathbf{x}\)</span>. For symmetric <span class="math inline">\(A\)</span> this mirrors the scalar rule <span class="math inline">\(\frac{d}{dx}(kx^2)=2kx\)</span>. Example: the least-squares loss <span class="math inline">\(\|X\mathbf{w}-\mathbf{y}\|^2\)</span> contains <span class="math inline">\(\mathbf{w}^\top X^\top X\mathbf{w}\)</span>; since <span class="math inline">\(X^\top X\)</span> is symmetric, that term’s gradient is <span class="math inline">\(2X^\top X\mathbf{w}\)</span>.</p>
+</details>
 <hr />
-
 <h2 id="probability-and-statistics-foundations">2.2 Statistics Foundations (Connecting to PCA)</h2>
-
-<p>Statistics and linear algebra don't live in separate boxes — they meet constantly in ML. Mean, variance, and covariance describe data; the covariance matrix is then processed with eigendecomposition (from linear algebra) to find the most important directions. This section gives you the core statistical quantities you'll need alongside the linear algebra from section 2.1.</p>
-
-<blockquote>
-
-<p><strong>Key:</strong> Statistics summarizes variation; linear algebra extracts dominant directions. PCA is the clearest example of both working together — but the full statistics toolkit is in Chapter 01.</p>
-
-</blockquote>
-
+<p>Statistics summarizes how data varies; linear algebra finds the dominant directions of that variation. PCA does both: it builds the covariance matrix, then takes its eigenvectors. This section covers what PCA needs; Chapter 1 has the full toolkit.</p>
 <h3 id="core-definitions">2.2.1 Core Definitions</h3>
-
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
-<th>Statistic / LA term</th>
-
-<th>Meaning</th>
-
+<th>Quantity</th>
+<th>What it tells you</th>
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>Mean</strong></td>
-
-<td>Center of values.</td>
-
+<td>The center of the values.</td>
 </tr>
-
 <tr>
-
-<td><strong>Std. deviation</strong></td>
-
-<td>Spread around mean.</td>
-
+<td><strong>Standard deviation</strong></td>
+<td>Typical spread around the mean, in the data’s units.</td>
 </tr>
-
 <tr>
-
 <td><strong>Covariance</strong></td>
-
-<td>Joint movement of two variables.</td>
-
+<td>Whether two variables move together; its size depends on their units.</td>
 </tr>
-
 <tr>
-
 <td><strong>Correlation</strong></td>
-
-<td>Scale-free covariance in <span
-
-class="math inline">\([-1,1]\)</span>.</td>
-
+<td>Covariance rescaled to <span class="math inline">\([-1,1]\)</span>: unit-free, so comparable across pairs.</td>
 </tr>
-
 <tr>
-
 <td><strong>Covariance matrix</strong></td>
-
-<td>Pairwise covariances across features.</td>
-
+<td>All pairwise covariances between features; the input to PCA.</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<h3 id="statistics-formulas">2.2.2 Statistics Formulas</h3>
-
+</div>
+<h3 id="expectation">2.2.2 Expectation</h3>
+<p>The <strong>expectation</strong> is a probability-weighted average: the long-run mean over many draws.</p>
 <p><span class="math display">\[
-
-\bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i
-
+\E[X]=\sum_x x\,P(X=x)\;\;\text{(discrete)},\qquad\E[X]=\int x\,f(x)\,dx\;\;\text{(continuous)}
 \]</span></p>
-
+<p><strong>Where:</strong> <span class="math inline">\(P(X=x)\)</span> is the probability of the value <span class="math inline">\(x\)</span> and <span class="math inline">\(f(x)\)</span> the probability density. Variance is an expectation too, <span class="math inline">\(\Var(X)=\E[(X-\mu)^2]\)</span> with <span class="math inline">\(\mu=\E[X]\)</span>, and the standard deviation is <span class="math inline">\(\sigma=\sqrt{\Var(X)}\)</span>. Training minimizes one as well: the expected loss over the data.</p>
+<h3 id="statistics-formulas">2.2.3 Sample Formulas</h3>
+<p>From <span class="math inline">\(n\)</span> observations we estimate:</p>
 <p><span class="math display">\[
-
-\sigma_x=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})^2}
-
+\begin{aligned}
+\bar{x}&amp;=\frac{1}{n}\sum_{i=1}^{n}x_i\\
+s_x&amp;=\sqrt{\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2}\\
+\Cov(x,y)&amp;=\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})\\
+\operatorname{Corr}(x,y)&amp;=\frac{\Cov(x,y)}{s_x\,s_y}
+\end{aligned}
 \]</span></p>
-
+<p><strong>Where:</strong> <span class="math inline">\(x_i,y_i\)</span> are the <span class="math inline">\(i\)</span>-th observations of two features, <span class="math inline">\(\bar{x},\bar{y}\)</span> their means and <span class="math inline">\(s_x,s_y\)</span> their standard deviations. Dividing by <span class="math inline">\(n-1\)</span> (Bessel’s correction) makes the variance estimate unbiased; dividing by <span class="math inline">\(n\)</span> gives the population version <span class="math inline">\(\sigma\)</span>.</p>
+<p><strong>In words:</strong> covariance is the average product of deviations. It is positive when <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span> sit above their means together, and negative when one rises as the other falls.</p>
+<p>Stacking the centered features as columns of an <span class="math inline">\(n\times p\)</span> matrix <span class="math inline">\(X_c\)</span> gives every covariance at once:</p>
 <p><span class="math display">\[
-
-s_x=\sqrt{\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2}
-
+\Sigma=\frac{1}{n-1}X_c^\top X_c
 \]</span></p>
-
+<p><strong>Where:</strong> <span class="math inline">\(\Sigma_{jk}\)</span> is the covariance of features <span class="math inline">\(j\)</span> and <span class="math inline">\(k\)</span>. The diagonal holds the variances. This is step 1 of the PCA diagram in Section 2.1.2, whose <span class="math inline">\(1/n\)</span> gives the same eigenvectors.</p>
+<h3 id="example-walkthrough-1">2.2.4 Worked Example</h3>
+<p>Two features have standard deviations <span class="math inline">\(s_x=5.40\)</span> and <span class="math inline">\(s_y=5.59\)</span>, and covariance <span class="math inline">\(\Cov(x,y)=6.35\)</span>. Then:</p>
 <p><span class="math display">\[
-
-\mathrm{Cov}(x,y)=\frac{1}{n}\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})
-
+\operatorname{Corr}(x,y)=\frac{6.35}{5.40\times5.59}\approx0.21
 \]</span></p>
-
-<p><span class="math display">\[
-
-\mathrm{Cov}(x,y)=\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-\mathrm{Corr}(x,y)=\frac{\mathrm{Cov}(x,y)}{\sigma_x\sigma_y}
-
-\]</span></p>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Quantity</th>
-
-<th>Interpretation</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>Mean</td>
-
-<td>center</td>
-
-</tr>
-
-<tr>
-
-<td>Std. dev.</td>
-
-<td>spread</td>
-
-</tr>
-
-<tr>
-
-<td>Covariance</td>
-
-<td>co-movement, scale-dependent</td>
-
-</tr>
-
-<tr>
-
-<td>Correlation</td>
-
-<td>co-movement, normalized</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<blockquote>
-
-<p><strong>Key:</strong> Use correlation for scale-free comparison;
-
-covariance keeps units.</p>
-
-</blockquote>
-
-<h3 id="example-walkthrough-1">2.2.3 Example / Walkthrough</h3>
-
-<h4 id="worked-statistics-summary">1) Worked statistics summary</h4>
-
-<p>Reported values:</p>
-
-<ul>
-
-<li><span class="math inline">\(x\)</span> mean <span
-
-class="math inline">\(= 33.1176\)</span></li>
-
-<li><span class="math inline">\(y\)</span> mean <span
-
-class="math inline">\(= 34.0588\)</span></li>
-
-<li><span class="math inline">\(\sigma_x = 5.4002\)</span></li>
-
-<li><span class="math inline">\(\sigma_y = 5.5885\)</span></li>
-
-<li><span class="math inline">\(\mathrm{Cov}(x,y)=6.3460\)</span></li>
-
-<li><span class="math inline">\(\mathrm{Corr}(x,y)=0.2103\)</span></li>
-
-</ul>
-
-<p>Interpretation:</p>
-
-<ul>
-
-<li>similar means</li>
-
-<li>moderate spread</li>
-
-<li>positive covariance</li>
-
-<li>weak positive correlation (<span class="math inline">\(\approx
-
-0.21\)</span>)</li>
-
-</ul>
-
-<h3 id="key-takeaways-1">2.2.4 Key Takeaways</h3>
-
-<ul>
-
-<li>Mean/std summarize center and spread.</li>
-
-<li>Covariance = joint movement; correlation = normalized
-
-covariance.</li>
-
-<li>Correlation <span class="math inline">\(\approx 0.21\)</span> is
-
-weak positive, not strong.</li>
-
-<li>Covariance matrices connect statistics to PCA.</li>
-
-<li>These quantities underpin PCA, regression solvers, and matrix
-
-factorization.</li>
-
-</ul>
-
-<h3 id="common-pitfalls-1">2.2.5 Common Pitfalls</h3>
-
-<ul>
-
-<li>Confusing covariance with correlation.</li>
-
-<li>Treating <span class="math inline">\(0.21\)</span> correlation as
-
-strong.</li>
-
-<li>Assuming correlation implies causation.</li>
-
-<li>Arithmetic mistakes in covariance tables.</li>
-
-</ul>
-
-<h2 id="entropy-cross-entropy-and-kl-divergence">2.3 Entropy,
-
-Cross-Entropy and KL Divergence</h2>
-
-<p>Entropy, cross-entropy, and KL divergence are the
-
-information-theoretic foundation behind most classification training
-
-objectives. If you’ve used <code>categorical_crossentropy</code> as a
-
-loss function — which you almost certainly have — you’ve already been
-
-using these concepts.</p>
-
-<p>Here’s the intuition before the formulas:</p>
-
-<ul>
-<li><strong>Entropy</strong> measures how uncertain (or <em>spread out</em>) a distribution is</li>
-<li><strong>Cross-entropy</strong> measures how well your model&rsquo;s distribution describes the true distribution</li>
-<li><strong>KL divergence</strong> measures <em>how much extra</em> cost you pay for using the wrong model</li>
-</ul>
-
-<p><strong>Convention:</strong> <span
-
-class="math inline">\(q(y)\)</span> = true/data distribution · <span
-
-class="math inline">\(p(y)\)</span> = model/predicted distribution ·
-
-<span class="math inline">\(\log\)</span> = natural log (nats) in ML</p>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0; font-weight:600;">H(q)</td>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0;">Entropy</td>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0;">uncertainty in true distribution q</td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0; font-weight:600;">H(q, p)</td>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0;">Cross-Entropy</td>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0;">H(q) + extra bits from using model p</td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0; font-weight:600;">D<sub>KL</sub>(q &Vert; p)</td>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0;">KL Divergence</td>
-  <td style="padding:6px 14px; border-bottom:1px solid #e2e8f0;">H(q, p) &minus; H(q) &larr; mismatch penalty only</td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; font-weight:600;" colspan="2">Minimize H(q, p) &equiv; Minimize D<sub>KL</sub>(q &Vert; p)</td>
-  <td style="padding:6px 14px; color:#64748b;">(since H(q) is fixed for given data)</td>
-</tr>
-</table>
-
-
-<blockquote>
-
-<p><strong>Key:</strong> For fixed <span
-
-class="math inline">\(q\)</span>, minimizing cross-entropy = minimizing
-
-D_KL(q||p).</p>
-
-</blockquote>
-
-<h3 id="what-it-is-2">2.3.1 What It Is</h3>
-
-<table>
-
-<colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-</colgroup>
-
-<thead>
-
-<tr>
-
-<th>Quantity</th>
-
-<th>Uses</th>
-
-<th>Meaning</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>Entropy <span class="math inline">\(H(q)\)</span></td>
-
-<td>1 distribution</td>
-
-<td>uncertainty in truth</td>
-
-</tr>
-
-<tr>
-
-<td>Cross-Entropy <span class="math inline">\(H(q,p)\)</span></td>
-
-<td>2 distributions</td>
-
-<td>loss of using <span class="math inline">\(p\)</span> for data from
-
-<span class="math inline">\(q\)</span></td>
-
-</tr>
-
-<tr>
-
-<td>KL divergence <span class="math inline">\(D_{KL}(q\|p)\)</span></td>
-
-<td>2 distributions</td>
-
-<td>extra cost from using <span class="math inline">\(p\)</span> instead of <span class="math inline">\(q\)</span></td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<ul>
-
-<li>Entropy: intrinsic uncertainty</li>
-
-<li>Cross-entropy: what training usually minimizes</li>
-
-<li>KL: cross-entropy minus unavoidable uncertainty</li>
-
-</ul>
-
-<p>Cross-entropy is standard for classification, LM, next-token
-
-prediction.</p>
-
+<p>The covariance is positive, but a correlation of 0.21 is <em>weak</em>. Even a strong correlation would not prove that one feature causes the other (Section 1.11).</p>
 <hr />
-
-<h3 id="key-concepts-and-formulas-1">2.3.2 Key Concepts and Formulas</h3>
-
-<h4 id="entropy">Entropy</h4>
-
-<p><span class="math display">\[
-
-H(q) = -\sum_i q_i \log(q_i)
-
-\]</span></p>
-
-<p>General class form:</p>
-
-<p><span class="math display">\[
-
-H(q) = -\sum_{c=1}^{C} q(y_c) \cdot \log(q(y_c))
-
-\]</span></p>
-
-<p>Binary max-uncertainty case:</p>
-
-<p><span class="math display">\[
-
-H(q) = \log(2)
-
-\]</span></p>
-
+<h2 id="entropy-cross-entropy-and-kl-divergence">2.3 Entropy, Cross-Entropy and KL Divergence</h2>
+<p>These three ideas from information theory sit behind most classification losses. If you have trained with <code>categorical_crossentropy</code>, you have already used them.</p>
+<p><strong>Notation:</strong> <span class="math inline">\(q\)</span> is the true distribution and <span class="math inline">\(p\)</span> the model’s prediction. <span class="math inline">\(\log\)</span> is the natural log, so the units are <em>nats</em> (base-2 logs give bits).</p>
+<h3 id="what-it-is-2">2.3.1 The Three Quantities at a Glance</h3>
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
-<th>Distribution</th>
-
-<th style="text-align: right;">Entropy</th>
-
+<th>Quantity</th>
+<th>Uses</th>
+<th>Meaning</th>
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
-<td><span class="math inline">\([0.99, 0.01]\)</span></td>
-
-<td style="text-align: right;">Low</td>
-
+<td>Entropy <span class="math inline">\(H(q)\)</span></td>
+<td>1 distribution</td>
+<td>How uncertain the truth itself is</td>
 </tr>
-
 <tr>
-
-<td><span class="math inline">\([0.9, 0.1]\)</span></td>
-
-<td style="text-align: right;">Low</td>
-
+<td>Cross-entropy <span class="math inline">\(H(q,p)\)</span></td>
+<td>2 distributions</td>
+<td>Total cost of using <span class="math inline">\(p\)</span> when data come from <span class="math inline">\(q\)</span>; what classifiers and language models (Chapter 11) minimize</td>
 </tr>
-
 <tr>
-
-<td><span class="math inline">\([0.5, 0.5]\)</span></td>
-
-<td style="text-align: right;">Max (binary)</td>
-
+<td>KL divergence <span class="math inline">\(D_{\mathrm{KL}}(q\,\|\,p)\)</span></td>
+<td>2 distributions</td>
+<td>The extra cost of using <span class="math inline">\(p\)</span> instead of <span class="math inline">\(q\)</span>: <span class="math inline">\(H(q,p)-H(q)\)</span></td>
 </tr>
-
 </tbody>
-
 </table>
-
-<ul>
-
-<li>higher entropy <span class="math inline">\(\Rightarrow\)</span> more
-
-uncertainty</li>
-
-<li>near-uniform <span class="math inline">\(\Rightarrow\)</span> high
-
-entropy</li>
-
-<li>depends only on <span class="math inline">\(q\)</span></li>
-
-</ul>
-
-<p>Examples:</p>
-
+</div>
+<h3 id="key-concepts-and-formulas-1">2.3.2 Key Concepts and Formulas</h3>
+<h4 id="entropy">Entropy</h4>
 <p><span class="math display">\[
-
-H([0.9,0.1]) = -[0.9\log(0.9)+0.1\log(0.1)] \approx 0.3251
-
+H(q)=-\sum_{c=1}^{C}q_c\log q_c
 \]</span></p>
-
-<p><span class="math display">\[
-
-H([0.5,0.5]) = \log(2) \approx 0.6931
-
-\]</span></p>
-
-<blockquote>
-
-<p><strong>Key:</strong> Binary entropy is maximized at <span
-
-class="math inline">\(p=0.5\)</span>.</p>
-
-</blockquote>
-
+<p><strong>Where:</strong> <span class="math inline">\(q_c\)</span> is the true probability of class <span class="math inline">\(c\)</span>, out of <span class="math inline">\(C\)</span> classes, and <span class="math inline">\(0\log0=0\)</span> by convention. <strong>In words:</strong> <span class="math inline">\(-\log q_c\)</span> is the “surprise” of outcome <span class="math inline">\(c\)</span>, and entropy is the average surprise.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Distribution <span class="math inline">\(q\)</span></th>
+<th style="text-align: right;">Entropy <span class="math inline">\(H(q)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="math inline">\([0.99,0.01]\)</span></td>
+<td style="text-align: right;">0.056</td>
+</tr>
+<tr>
+<td><span class="math inline">\([0.9,0.1]\)</span></td>
+<td style="text-align: right;">0.325</td>
+</tr>
+<tr>
+<td><span class="math inline">\([0.5,0.5]\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(\log2\approx0.693\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Entropy is zero when one outcome is certain and largest, <span class="math inline">\(\log C\)</span>, when all outcomes are equally likely.</p>
 <h4 id="cross-entropy">Cross-Entropy</h4>
-
-<p>If entropy measures how uncertain <em>reality</em> is, cross-entropy measures <strong>how expensive it is to use your model&rsquo;s beliefs instead of reality</strong>. Imagine you&rsquo;re a weather forecaster. Entropy is the inherent unpredictability of weather. Cross-entropy is how many &ldquo;surprise bits&rdquo; <em>your forecasts</em> produce when judged against what actually happened. A perfect model&rsquo;s cross-entropy equals the entropy; a bad model&rsquo;s is always higher.</p>
-
+<p>Picture a weather forecaster. Entropy is the weather’s own unpredictability. Cross-entropy is how surprised you are, on average, when you judge <em>the forecasts</em> against what actually happened. It equals the entropy for a perfect forecaster and is higher for any other.</p>
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="260" viewBox="0 0 680 260" style="display:block; margin:20px auto; max-width:100%;">
   <style>
     .ce-lbl { font: bold 13px system-ui, sans-serif; fill: #1e293b; }
@@ -1410,7 +465,6 @@ class="math inline">\(p=0.5\)</span>.</p>
   </style>
   <!-- Title -->
   <text x="340" y="22" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="bold" font-size="14" fill="#1e293b">Cross-Entropy: how well does your model describe reality?</text>
-
   <!-- Good model -->
   <rect x="20" y="40" width="300" height="90" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
   <rect x="20" y="40" width="300" height="26" rx="10" fill="#22c55e"/>
@@ -1418,8 +472,7 @@ class="math inline">\(p=0.5\)</span>.</p>
   <text x="170" y="57" text-anchor="middle" class="ce-head">Good model</text>
   <text x="36" y="84" class="ce-val">Truth q  = [0.8, 0.2]</text>
   <text x="36" y="102" class="ce-val">Model p  = [0.75, 0.25]</text>
-  <text x="36" y="122" class="ce-lbl">H(q, p) = 0.53  <tspan class="ce-note">(close to H(q) = 0.50)</tspan></text>
-
+  <text x="36" y="122" class="ce-lbl">H(q, p) = 0.51  <tspan class="ce-note">(close to H(q) = 0.50)</tspan></text>
   <!-- Bad model -->
   <rect x="360" y="40" width="300" height="90" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
   <rect x="360" y="40" width="300" height="26" rx="10" fill="#ef4444"/>
@@ -1427,85 +480,51 @@ class="math inline">\(p=0.5\)</span>.</p>
   <text x="510" y="57" text-anchor="middle" class="ce-head">Bad model</text>
   <text x="376" y="84" class="ce-val">Truth q  = [0.8, 0.2]</text>
   <text x="376" y="102" class="ce-val">Model p  = [0.2, 0.8]</text>
-  <text x="376" y="122" class="ce-lbl">H(q, p) = 1.50  <tspan class="ce-note">(3&times; the entropy!)</tspan></text>
-
+  <text x="376" y="122" class="ce-lbl">H(q, p) = 1.33  <tspan class="ce-note">(about 2.7&times; the entropy!)</tspan></text>
   <!-- Arrow + insight -->
   <line x1="170" y1="140" x2="170" y2="170" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,3"/>
   <text x="170" y="188" text-anchor="middle" class="ce-note">Low extra cost &mdash; predictions</text>
   <text x="170" y="202" text-anchor="middle" class="ce-note">match reality well</text>
-
   <line x1="510" y1="140" x2="510" y2="170" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
   <text x="510" y="188" text-anchor="middle" class="ce-note">High extra cost &mdash; model</text>
   <text x="510" y="202" text-anchor="middle" class="ce-note">beliefs clash with reality</text>
-
   <!-- Bottom rule -->
   <text x="340" y="240" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#6366f1" font-weight="600">Cross-entropy &ge; Entropy, with equality only when p = q (perfect model)</text>
 </svg>
-
 <p><span class="math display">\[
-
-H(q,p) = -\sum_i q_i \log p_i
-
+H(q,p)=-\sum_{c=1}^{C}q_c\log p_c
 \]</span></p>
-
+<p><strong>Where:</strong> <span class="math inline">\(p_c\)</span> is the model’s probability for class <span class="math inline">\(c\)</span>. With one-hot labels, <span class="math inline">\(q_c=1\)</span> for the true class <span class="math inline">\(y\)</span> and 0 elsewhere, so the sum collapses:</p>
 <p><span class="math display">\[
-
--\sum_{c=1}^C q(y_c)\log p(y_c)
-
+H(q,p)=-\log p_y
 \]</span></p>
-
-<p>For one-hot labels (the standard classification case), this simplifies beautifully:</p>
-
-<p><span class="math display">\[
-
-H(q,p) = -\log p(y_{\text{true}})
-
-\]</span></p>
-
-<p>Only the probability assigned to the <em>correct class</em> matters. This is why cross-entropy loss is also called <strong>log loss</strong> &mdash; and notice how the penalty is asymmetric:</p>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
+<p>Only the probability of the <em>correct</em> class matters. Hence the name <strong>log loss</strong>, and minimizing it is maximum likelihood (Section 1.9). The penalty is strongly asymmetric:</p>
+<div class="table-wrap">
+<table>
 <thead><tr>
-  <th style="padding:8px 14px; border-bottom:2px solid #6366f1; text-align:center;">p(correct class)</th>
-  <th style="padding:8px 14px; border-bottom:2px solid #6366f1; text-align:center;">0.99</th>
-  <th style="padding:8px 14px; border-bottom:2px solid #6366f1; text-align:center;">0.9</th>
-  <th style="padding:8px 14px; border-bottom:2px solid #6366f1; text-align:center;">0.5</th>
-  <th style="padding:8px 14px; border-bottom:2px solid #6366f1; text-align:center;">0.1</th>
-  <th style="padding:8px 14px; border-bottom:2px solid #6366f1; text-align:center;">0.01</th>
+  <th>True-class probability <span class="math inline">\(p_y\)</span></th>
+  <th style="text-align:center;">0.99</th>
+  <th style="text-align:center;">0.9</th>
+  <th style="text-align:center;">0.5</th>
+  <th style="text-align:center;">0.1</th>
+  <th style="text-align:center;">0.01</th>
 </tr></thead>
 <tbody><tr>
-  <td style="padding:8px 14px; font-weight:600;">loss = &minus;log(p)</td>
-  <td style="padding:8px 14px; text-align:center; color:#22c55e;">0.01</td>
-  <td style="padding:8px 14px; text-align:center; color:#22c55e;">0.11</td>
-  <td style="padding:8px 14px; text-align:center; color:#f59e0b;">0.69</td>
-  <td style="padding:8px 14px; text-align:center; color:#ef4444;">2.30</td>
-  <td style="padding:8px 14px; text-align:center; color:#ef4444; font-weight:700;">4.61</td>
+  <td style="font-weight:600;">Loss <span class="math inline">\(-\log p_y\)</span></td>
+  <td style="text-align:center; color:#22c55e;">0.01</td>
+  <td style="text-align:center; color:#22c55e;">0.11</td>
+  <td style="text-align:center; color:#f59e0b;">0.69</td>
+  <td style="text-align:center; color:#ef4444;">2.30</td>
+  <td style="text-align:center; color:#ef4444; font-weight:700;">4.61</td>
 </tr></tbody>
 </table>
-<p style="font-style:italic; color:#64748b; margin-top:4px;">Going from 0.1 to 0.01 adds more loss than going from 0.99 to 0.5. The model is heavily penalized for being confidently wrong.</p>
-
-<ul>
-
-<li>confident correct <span class="math inline">\(\Rightarrow\)</span>
-
-small loss</li>
-
-<li>confident wrong <span class="math inline">\(\Rightarrow\)</span>
-
-very large loss (the &minus;log curve explodes near zero)</li>
-
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> Cross-entropy rewards calibrated confidence and punishes tiny probability on the true class. When you call <code>loss='categorical_crossentropy'</code> in Keras, this is exactly what runs.</p>
-
+</div>
+<p>Falling from 0.1 to 0.01 costs more (+2.31) than falling from 0.99 to 0.5 (+0.68): being <em>confidently wrong</em> is punished hardest.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> Classification loss is simply the negative log-probability of the true class. That is what Keras’s <code>categorical_crossentropy</code> computes.</p>
 </blockquote>
-
 <h4 id="kl-divergence">KL Divergence</h4>
-
-<p>Cross-entropy measures the <em>total</em> cost of using model <span class="math inline">\(p\)</span> when reality is <span class="math inline">\(q\)</span>. But some of that cost is unavoidable &mdash; it&rsquo;s just the inherent uncertainty in <span class="math inline">\(q\)</span> itself. KL divergence strips away that unavoidable part and isolates the <strong>extra cost you pay purely because your model is wrong</strong>.</p>
-
+<p>Part of the cross-entropy is unavoidable: the uncertainty in <span class="math inline">\(q\)</span> itself. KL divergence removes that part and isolates the <strong>extra cost caused purely by the model being wrong</strong>. The bars use the worked example in Section 2.3.5 (<span class="math inline">\(q=[0.8,0.2]\)</span>, <span class="math inline">\(p=[0.6,0.4]\)</span>).</p>
 <svg xmlns="http://www.w3.org/2000/svg" width="700" height="180" viewBox="0 0 700 180" style="display:block; margin:20px auto; max-width:100%;">
   <style>
     .kl-lbl { font: bold 13px system-ui, sans-serif; }
@@ -1513,141 +532,57 @@ very large loss (the &minus;log curve explodes near zero)</li>
     .kl-note { font: 11px system-ui, sans-serif; fill: #64748b; }
   </style>
   <defs><marker id="kl-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-
   <!-- Cross-entropy bar (full width) -->
   <rect x="40" y="30" width="540" height="40" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
   <text x="310" y="56" text-anchor="middle" class="kl-lbl" fill="#7c3aed">H(q, p) = Cross-Entropy = 0.5919</text>
-
   <!-- Entropy portion -->
   <rect x="40" y="90" width="390" height="40" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
   <text x="235" y="116" text-anchor="middle" class="kl-lbl" fill="#3b82f6">H(q) = Entropy = 0.5004</text>
   <text x="235" y="148" text-anchor="middle" class="kl-note">Unavoidable uncertainty in the data</text>
-
   <!-- KL portion -->
   <rect x="440" y="90" width="140" height="40" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="510" y="116" text-anchor="middle" class="kl-lbl" fill="#d97706">D_KL = 0.0915</text>
+  <text x="510" y="116" text-anchor="middle" class="kl-lbl" fill="#d97706">D<tspan dy="4" font-size="10">KL</tspan><tspan dy="-4"> = 0.0915</tspan></text>
   <text x="510" y="148" text-anchor="middle" class="kl-note">Avoidable waste from</text>
   <text x="510" y="162" text-anchor="middle" class="kl-note">wrong predictions</text>
-
   <!-- Plus sign -->
   <text x="432" y="116" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18" font-weight="bold" fill="#334155">+</text>
-
   <!-- Equals sign -->
   <text x="590" y="56" font-family="system-ui,sans-serif" font-size="18" font-weight="bold" fill="#334155">=</text>
-
   <!-- Bracket lines connecting -->
   <line x1="235" y1="70" x2="235" y2="90" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="3,3"/>
   <line x1="510" y1="70" x2="510" y2="90" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3,3"/>
 </svg>
-
 <p><span class="math display">\[
-
-D_{KL}(q\|p)=\sum_i q_i \log \frac{q_i}{p_i}
-
+D_{\mathrm{KL}}(q\,\|\,p)=\sum_{c=1}^{C}q_c\log\frac{q_c}{p_c}=H(q,p)-H(q)
 \]</span></p>
-
-<p>Equivalently, KL is just the gap between cross-entropy and entropy:</p>
-
-<p><span class="math display">\[
-
-D_{KL}(q\|p)=H(q,p)-H(q)
-
-\]</span></p>
-
-<div style="border-left:4px solid #6366f1; padding:8px 16px; background:#f8fafc; border-radius:6px; margin:16px 0; font-size:0.95rem;">
-<strong>H(q, p) = H(q) + D<sub>KL</sub>(q ∥ p)</strong>
-<br/><span style="color:#64748b; font-size:0.85rem;">This is why minimizing cross-entropy = minimizing KL divergence (entropy H(q) is a constant for fixed data).</span>
-</div>
-
-
-<p>Properties:</p>
-
-<ul>
-<li><span class="math inline">\(D_{KL}(q\|p) \ge 0\)</span> &mdash; always non-negative (Gibbs&rsquo; inequality)</li>
-<li><span class="math inline">\(D_{KL}(q\|p)=0\)</span> iff <span  class="math inline">\(p=q\)</span> &mdash; zero only when the model perfectly matches reality</li>
-<li><strong>Not symmetric:</strong> <span  class="math inline">\(D_{KL}(q\|p)\ne D_{KL}(p\|q)\)</span> in general</li>
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> KL divergence is <em>not</em> a true distance metric &mdash; it violates symmetry (<span class="math inline">\(D_{KL}(q\|p) \ne D_{KL}(p\|q)\)</span>) and the triangle inequality. Think of it as a <strong>directed penalty</strong>: &ldquo;how much information do I lose by using <span class="math inline">\(p\)</span> instead of <span class="math inline">\(q\)</span>?&rdquo; The answer depends on which direction you ask. This asymmetry matters in practice &mdash; it&rsquo;s why VAEs and knowledge distillation carefully choose which KL direction to minimize.</p>
-
+<p><strong>In words:</strong> cross-entropy = unavoidable uncertainty + avoidable mismatch.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> The data fix <span class="math inline">\(H(q)\)</span>, so minimizing cross-entropy is the same as minimizing <span class="math inline">\(D_{\mathrm{KL}}(q\,\|\,p)\)</span>.</p>
 </blockquote>
-
-<p><strong>Where you&rsquo;ll see KL divergence in ML:</strong></p>
 <ul>
-<li><strong>VAEs:</strong> the KL term regularizes the latent space toward a prior &mdash; <span class="math inline">\(D_{KL}(q(z|x)\|p(z))\)</span></li>
-<li><strong>Knowledge distillation:</strong> student trained to match teacher&rsquo;s softmax output via KL</li>
-<li><strong>Reinforcement learning:</strong> PPO clips the policy update to keep new policy close to old (bounded KL)</li>
-<li><strong>Information theory:</strong> measures information lost when compressing with the wrong code</li>
+<li><span class="math inline">\(D_{\mathrm{KL}}(q\,\|\,p)\ge0\)</span>, with equality only when <span class="math inline">\(p=q\)</span> (Gibbs’ inequality).</li>
+<li><strong>Not symmetric:</strong> in general <span class="math inline">\(D_{\mathrm{KL}}(q\,\|\,p)\ne D_{\mathrm{KL}}(p\,\|\,q)\)</span>, so it is a directed penalty, not a true distance. Methods such as VAEs and knowledge distillation choose the direction deliberately.</li>
 </ul>
-
-<hr />
-
-<h3 id="classification-loss-connection">2.3.3 Classification Loss
-
-Connection</h3>
-
-<p>For one-hot multiclass:</p>
-
-<p><span class="math display">\[
-
-L = -\log p(y_{\text{true}})
-
-\]</span></p>
-
-<p>Binary classification:</p>
-
-<p><span class="math display">\[
-
--[y\log \hat p + (1-y)\log(1-\hat p)]
-
-\]</span></p>
-
-<p>Dataset BCE:</p>
-
-<p><span class="math display">\[
-
-\text{BCE} = -\frac{1}{N} \sum_{i=1}^{N} \left[ y_i \log(\hat{p}_i) +
-
-(1-y_i)\log(1-\hat{p}_i) \right]
-
-\]</span></p>
-
-<p>Case-wise:</p>
-
+<details class="deep-dive"><summary>Where KL divergence appears in ML</summary>
 <ul>
-<li><span class="math inline">\(y=1 \Rightarrow -\log(\hat  p)\)</span></li>
-<li><span class="math inline">\(y=0 \Rightarrow -\log(1-\hat  p)\)</span></li>
+<li><strong>VAEs</strong> (Chapter 8): the term <span class="math inline">\(D_{\mathrm{KL}}\big(q(z\mid x)\,\|\,p(z)\big)\)</span> pulls the encoder’s latent distribution <span class="math inline">\(q(z\mid x)\)</span> towards a simple prior <span class="math inline">\(p(z)\)</span>.</li>
+<li><strong>Knowledge distillation:</strong> a small student model learns to match a large teacher’s softmax outputs by minimizing KL.</li>
+<li><strong>Reinforcement learning</strong> (Chapter 12): PPO keeps each policy update close to the previous policy, by clipping the update or adding a KL penalty.</li>
+<li><strong>Compression:</strong> KL is the extra code length you pay when you encode data from <span class="math inline">\(q\)</span> with a code designed for <span class="math inline">\(p\)</span>.</li>
 </ul>
-
-<p>Why not accuracy?</p>
-
-<ul>
-<li>non-smooth for optimization</li>
-<li>ignores probability  quality/calibration</li>
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> BCE/log loss is the probabilistic training
-
-objective; accuracy is mainly an eval metric.</p>
-
-</blockquote>
-
-<hr />
-
+</details>
+<h3 id="classification-loss-connection">2.3.3 Classification Loss Connection</h3>
+<p>For <strong>binary</strong> classification the model outputs one probability per example. Averaged over a dataset, cross-entropy becomes the <strong>binary cross-entropy</strong> (BCE):</p>
+<p><span class="math display">\[
+\text{BCE}=-\frac{1}{N}\sum_{i=1}^{N}\Big[y_i\log p_i+(1-y_i)\log(1-p_i)\Big]
+\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(N\)</span> is the number of examples, <span class="math inline">\(y_i\in\{0,1\}\)</span> the true label and <span class="math inline">\(p_i\)</span> the predicted probability that <span class="math inline">\(y_i=1\)</span>. <strong>In words:</strong> a positive example costs <span class="math inline">\(-\log p_i\)</span> and a negative one <span class="math inline">\(-\log(1-p_i)\)</span>.</p>
+<p><strong>Why not train on accuracy?</strong> It only changes when a prediction crosses the threshold, so its gradient is zero almost everywhere, and it ignores confidence. We <em>train</em> on log loss and <em>report</em> accuracy and other metrics (Chapter 7).</p>
 <h3 id="softmax">2.3.4 Softmax</h3>
-
-<p>Softmax converts logits to probabilities:</p>
-
+<p>Softmax turns a classifier’s raw scores, the <strong>logits</strong> <span class="math inline">\(\mathbf{z}=(z_1,\dots,z_C)\)</span>, into probabilities:</p>
 <p><span class="math display">\[
-
-\text{softmax}(z_i) = \frac{\exp(z_i)}{\sum_j \exp(z_j)}
-
+\operatorname{softmax}(\mathbf{z})_c=\frac{e^{z_c}}{\sum_{j=1}^{C}e^{z_j}}
 \]</span></p>
-
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="120" viewBox="0 0 520 120" style="display:block; margin:20px auto; max-width:100%;">
   <style>
     .sm-lbl { font: bold 12px system-ui, sans-serif; fill: #1e293b; }
@@ -1665,290 +600,32 @@ objective; accuracy is mainly an eval metric.</p>
   <!-- Probabilities box -->
   <rect x="270" y="14" width="190" height="50" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
   <text x="365" y="34" text-anchor="middle" class="sm-lbl">Probabilities</text>
-  <text x="365" y="52" text-anchor="middle" class="sm-val">p = [0.84, 0.11, 0.04]</text>
+  <text x="365" y="52" text-anchor="middle" class="sm-val">p = [0.844, 0.114, 0.042]</text>
   <!-- Note -->
   <text x="260" y="90" text-anchor="middle" class="sm-note">Always sums to 1.00. Larger score → larger probability.</text>
   <text x="260" y="108" text-anchor="middle" class="sm-note">Temperature scaling can sharpen or soften the distribution.</text>
 </svg>
-
 <ul>
-
-<li>outputs <span class="math inline">\(\ge 0\)</span></li>
-
-<li>outputs sum to 1</li>
-
-<li>used with multiclass cross-entropy</li>
-
-<li>depends on relative logit differences</li>
-
+<li>Outputs are positive and sum to 1, ready for cross-entropy: softmax plus cross-entropy is the standard multiclass setup.</li>
+<li>Only differences between logits matter, so libraries subtract <span class="math inline">\(\max_j z_j\)</span> first to stop <span class="math inline">\(e^{z_c}\)</span> overflowing.</li>
+<li>Dividing the logits by a temperature <span class="math inline">\(T\gt1\)</span> flattens the probabilities; <span class="math inline">\(T\lt1\)</span> sharpens them.</li>
 </ul>
-
-<hr />
-
 <h3 id="worked-example">2.3.5 Worked Example</h3>
-
-<p>Let:</p>
-
+<p>For <span class="math inline">\(q=[0.8,0.2]\)</span> and <span class="math inline">\(p=[0.6,0.4]\)</span>:</p>
 <p><span class="math display">\[
-
-q = [0.8, 0.2], \qquad p = [0.6, 0.4]
-
+\begin{aligned}
+H(q)&amp;=-[0.8\log0.8+0.2\log0.2]\approx0.5004\\
+H(q,p)&amp;=-[0.8\log0.6+0.2\log0.4]\approx0.5919\\
+D_{\mathrm{KL}}(q\,\|\,p)&amp;=0.8\log\tfrac{0.8}{0.6}+0.2\log\tfrac{0.2}{0.4}\approx0.0915
+\end{aligned}
 \]</span></p>
-
-<p>Entropy:</p>
-
-<p><span class="math display">\[
-
-H(q) = -[0.8\log(0.8) + 0.2\log(0.2)] \approx 0.5004
-
-\]</span></p>
-
-<p>Cross-entropy:</p>
-
-<p><span class="math display">\[
-
-H(q,p) = -[0.8\log(0.6) + 0.2\log(0.4)] \approx 0.5919
-
-\]</span></p>
-
-<p>KL:</p>
-
-<p><span class="math display">\[
-
-D_{KL}(q\|p) = 0.8\log\frac{0.8}{0.6} + 0.2\log\frac{0.2}{0.4} \approx
-
-0.0915
-
-\]</span></p>
-
-<p>Check:</p>
-
-<p><span class="math display">\[
-
-H(q) + D_{KL}(q\|p) \approx 0.5004 + 0.0915 = 0.5919 = H(q,p)
-
-\]</span></p>
-
+<p>Check: <span class="math inline">\(0.5004+0.0915=0.5919\)</span>, so <span class="math inline">\(H(q)+D_{\mathrm{KL}}(q\,\|\,p)=H(q,p)\)</span>, as in the KL bars above.</p>
 <hr />
-
-<h3 id="common-pitfalls-notes">2.3.6 Common Pitfalls / Notes</h3>
-
-<table>
-
-<colgroup>
-
-<col style="width: 50%" />
-
-<col style="width: 50%" />
-
-</colgroup>
-
-<thead>
-
-<tr>
-
-<th>Pitfall</th>
-
-<th>Fix</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>Mixing up <span class="math inline">\(q\)</span> and <span
-
-class="math inline">\(p\)</span></td>
-
-<td><span class="math inline">\(q\)</span> = true, <span
-
-class="math inline">\(p\)</span> = predicted</td>
-
-</tr>
-
-<tr>
-
-<td>Treating entropy = cross-entropy</td>
-
-<td>Entropy uses 1 distribution; cross-entropy uses 2</td>
-
-</tr>
-
-<tr>
-
-<td>Forgetting log base</td>
-
-<td>base-2 = bits, natural log = nats</td>
-
-</tr>
-
-<tr>
-
-<td>Assuming KL is a distance</td>
-
-<td>not symmetric</td>
-
-</tr>
-
-<tr>
-
-<td>Using <span class="math inline">\(p_i=0\)</span> where <span
-
-class="math inline">\(q_i&gt;0\)</span></td>
-
-<td>CE/KL blow up</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<p>Also:</p>
-
-<ul>
-<li><span class="math inline">\(0\log 0 := 0\)</span> by limit  convention</li>
-<li>exact <span class="math inline">\(0/1\)</span>  probabilities can cause numerical issues; use stable library losses</li>
-</ul>
-
-<hr />
-
-<h3 id="standard-deviation">2.3.7 Standard Deviation</h3>
-
-<p>Standard deviation = spread around mean.</p>
-
-<p><span class="math display">\[
-
-\sigma = \sqrt{\mathbb{E}[(X-\mu)^2]}
-
-\]</span></p>
-
-<p>For a sample:</p>
-
-<p><span class="math display">\[
-
-s = \sqrt{\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2}
-
-\]</span></p>
-
-<ul>
-
-<li>low std <span class="math inline">\(\Rightarrow\)</span> more
-
-consistent</li>
-
-<li>high std <span class="math inline">\(\Rightarrow\)</span> more
-
-spread</li>
-
-</ul>
-
-<hr />
-
-<h3 id="expectation">2.3.8 Expectation</h3>
-
-<p>Expectation = probability-weighted average.</p>
-
-<p>For discrete:</p>
-
-<p><span class="math display">\[
-
-\mathbb{E}[X] = \sum_x x \, p(x)
-
-\]</span></p>
-
-<p>For continuous:</p>
-
-<p><span class="math display">\[
-
-\mathbb{E}[X] = \int x f(x)\,dx
-
-\]</span></p>
-
-<p>Training minimizes <strong>expected</strong> loss over the data
-
-distribution.</p>
-
-<hr />
-
-<h3 id="key-takeaways-2">2.3.9 Key Takeaways</h3>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
-<tbody>
-<tr><td style="padding:6px 14px; font-weight:600; color:#3b82f6;">Entropy</td>
-    <td style="padding:6px 14px;">uncertainty in q</td></tr>
-<tr><td style="padding:6px 14px; font-weight:600; color:#8b5cf6;">Cross-Entropy</td>
-    <td style="padding:6px 14px;">fit of p to q</td></tr>
-<tr><td style="padding:6px 14px; font-weight:600; color:#ef4444;">KL Divergence</td>
-    <td style="padding:6px 14px;">mismatch = Cross-Entropy − Entropy</td></tr>
-<tr><td style="padding:6px 14px; font-weight:600; color:#22c55e;">Softmax</td>
-    <td style="padding:6px 14px;">logits → probabilities</td></tr>
-</tbody>
-</table>
-
-<ul>
-
-<li>Entropy = uncertainty in true distribution</li>
-
-<li>Cross-entropy = training loss for predicted probabilities</li>
-
-<li>KL = mismatch penalty</li>
-
-<li>Softmax + CE = standard multiclass setup</li>
-
-<li>minimizing CE pushes <span class="math inline">\(p \to
-
-q\)</span></li>
-
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> In supervised classification, the practical
-
-loss is usually just “negative log-probability of the true class.”</p>
-
-</blockquote>
-
-<h3 id="common-pitfalls-2">2.3.10 Common Pitfalls</h3>
-
-<ul>
-
-<li>“Ebtropy” → typo; should be <strong>Entropy</strong></li>
-
-<li>Cross-entropy = entropy only if <span
-
-class="math inline">\(p=q\)</span></li>
-
-<li>BCE has <strong>both</strong> positive and negative terms</li>
-
-<li><span class="math inline">\(\log_2\)</span> vs <span
-
-class="math inline">\(\log\)</span> changes units, not optimization
-
-behavior</li>
-
-<li>exact <span class="math inline">\(0\)</span> or <span
-
-class="math inline">\(1\)</span> probabilities can break naive logs</li>
-
-</ul>
-
 <h2 id="optimization-basics">2.4 Optimization Basics</h2>
-
-<p>Training a model means finding parameters that minimize a loss
-
-function. Optimization is the engine that does this.</p>
-
+<p>Training means finding the parameters that minimize a loss, such as the cross-entropy above. Optimization does the searching.</p>
 <!-- Loss surface SVG -->
-
 <svg xmlns="http://www.w3.org/2000/svg" width="620" height="280" viewBox="0 0 620 280" style="display:block; margin:16px auto;">
-
   <defs>
-
     <style>
 
       .ls-t { font-family:'Segoe UI',Arial,sans-serif; font-size:14px; font-weight:bold; fill:#0f172a; }
@@ -1958,105 +635,51 @@ function. Optimization is the engine that does this.</p>
       .ls-a { font-family:'Segoe UI',Arial,sans-serif; font-size:12px; fill:#64748b; }
 
     </style>
-
     <marker id="lsa" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
-
       <polygon points="0 0, 7 2.5, 0 5" fill="#64748b"/>
-
     </marker>
-
     <linearGradient id="lsg" x1="0" y1="0" x2="0" y2="1">
-
       <stop offset="0%" stop-color="#fecaca"/>
-
       <stop offset="100%" stop-color="#bbf7d0"/>
-
     </linearGradient>
-
   </defs>
-
   <text x="310" y="22" text-anchor="middle" class="ls-t">Loss Surface: Find the Lowest Valley</text>
-
   <!-- Axes -->
-
   <line x1="70" y1="240" x2="580" y2="240" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#lsa)"/>
-
   <line x1="70" y1="240" x2="70" y2="40" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#lsa)"/>
-
   <text x="330" y="266" text-anchor="middle" class="ls-a">Parameter θ</text>
-
   <text x="30" y="140" text-anchor="middle" class="ls-a" transform="rotate(-90,30,140)">Loss L(θ)</text>
-
   <!-- Loss curve -->
-
   <path d="M 90 80 Q 160 60, 200 100 Q 240 140, 280 130 Q 320 120, 360 190 Q 400 230, 440 210 Q 470 195, 500 200 Q 530 205, 550 210" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
-
   <!-- Gradient fill hint -->
-
   <rect x="72" y="42" width="8" height="196" rx="3" fill="url(#lsg)" opacity="0.5"/>
-
   <text x="56" y="58" text-anchor="end" class="ls-s" fill="#ef4444">High</text>
-
   <text x="56" y="234" text-anchor="end" class="ls-s" fill="#16a34a">Low</text>
-
   <!-- Points on curve -->
-
   <circle cx="130" cy="70" r="6" fill="#ef4444"/>
-
   <text x="140" y="58" class="ls-s" fill="#ef4444">Bad params (high loss)</text>
-
   <circle cx="280" cy="130" r="6" fill="#f59e0b"/>
-
   <text x="290" y="122" class="ls-s" fill="#b45309">Getting better</text>
-
   <circle cx="420" cy="222" r="6" fill="#16a34a"/>
-
   <text x="432" y="216" class="ls-s" fill="#16a34a">Near minimum ✓</text>
-
   <!-- Descent arrows -->
-
   <line x1="135" y1="76" x2="190" y2="96" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#lsa)"/>
-
   <line x1="285" y1="134" x2="345" y2="180" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#lsa)"/>
-
   <line x1="385" y1="212" x2="414" y2="220" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#lsa)"/>
-
   <!-- Local minimum label -->
-
   <text x="500" y="185" class="ls-s" fill="#7c3aed" font-style="italic">Local minimum</text>
-
   <line x1="490" y1="190" x2="440" y2="208" stroke="#7c3aed" stroke-width="1" stroke-dasharray="3,2"/>
-
 </svg>
-
 <h3 id="gradient-descent">2.4.1 Gradient Descent</h3>
-
-<p>The core update rule for nearly all ML training:</p>
-
+<p>The gradient points uphill. Gradient descent repeatedly takes a small step the other way:</p>
 <p><span class="math display">\[
-
-\theta \leftarrow \theta - \eta \cdot \nabla_{\theta} L(\theta)
-
+\theta\leftarrow\theta-\eta\,\nabla_{\theta}L(\theta)
 \]</span></p>
-
-<ul>
-
-<li><strong>theta</strong>: model parameters (weights)</li>
-
-<li><strong>eta</strong>: learning rate — how big a step to take</li>
-
-<li><strong>gradient</strong>: direction of steepest ascent; we subtract
-
-it to go downhill</li>
-
-</ul>
-
+<p><strong>Where:</strong> <span class="math inline">\(\theta\)</span> are the model parameters (weights), <span class="math inline">\(\eta\)</span> is the learning rate (step size) and <span class="math inline">\(\nabla_{\theta}L(\theta)\)</span> the gradient of the loss.</p>
+<p><strong>Example:</strong> for <span class="math inline">\(L(\theta)=\theta^2\)</span> the gradient is <span class="math inline">\(2\theta\)</span>. From <span class="math inline">\(\theta=3\)</span> with <span class="math inline">\(\eta=0.1\)</span>, one step gives <span class="math inline">\(3-0.1\times6=2.4\)</span>, closer to the minimum at 0. Neural networks get their gradients by backpropagation (Section 10.4).</p>
 <!-- Learning rate comparison SVG -->
-
 <svg xmlns="http://www.w3.org/2000/svg" width="750" height="220" viewBox="0 0 750 220" style="display:block; margin:16px auto;">
-
   <defs>
-
     <style>
 
       .lr-h { font-family:'Segoe UI',Arial,sans-serif; font-size:13px; font-weight:bold; }
@@ -2066,345 +689,149 @@ it to go downhill</li>
       .lr-t { font-family:'Segoe UI',Arial,sans-serif; font-size:11px; font-style:italic; }
 
     </style>
-
   </defs>
-
   <!-- Panel 1: Too High -->
-
   <rect x="10" y="10" width="230" height="200" rx="12" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.3"/>
-
   <text x="125" y="32" text-anchor="middle" class="lr-h" fill="#dc2626">η too HIGH</text>
-
   <line x1="40" y1="190" x2="220" y2="190" stroke="#94a3b8" stroke-width="1"/>
-
   <line x1="40" y1="190" x2="40" y2="44" stroke="#94a3b8" stroke-width="1"/>
-
   <text x="130" y="205" text-anchor="middle" class="lr-s">Epochs</text>
-
   <text x="28" y="115" text-anchor="middle" class="lr-s" transform="rotate(-90,28,115)">Loss</text>
-
   <!-- Oscillating path -->
-
   <polyline points="50,70 80,160 110,60 140,170 170,55 200,165" fill="none" stroke="#dc2626" stroke-width="2.2"/>
-
   <circle cx="50" cy="70" r="3" fill="#dc2626"/>
-
   <circle cx="200" cy="165" r="3" fill="#dc2626"/>
-
   <text x="125" y="54" text-anchor="middle" class="lr-t" fill="#dc2626">Oscillates / diverges</text>
-
-
-
   <!-- Panel 2: Just Right -->
-
   <rect x="260" y="10" width="230" height="200" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.3"/>
-
   <text x="375" y="32" text-anchor="middle" class="lr-h" fill="#16a34a">η just right</text>
-
   <line x1="290" y1="190" x2="470" y2="190" stroke="#94a3b8" stroke-width="1"/>
-
   <line x1="290" y1="190" x2="290" y2="44" stroke="#94a3b8" stroke-width="1"/>
-
   <text x="380" y="205" text-anchor="middle" class="lr-s">Epochs</text>
-
   <!-- Smooth convergence -->
-
   <path d="M 300 70 Q 330 100, 350 140 Q 370 165, 400 175 Q 430 182, 460 184" fill="none" stroke="#16a34a" stroke-width="2.2"/>
-
   <circle cx="300" cy="70" r="3" fill="#16a34a"/>
-
   <circle cx="460" cy="184" r="3" fill="#16a34a"/>
-
   <text x="375" y="54" text-anchor="middle" class="lr-t" fill="#16a34a">Converges smoothly ✓</text>
-
-
-
   <!-- Panel 3: Too Low -->
-
   <rect x="510" y="10" width="230" height="200" rx="12" fill="#fefce8" stroke="#fde047" stroke-width="1.3"/>
-
   <text x="625" y="32" text-anchor="middle" class="lr-h" fill="#b45309">η too LOW</text>
-
   <line x1="540" y1="190" x2="720" y2="190" stroke="#94a3b8" stroke-width="1"/>
-
   <line x1="540" y1="190" x2="540" y2="44" stroke="#94a3b8" stroke-width="1"/>
-
   <text x="630" y="205" text-anchor="middle" class="lr-s">Epochs</text>
-
   <!-- Very slow descent -->
-
   <path d="M 550 70 Q 580 75, 600 82 Q 630 92, 660 100 Q 690 106, 710 110" fill="none" stroke="#b45309" stroke-width="2.2"/>
-
   <circle cx="550" cy="70" r="3" fill="#b45309"/>
-
   <circle cx="710" cy="110" r="3" fill="#b45309"/>
-
   <text x="625" y="54" text-anchor="middle" class="lr-t" fill="#b45309">Barely moves — stalls</text>
-
   <!-- Dotted line showing where it should reach -->
-
   <line x1="540" y1="180" x2="720" y2="180" stroke="#b45309" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
-
   <text x="710" y="175" text-anchor="end" class="lr-s" fill="#b45309" opacity="0.6">target</text>
-
 </svg>
-
+<p>Tune the learning rate first. Too high, and updates overshoot or diverge until the numbers overflow (the first suspect in our opening story). Too low, and training crawls.</p>
 <h3 id="three-variants">2.4.2 Three Variants</h3>
-
+<p>The variants differ in how many examples estimate each gradient:</p>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Variant</th>
-
-<th>Update frequency</th>
-
-<th>Pros</th>
-
-<th>Cons</th>
-
+<th>Examples per update</th>
+<th>Strengths</th>
+<th>Weaknesses</th>
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>Batch GD</strong></td>
-
-<td>Once per full dataset</td>
-
-<td>Stable, smooth</td>
-
-<td>Slow on large data</td>
-
+<td>All</td>
+<td>Stable, smooth; fine for small data</td>
+<td>One update per pass; slow on large data</td>
 </tr>
-
 <tr>
-
 <td><strong>Stochastic GD (SGD)</strong></td>
-
-<td>Once per single example</td>
-
-<td>Fast, noisy updates escape local minima</td>
-
-<td>Noisy, needs tuning</td>
-
+<td>1</td>
+<td>Cheap, frequent updates; suits online learning; noise can escape shallow minima</td>
+<td>Very noisy; needs careful tuning</td>
 </tr>
-
 <tr>
-
 <td><strong>Mini-batch GD</strong></td>
-
-<td>Once per batch (e.g. 32–256)</td>
-
-<td>Best of both — most used in practice</td>
-
-<td>Batch size is a hyperparameter</td>
-
+<td>A batch, e.g. 32–512</td>
+<td>Balances both and uses GPUs well: the default in practice</td>
+<td>Batch size is another hyperparameter</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<blockquote>
-
-<p><strong>Key:</strong> Mini-batch gradient descent is the default in
-
-virtually all deep learning frameworks.</p>
-
-</blockquote>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">Variant</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Batch size</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Speed/epoch</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Noise</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Typical use</td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">Batch GD</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">All data</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Slow</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Low</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Small datasets</td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">Stochastic GD</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">1 sample</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Fast</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">High</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Online learning</td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">Mini-batch GD</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">32-512</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Balanced</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Medium</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">★ Production default</td>
-</tr>
-</table>
-
-
+</div>
 <h3 id="momentum">2.4.3 Momentum</h3>
-
-<p>Plain gradient descent can oscillate in narrow valleys. Momentum adds
-
-a velocity term that accumulates past gradients:</p>
-
+<p>Plain gradient descent zig-zags in narrow valleys. Momentum keeps a running velocity, like a ball rolling downhill: it builds speed in consistent directions and damps oscillation.</p>
 <p><span class="math display">\[
-
-v \leftarrow \beta v + \nabla L, \qquad \theta \leftarrow \theta - \eta
-
-v
-
+m\leftarrow\beta m+\nabla_{\theta}L(\theta),\qquad\theta\leftarrow\theta-\eta\,m
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(v\)</span> = velocity (accumulated gradient), <span class="math inline">\(\beta\)</span> = momentum coefficient (typically 0.9), <span class="math inline">\(\nabla L\)</span> = gradient of loss, <span class="math inline">\(\eta\)</span> = learning rate.</p>
-
-<p>Think of it as a ball rolling downhill — it builds up speed in
-
-consistent directions and dampens oscillation.</p>
-
-<h3 id="adam-adaptive-moment-estimation">2.4.4 Adam (Adaptive Moment
-
-Estimation)</h3>
-
-<p>Adam is the most widely-used optimizer. It combines momentum with
-
-adaptive learning rates per parameter:</p>
-
+<p><strong>Where:</strong> <span class="math inline">\(m\)</span> is the velocity (accumulated gradient) and <span class="math inline">\(\beta\)</span> the momentum coefficient, typically 0.9.</p>
+<h3 id="adam-adaptive-moment-estimation">2.4.4 Adam (Adaptive Moment Estimation)</h3>
+<p>Adam, one of the most widely used optimizers, combines momentum with a separate, adaptive step size for every parameter:</p>
 <p><span class="math display">\[
-
-m_t = \beta_1 m_{t-1} + (1 - \beta_1) g_t \qquad \text{(first moment)}
-
-\]</span> <span class="math display">\[
-
-v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2 \qquad \text{(second
-
-moment)}
-
-\]</span> <span class="math display">\[
-
-\theta \leftarrow \theta - \frac{\eta}{\sqrt{\hat{v}_t} + \epsilon}
-
-\hat{m}_t
-
+\begin{aligned}
+m_t&amp;=\beta_1m_{t-1}+(1-\beta_1)\,g_t\\
+v_t&amp;=\beta_2v_{t-1}+(1-\beta_2)\,g_t^2\\
+\hat{m}_t&amp;=\frac{m_t}{1-\beta_1^{\,t}},\qquad\hat{v}_t=\frac{v_t}{1-\beta_2^{\,t}}\\
+\theta_t&amp;=\theta_{t-1}-\frac{\eta\,\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}
+\end{aligned}
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(g_t\)</span> = gradient at step <span class="math inline">\(t\)</span>, <span class="math inline">\(m_t\)</span> = first moment estimate (momentum), <span class="math inline">\(v_t\)</span> = second moment estimate (adaptive scaling), <span class="math inline">\(\hat{m}_t, \hat{v}_t\)</span> = bias-corrected estimates, <span class="math inline">\(\beta_1, \beta_2\)</span> = exponential decay rates (typically 0.9, 0.999), <span class="math inline">\(\eta\)</span> = learning rate, <span class="math inline">\(\epsilon\)</span> = small constant for numerical stability.</p>
-
-<p>In practice: <strong>start with Adam, defaults usually work</strong>
-
-(lr=0.001, beta1=0.9, beta2=0.999).</p>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
-<caption style="text-align:left; font-weight:700; padding-bottom:6px;">Adam default hyperparameters</caption>
+<p><strong>Where:</strong> <span class="math inline">\(g_t\)</span> is the gradient at step <span class="math inline">\(t\)</span>. <span class="math inline">\(m_t\)</span> and <span class="math inline">\(v_t\)</span> are running averages of the gradient and of its square, kept per parameter; the hats correct their bias towards zero in early steps. <span class="math inline">\(\beta_1,\beta_2\)</span> are decay rates and <span class="math inline">\(\epsilon\)</span> prevents division by zero.</p>
+<p><strong>In words:</strong> <span class="math inline">\(\hat{m}_t\)</span> gives the direction and <span class="math inline">\(\sqrt{\hat{v}_t}\)</span> the usual gradient size, so each parameter moves about <span class="math inline">\(\eta\)</span> when its gradients agree and less when they are noisy.</p>
+<div class="table-wrap">
+<table>
 <thead><tr>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1;">Parameter</th>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1;">Value</th>
-  <th style="padding:8px 14px; text-align:left; border-bottom:2px solid #6366f1;">Role</th>
+  <th>Symbol</th>
+  <th>Usual default</th>
+  <th>Role</th>
 </tr></thead>
 <tbody>
-<tr><td style="padding:6px 14px; font-family:'Consolas',monospace; font-weight:600; border-bottom:1px solid rgba(0,0,0,0.06);">lr</td>
-    <td style="padding:6px 14px; font-family:'Consolas',monospace; border-bottom:1px solid rgba(0,0,0,0.06);">0.001</td>
-    <td style="padding:6px 14px; border-bottom:1px solid rgba(0,0,0,0.06);">learning rate (step size)</td></tr>
-<tr><td style="padding:6px 14px; font-family:'Consolas',monospace; font-weight:600; border-bottom:1px solid rgba(0,0,0,0.06);">b1</td>
-    <td style="padding:6px 14px; font-family:'Consolas',monospace; border-bottom:1px solid rgba(0,0,0,0.06);">0.9</td>
-    <td style="padding:6px 14px; border-bottom:1px solid rgba(0,0,0,0.06);">momentum decay (first moment)</td></tr>
-<tr><td style="padding:6px 14px; font-family:'Consolas',monospace; font-weight:600; border-bottom:1px solid rgba(0,0,0,0.06);">b2</td>
-    <td style="padding:6px 14px; font-family:'Consolas',monospace; border-bottom:1px solid rgba(0,0,0,0.06);">0.999</td>
-    <td style="padding:6px 14px; border-bottom:1px solid rgba(0,0,0,0.06);">RMS decay (second moment)</td></tr>
-<tr><td style="padding:6px 14px; font-family:'Consolas',monospace; font-weight:600;">eps</td>
-    <td style="padding:6px 14px; font-family:'Consolas',monospace;">1e-8</td>
-    <td style="padding:6px 14px;">numerical stability term</td></tr>
+<tr><td><span class="math inline">\(\eta\)</span></td><td>0.001</td><td>Learning rate</td></tr>
+<tr><td><span class="math inline">\(\beta_1\)</span></td><td>0.9</td><td>Decay of the gradient average</td></tr>
+<tr><td><span class="math inline">\(\beta_2\)</span></td><td>0.999</td><td>Decay of the squared-gradient average</td></tr>
+<tr><td><span class="math inline">\(\epsilon\)</span></td><td><span class="math inline">\(10^{-8}\)</span></td><td>Numerical stability</td></tr>
 </tbody>
 </table>
-<p style="font-style:italic; color:#64748b; font-size:0.9rem;">Bias correction: m̂ = m/(1−b1ᵗ), v̂ = v/(1−b2ᵗ) — important in early steps when m, v are near zero.</p>
-
+</div>
+<p>Start with these defaults. They usually work, and the learning rate is the first thing to tune.</p>
 <h3 id="learning-rate-schedules">2.4.5 Learning Rate Schedules</h3>
-
-<p>A fixed learning rate is rarely optimal. Common schedules:</p>
-
+<p>Big steps help early; small steps help the model settle later. Common schedules:</p>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Schedule</th>
-
 <th>Behavior</th>
-
 <th>When to use</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>Step decay</strong></td>
-
-<td>Divide lr by factor every N epochs</td>
-
+<td>Divide the learning rate by a factor every <span class="math inline">\(N\)</span> epochs</td>
 <td>Simple, effective</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Cosine annealing</strong></td>
-
-<td>Smooth decay following cosine curve</td>
-
+<td>Smooth decay along a cosine curve</td>
 <td>Long training runs</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Warmup + decay</strong></td>
-
 <td>Start small, ramp up, then decay</td>
-
 <td>Transformers, large models</td>
-
 </tr>
-
+<tr>
+<td><strong>Reduce on plateau</strong></td>
+<td>Cut the learning rate when validation loss stops improving</td>
+<td>Easy, automatic tuning</td>
+</tr>
 </tbody>
-
 </table>
-
+</div>
 <!-- Learning Rate Schedule Comparison SVG -->
 <svg xmlns="http://www.w3.org/2000/svg" width="780" height="200" viewBox="0 0 780 200" style="display:block; margin:16px auto;">
   <defs>
@@ -2415,9 +842,7 @@ moment)}
       .sc-a { font-family:'Segoe UI',Arial,sans-serif; font-size:9px; fill:#94a3b8; }
     </style>
   </defs>
-
   <text x="390" y="18" text-anchor="middle" class="sc-t">Learning Rate Schedules</text>
-
   <!-- ═══ Panel 1: Constant ═══ -->
   <rect x="8" y="30" width="182" height="160" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
   <text x="99" y="50" text-anchor="middle" class="sc-h" fill="#2563eb">Constant</text>
@@ -2427,7 +852,6 @@ moment)}
   <text x="26" y="68" text-anchor="end" class="sc-a">η</text>
   <line x1="36" y1="80" x2="168" y2="80" stroke="#2563eb" stroke-width="2.5"/>
   <text x="99" y="185" text-anchor="middle" class="sc-s">Same rate throughout</text>
-
   <!-- ═══ Panel 2: Step Decay ═══ -->
   <rect x="202" y="30" width="182" height="160" rx="10" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1"/>
   <text x="293" y="50" text-anchor="middle" class="sc-h" fill="#059669">Step Decay</text>
@@ -2439,7 +863,6 @@ moment)}
   <circle cx="280" cy="105" r="2.5" fill="#059669"/>
   <circle cx="330" cy="132" r="2.5" fill="#059669"/>
   <text x="293" y="185" text-anchor="middle" class="sc-s">Drop at fixed epochs</text>
-
   <!-- ═══ Panel 3: Cosine Annealing ═══ -->
   <rect x="396" y="30" width="182" height="160" rx="10" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1"/>
   <text x="487" y="50" text-anchor="middle" class="sc-h" fill="#7c3aed">Cosine Annealing</text>
@@ -2449,7 +872,6 @@ moment)}
   <text x="414" y="68" text-anchor="end" class="sc-a">η</text>
   <path d="M 424 78 C 440 78, 460 80, 475 95 C 495 118, 520 148, 556 152" fill="none" stroke="#7c3aed" stroke-width="2.5"/>
   <text x="487" y="185" text-anchor="middle" class="sc-s">Smooth decay to near zero</text>
-
   <!-- ═══ Panel 4: Warmup + Decay ═══ -->
   <rect x="590" y="30" width="182" height="160" rx="10" fill="#fef2f2" stroke="#fecaca" stroke-width="1"/>
   <text x="681" y="50" text-anchor="middle" class="sc-h" fill="#dc2626">Warmup + Decay</text>
@@ -2465,33 +887,14 @@ moment)}
   <text x="707" y="170" text-anchor="middle" class="sc-a" font-style="italic">decay</text>
   <text x="681" y="185" text-anchor="middle" class="sc-s">Ramp up, then anneal</text>
 </svg>
-
-<div class="line-block"><strong>Reduce on plateau</strong> | Cut lr when
-
-validation stops improving | Easy automatic tuning |</div>
-
 <h3 id="convexity-and-local-minima">2.4.6 Convexity and Local Minima</h3>
-
 <ul>
-
-<li><strong>Convex</strong> loss (e.g. linear/logistic regression): one
-
-global minimum — gradient descent always finds it.</li>
-
-<li><strong>Non-convex</strong> loss (e.g. neural networks): many local
-
-minima — in practice, most local minima are good enough because they
-
-have similar loss values in high-dimensional space.</li>
-
+<li><strong>Convex</strong> losses (linear and logistic regression) are bowl-shaped: every local minimum is global, so gradient descent finds the best solution.</li>
+<li><strong>Non-convex</strong> losses (neural networks) have many local minima and saddle points.</li>
 </ul>
-
 <!-- Convex vs Non-Convex SVG -->
-
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="220" viewBox="0 0 680 220" style="display:block; margin:16px auto;">
-
   <defs>
-
     <style>
 
       .cv-h { font-family:'Segoe UI',Arial,sans-serif; font-size:13px; font-weight:bold; fill:#0f172a; }
@@ -2501,104 +904,101 @@ have similar loss values in high-dimensional space.</li>
       .cv-i { font-family:'Segoe UI',Arial,sans-serif; font-size:11px; fill:#059669; font-style:italic; }
 
     </style>
-
     <marker id="cva" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
-
       <polygon points="0 0, 6 2, 0 4" fill="#94a3b8"/>
-
     </marker>
-
   </defs>
-
   <!-- Panel 1: Convex -->
-
   <rect x="10" y="8" width="310" height="200" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
-
   <text x="165" y="30" text-anchor="middle" class="cv-h" fill="#16a34a">Convex (Linear / Logistic Regression)</text>
-
   <line x1="40" y1="180" x2="290" y2="180" stroke="#94a3b8" stroke-width="1" marker-end="url(#cva)"/>
-
   <line x1="40" y1="180" x2="40" y2="40" stroke="#94a3b8" stroke-width="1" marker-end="url(#cva)"/>
-
   <!-- U-shape curve -->
-
   <path d="M 60 60 Q 100 40, 165 160 Q 230 40, 270 60" fill="none" stroke="#16a34a" stroke-width="2.5"/>
-
   <!-- Minimum point -->
-
   <circle cx="165" cy="160" r="5" fill="#16a34a"/>
-
   <text x="165" y="175" text-anchor="middle" class="cv-i">Single global minimum</text>
-
   <text x="165" y="195" text-anchor="middle" class="cv-s">GD always finds it ✓</text>
-
-
-
   <!-- Panel 2: Non-Convex -->
-
   <rect x="360" y="8" width="310" height="200" rx="12" fill="#fef9c3" stroke="#fde047" stroke-width="1.2"/>
-
   <text x="515" y="30" text-anchor="middle" class="cv-h" fill="#b45309">Non-Convex (Neural Networks)</text>
-
   <line x1="390" y1="180" x2="640" y2="180" stroke="#94a3b8" stroke-width="1" marker-end="url(#cva)"/>
-
   <line x1="390" y1="180" x2="390" y2="40" stroke="#94a3b8" stroke-width="1" marker-end="url(#cva)"/>
-
   <!-- Bumpy curve -->
-
   <path d="M 405 70 Q 430 50, 445 90 Q 460 130, 480 100 Q 495 75, 515 110 Q 535 150, 555 120 Q 570 95, 585 155 Q 600 170, 625 130" fill="none" stroke="#b45309" stroke-width="2.5"/>
-
   <!-- Local and global minimum markers -->
-
   <circle cx="465" cy="128" r="4" fill="#b45309" opacity="0.6"/>
-
   <circle cx="585" cy="155" r="5" fill="#b45309"/>
-
   <circle cx="530" cy="148" r="4" fill="#b45309" opacity="0.6"/>
-
   <text x="465" y="146" text-anchor="middle" class="cv-s" fill="#b45309">local</text>
-
   <text x="530" y="166" text-anchor="middle" class="cv-s" fill="#b45309">local</text>
-
   <text x="585" y="172" text-anchor="middle" class="cv-i" fill="#b45309">global</text>
-
   <text x="515" y="195" text-anchor="middle" class="cv-s">Usually fine — local minima have similar loss in high-D</text>
-
 </svg>
-
-<blockquote>
-
-<p><strong>Key:</strong> For neural networks, worry about learning rate
-
-and convergence speed more than local minima — they rarely cause real
-
-problems in high dimensions.</p>
-
+<blockquote class="key-point">
+<p><strong>Key:</strong> For neural networks, worry about the learning rate and convergence speed more than local minima. In high dimensions most local minima have similar loss.</p>
 </blockquote>
-
-<h3 id="common-pitfalls-3">2.4.7 Common Pitfalls</h3>
-
-<ul>
-
-<li>Using a learning rate that’s too high → loss explodes or
-
-oscillates</li>
-
-<li>Using a learning rate that’s too low → training never finishes</li>
-
-<li>Not using a schedule → stuck in suboptimal solution late in
-
-training</li>
-
-<li>Forgetting to zero gradients between batches (PyTorch:
-
-<code>optimizer.zero_grad()</code>)</li>
-
-</ul>
-
 <hr />
-
-
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul>
+<li>Matrix multiplication is ML’s core operation: <span class="math inline">\((m\times n)(n\times p)\to(m\times p)\)</span>, and <span class="math inline">\(X\mathbf{w}\)</span> predicts a whole batch at once.</li>
+<li><span class="math inline">\(\det(A)\neq0\)</span> means <span class="math inline">\(A\)</span> is invertible; <span class="math inline">\(\det(A)=0\)</span> means it collapses space.</li>
+<li>Eigenvalues solve <span class="math inline">\(\det(A-\lambda I)=0\)</span>. In PCA, the covariance matrix’s eigenvectors are the directions and its eigenvalues the variance captured.</li>
+<li>Correlation is covariance rescaled to <span class="math inline">\([-1,1]\)</span>; neither implies causation.</li>
+<li>Cross-entropy = entropy + KL divergence. Minimizing it pulls <span class="math inline">\(p\)</span> towards <span class="math inline">\(q\)</span>; with one-hot labels it is <span class="math inline">\(-\log p_y\)</span>.</li>
+<li>Softmax turns logits into probabilities. Train on log loss; report accuracy.</li>
+<li>Gradient descent steps against the gradient. Mini-batches, momentum, Adam and a schedule make it fast and stable.</li>
+</ul>
+<h2 id="common-pitfalls">Common Pitfalls</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Pitfall</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Writing <span class="math inline">\(bc-ad\)</span>, or dropping the alternating signs</td>
+<td>Use <span class="math inline">\(ad-bc\)</span>; signs go <span class="math inline">\(+,-,+,\dots\)</span> along the row.</td>
+</tr>
+<tr>
+<td>Accepting <span class="math inline">\(\mathbf{x}=\mathbf{0}\)</span> as an eigenvector</td>
+<td>Eigenvectors must be non-zero.</td>
+</tr>
+<tr>
+<td>Using <span class="math inline">\(2A\mathbf{x}\)</span> as the gradient of <span class="math inline">\(\mathbf{x}^\top A\mathbf{x}\)</span> for non-symmetric <span class="math inline">\(A\)</span></td>
+<td>Use <span class="math inline">\((A+A^\top)\mathbf{x}\)</span>.</td>
+</tr>
+<tr>
+<td>Reading a correlation of 0.21 as strong, or comparing raw covariances</td>
+<td>0.21 is weak. Compare correlations: covariance depends on units.</td>
+</tr>
+<tr>
+<td>Swapping <span class="math inline">\(q\)</span> and <span class="math inline">\(p\)</span> in cross-entropy or KL</td>
+<td><span class="math inline">\(q\)</span> is the truth, <span class="math inline">\(p\)</span> the model; KL is not symmetric.</td>
+</tr>
+<tr>
+<td>Taking the log of a probability that can be exactly 0 (the second suspect in our opening story)</td>
+<td>Pass logits to the library’s loss, which combines the softmax or sigmoid with the log stably.</td>
+</tr>
+<tr>
+<td>Mixing log bases</td>
+<td>Base 2 gives bits, natural log nats; the optimum is the same.</td>
+</tr>
+<tr>
+<td>A learning rate that is too high or too low</td>
+<td>Too high: loss oscillates or explodes. Too low: training crawls. Tune it first, then add a schedule.</td>
+</tr>
+<tr>
+<td>Forgetting <code>optimizer.zero_grad()</code> in PyTorch</td>
+<td>Gradients accumulate across batches unless you reset them every step.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr />
 <div class="chapter-nav">
   <a href="chapter-01.html">&larr; Chapter 01: Statistics and Probability</a>
   <a href="index.html" class="nav-home">Home</a>

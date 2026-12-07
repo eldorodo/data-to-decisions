@@ -11,11 +11,23 @@
 </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="description" content="Most machine learning treats rows as independent. In a time series, order matters: yesterday’s value is often the best predictor of today’s. The core…" />
   <meta name="author" content="Hariram Subramanian Gopal" />
   <title>Chapter 13: Time Series and Forecasting | Data to Decisions</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231d4ed8%22/%3E%3Ctext x=%2232%22 y=%2243%22 font-family=%22Georgia,serif%22 font-size=%2232%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22%3EDD%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <script>
-  window.MathJax = { svg: { fontCache: 'local' } };
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]'], ['$$', '$$']],
+      processEscapes: true,
+      macros: { R: '\\mathbb{R}', E: '\\mathbb{E}', Var: '\\operatorname{Var}', Cov: '\\operatorname{Cov}', argmax: '\\operatorname*{arg\\,max}', argmin: '\\operatorname*{arg\\,min}' }
+    },
+    svg: { fontCache: 'global', scale: 1, minScale: 0.6, mtextInheritFont: true },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
   (function () {
     var srcs = [
       'mathjax/tex-svg-full.js',
@@ -32,17 +44,15 @@
     })(0);
   })();
   </script>
+  <script src="book.js" defer></script>
 </head>
-<body>
+<body class="chapter">
 <div class="chapter-nav">
   <a href="chapter-12.html">&larr; Chapter 12: Reinforcement Learning</a>
   <a href="index.html" class="nav-home">Home</a>
   <a href="chapter-14.html">Chapter 14: Operational Research &rarr;</a>
 </div>
-<h1 id="chapter-13-time-series-and-forecasting">Chapter 13: Time Series
-
-and Forecasting</h1>
-
+<h1 id="chapter-13-time-series-and-forecasting">Chapter 13: Time Series and Forecasting</h1>
 <div class="lab-card">
   <div class="lab-card-header">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5l4 7H5l4-7V3z"/><path d="M3 21h18"/><circle cx="12" cy="16" r="1"/></svg>
@@ -53,527 +63,253 @@ and Forecasting</h1>
     <a href="labs/ch12_time_series.html" target="_blank">Lab 1: Decomposition</a><a href="labs/advanced_timeseries.html" target="_blank">Lab 2: Autocorrelation Explorer</a>
   </div>
 </div>
-
-
+<div class="tldr"><div class="tldr-label">In a nutshell</div><ul>
+<li>Time series data comes in order: yesterday predicts today, so never shuffle it and always test on the future.</li>
+<li>Start simple: decompose, check stationarity, and beat a seasonal-naive baseline first.</li>
+<li>Match the tool to the job: ARIMA for one series, Prophet for calendar effects, LightGBM with lag features for many series, deep learning only with lots of data.</li>
+<li>You will learn to build leak-free features, backtest walk-forward, and ship forecasts with uncertainty.</li>
+</ul></div>
 <h2 id="chapter-scope-12a">13.0 Chapter Scope</h2>
-
-<p>Tabular ML treats each row as independent. Time series breaks that
-
-assumption — the order matters, and yesterday’s value is often the best
-
-predictor of today’s.</p>
-
-<p>Time series forecasting shows up everywhere: demand planning,
-
-financial markets, energy grids, staffing, inventory. The core challenge
-
-is that you must predict the future without using it during training — a
-
-constraint that changes how you split data, engineer features, and
-
-evaluate models. This chapter builds from classical decomposition and
-
-ARIMA through modern ML and deep learning approaches, ending with
-
-production-grade forecasting systems.</p>
-
-<p><strong>Goal:</strong> predict future values from ordered history,
-
-with optional external signals like weather, holidays, or
-
-promotions.</p>
-
+<p class="story-hook">Imagine a retailer ordering stock for the week before a big holiday, using last month’s average daily sales as the forecast. Holiday demand runs at nearly double a normal week, so the shelves are empty by mid-week and the top-up delivery arrives too late. The average was not wrong; it simply ignored time.</p>
+<p>Most machine learning treats rows as independent. In a time series, order matters: yesterday’s value is often the best predictor of today’s. The core challenge is to predict the future without peeking at it during training, and that changes how you split data, build features and evaluate models.</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/12_time_series_and_forecasting/forecasting_pipeline.svg" alt="Time series forecasting pipeline: past values + exogenous variables → model → future predictions">
-
 <figcaption>
-
 Time series forecasting pipeline: past values + exogenous variables → model → future predictions
-
 </figcaption>
-
 </figure>
-
-<blockquote>
-
-<p><strong>Key:</strong> Forecasting = predict future from ordered
-
-history, not i.i.d. samples.</p>
-
-</blockquote>
-
 <p><strong>What you will learn:</strong></p>
-
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 50%" />
-
-<col style="width: 50%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Section</th>
-
 <th>Topic</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>13.1</td>
-
-<td>Time series fundamentals: decomposition, stationarity, ACF/PACF</td>
-
+<td>Fundamentals: decomposition, stationarity, autocorrelation, baselines</td>
 </tr>
-
 <tr>
-
 <td>13.2</td>
-
-<td>Classical models: ARIMA, SARIMA</td>
-
+<td>Classical models: ARIMA and SARIMA</td>
 </tr>
-
 <tr>
-
 <td>13.3</td>
-
 <td>Prophet: trend, seasonality, holidays</td>
-
 </tr>
-
 <tr>
-
 <td>13.4</td>
-
 <td>Feature engineering for ML-based forecasting</td>
-
 </tr>
-
 <tr>
-
 <td>13.5</td>
-
-<td>ML models: LightGBM and XGBoost for time series</td>
-
+<td>ML models: LightGBM and XGBoost for many series</td>
 </tr>
-
 <tr>
-
 <td>13.6</td>
-
 <td>Deep learning: LSTM, N-BEATS, TFT</td>
-
 </tr>
-
 <tr>
-
 <td>13.7</td>
-
 <td>Evaluation: metrics and walk-forward validation</td>
-
 </tr>
-
 <tr>
-
 <td>13.8</td>
-
-<td>Production: feature stores, monitoring, hierarchical
-
-forecasting</td>
-
+<td>Production: feature stores, monitoring, hierarchies, prediction intervals</td>
 </tr>
-
 <tr>
-
 <td>13.9</td>
-
-<td>Case study: energy and supply chain forecasting</td>
-
+<td>Case study: energy and supply-chain forecasting</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<p><strong>Prerequisites:</strong> Regression (Chapter 5), feature engineering (Chapter 4), basic probability and distributions (Chapter 1).</p>
-
+</div>
+<p><strong>Prerequisites:</strong> regression and gradient boosting (Chapter 5), feature engineering (Chapter 4) and basic probability (Chapter 1). Section 13.6 also assumes neural networks (Chapter 10).</p>
 <hr />
-
 <h2 id="time-series-fundamentals">13.1 Time Series Fundamentals</h2>
-
-<p>Time series = ordered observations, usually <strong>not
-
-i.i.d.</strong> Nearby points are statistically dependent; shuffling
-
-destroys signal.</p>
-
+<p>A time series is a sequence of observations in time order. Nearby points depend on each other (they are not i.i.d., independent and identically distributed), so shuffling destroys the signal.</p>
 <h3 id="decomposition">13.1.1 Decomposition</h3>
-
-<p>Every observed time series can be decomposed into three
-
-components:</p>
-
+<p>Most series split into a <strong>trend</strong> (the long-run direction), a <strong>seasonal</strong> pattern that repeats over a fixed period, and a <strong>remainder</strong> (noise).</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/12_time_series_and_forecasting/time_series_decomposition.svg" alt="Decomposing a time series into trend (long-run direction), seasonality (periodic pattern), and residual (unexplained noise)">
-
 <figcaption>
-
 Decomposing a time series into trend (long-run direction), seasonality (periodic pattern), and residual (unexplained noise)
-
 </figcaption>
-
 </figure>
-
-<p><strong>Additive model</strong> — seasonal amplitude is constant:
-
-<span class="math display">\[y_t = T_t + S_t + e_t\]</span>
-
-</p>
-
-<p><strong>Where:</strong> <span class="math inline">\(T_t\)</span> = trend (long-run direction), <span class="math inline">\(S_t\)</span> = seasonal component (periodic pattern), <span class="math inline">\(e_t\)</span> = residual (noise).</p>
-
-<p><strong>Multiplicative model</strong> — seasonal amplitude grows with
-
-the level: <span class="math display">\[y_t = T_t \times S_t \times
-
-e_t\]</span>
-
-</p>
-
-<blockquote>
-
-<p><strong>Key:</strong> Use additive when seasonal swings are roughly
-
-constant in size. Use multiplicative when they scale with the series
-
-level (common in sales and economic data).</p>
-
-</blockquote>
-
+<p><strong>Additive model</strong> (seasonal swings stay the same size):</p>
+<p><span class="math display">\[y_t = T_t + S_t + e_t\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(y_t\)</span> = value at time <span class="math inline">\(t\)</span>, <span class="math inline">\(T_t\)</span> = trend, <span class="math inline">\(S_t\)</span> = seasonal component, <span class="math inline">\(e_t\)</span> = remainder.</p>
+<p><strong>Multiplicative model</strong> (swings grow with the level, as in most sales data):</p>
+<p><span class="math display">\[\begin{aligned} y_t &amp;= T_t \times S_t \times e_t \\ \log y_t &amp;= \log T_t + \log S_t + \log e_t \end{aligned}\]</span></p>
+<p>In words: taking logs turns a multiplicative model into an additive one, which is why logging growing sales data is a standard first step.</p>
 <h3 id="stationarity">13.1.2 Stationarity</h3>
-
-<p>Classical models require the series to be stationary — stable
-
-statistical properties over time.</p>
-
+<p>A series is <strong>stationary</strong> when its statistical behavior does not change over time. Classical models such as ARIMA assume this: rules learned from the past only help if they still hold in the future.</p>
 <p><strong>Weak stationarity requires:</strong></p>
-
 <ul>
-<li>Constant mean -  Constant variance</li>
-<li>Autocovariance depends only on the lag, not on  time</li>
+<li>Constant mean</li>
+<li>Constant variance</li>
+<li>Autocovariance that depends only on the lag, not on the date</li>
 </ul>
-
-<p><strong>What breaks stationarity:</strong></p>
-
-<ul>
-<li>Trend (rising or falling  mean)</li>
-<li>Heteroscedasticity (changing variance)</li>
-<li>Structural breaks  (sudden regime changes)</li>
-</ul>
-
+<p><strong>What breaks it:</strong> a trend (rising or falling mean), heteroscedasticity (changing variance) and structural breaks (sudden regime changes).</p>
 <p><strong>Common fixes:</strong></p>
-
 <ul>
-<li>First differencing: <span  class="math inline">\(y&#39;_t = y_t</li>
-<li>y_{t-1}\)</span></li>
-<li>Log transform:  stabilizes variance</li>
-<li>Box-Cox transform: generalizes the log</li>
-<li>Seasonal  differencing: <span class="math inline">\(y&#39;_t = y_t -  y_{t-s}\)</span></li>
+<li>First differencing: <span class="math inline">\(y'_t = y_t - y_{t-1}\)</span> (removes a trend)</li>
+<li>Seasonal differencing: <span class="math inline">\(y'_t = y_t - y_{t-s}\)</span> (removes a pattern with period <span class="math inline">\(s\)</span>)</li>
+<li>Log transform: stabilizes variance that grows with the level</li>
+<li>Box-Cox transform: a power transform that generalizes the log</li>
 </ul>
-
-<blockquote>
-
+<p><strong>Tests:</strong> the Augmented Dickey-Fuller (ADF) test assumes non-stationarity, so a small p-value suggests stationarity. KPSS assumes the opposite. Trust the verdict when they agree.</p>
+<blockquote class="key-point">
 <p><strong>Key:</strong> Make the series only as stationary as the model
-
 requires. Over-differencing throws away useful signal.</p>
-
 </blockquote>
-
 <figure class="rich-figure">
-
 <img src="figures/generated/12_time_series_and_forecasting/stationarity_comparison.svg" alt="Stationary vs non-stationary series: constant mean/variance, trend, heteroscedasticity, and fixes">
-
 <figcaption>
-
 Stationarity diagnosis: stationary series (constant mean/variance), trend non-stationarity (fix: first differencing), heteroscedastic variance (fix: log transform + differencing)
-
 </figcaption>
-
 </figure>
-
 <h3 id="autocorrelation">13.1.3 Autocorrelation</h3>
-
-<p>Autocorrelation measures the relationship between <span
-
-class="math inline">\(y_t\)</span> and its lagged values <span
-
-class="math inline">\(y_{t-k}\)</span>.</p>
-
+<p>Autocorrelation is the correlation between a series and its own lagged copy:</p>
+<p><span class="math display">\[\rho_k = \frac{\Cov(y_t,\ y_{t-k})}{\Var(y_t)}\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(\rho_k\)</span> = autocorrelation at lag <span class="math inline">\(k\)</span> (between −1 and 1). Plotted against <span class="math inline">\(k\)</span>, it gives the ACF.</p>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Tool</th>
-
 <th>What it measures</th>
-
 <th>Typical use</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>ACF</strong></td>
-
 <td>Correlation at each lag, including indirect effects</td>
-
 <td>Detect persistence, seasonality</td>
-
 </tr>
-
 <tr>
-
 <td><strong>PACF</strong></td>
-
 <td>Lag-<span class="math inline">\(k\)</span> correlation after
-
 removing effects of shorter lags</td>
-
 <td>Identify AR order for ARIMA</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
-<p><strong>ACF/PACF heuristics for ARIMA:</strong></p>
-
+</div>
+<p><strong>Reading ACF and PACF plots to choose ARIMA orders (Section 13.2):</strong></p>
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
 <th>Pattern</th>
-
 <th>Suggests</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>ACF cuts off at lag <span class="math inline">\(q\)</span>, PACF
-
 decays gradually</td>
-
 <td>MA(<span class="math inline">\(q\)</span>)</td>
-
 </tr>
-
 <tr>
-
 <td>ACF decays gradually, PACF cuts off at lag <span
-
 class="math inline">\(p\)</span></td>
-
 <td>AR(<span class="math inline">\(p\)</span>)</td>
-
 </tr>
-
 <tr>
-
 <td>Both decay gradually</td>
-
 <td>ARMA</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
-<h3 id="data-granularity-and-frequency">13.1.4 Data granularity and
-
-frequency</h3>
-
+</div>
+<figure class="rich-figure">
+<img src="figures/generated/12_time_series_and_forecasting/acf_pacf_patterns.svg" alt="ACF and PACF patterns for AR(2), MA(2), and ARMA(1,1) — how to read them to choose ARIMA order">
+<figcaption>
+ACF and PACF patterns: AR(2) shows gradual ACF decay and PACF cut-off at lag 2; MA(2) shows ACF cut-off at lag 2; ARMA shows mixed gradual decay in both
+</figcaption>
+</figure>
+<h3 id="data-granularity-and-frequency">13.1.4 Data granularity and frequency</h3>
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
 <th>Frequency</th>
-
 <th>Examples</th>
-
+<th>Typical period <span class="math inline">\(s\)</span></th>
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>Yearly, quarterly</td>
-
 <td>GDP, annual sales</td>
-
+<td>none (yearly), 4 (quarterly)</td>
 </tr>
-
 <tr>
-
 <td>Monthly</td>
-
 <td>Subscriptions, billing</td>
-
+<td>12</td>
 </tr>
-
 <tr>
-
 <td>Weekly, daily</td>
-
 <td>Retail demand, web traffic</td>
-
+<td>52 (weekly), 7 (daily)</td>
 </tr>
-
 <tr>
-
 <td>Hourly, sub-hourly</td>
-
 <td>Energy consumption, IoT sensors</td>
-
+<td>24 (daily cycle), 168 (weekly cycle)</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<p>Finer granularity can expose multiple seasonalities — hour-of-day and
-
-day-of-week for example — which simpler models may struggle to
-
-capture.</p>
-
+</div>
+<p>Finer data can carry several seasonalities at once (hour-of-day and day-of-week), which a single-season model like SARIMA cannot capture.</p>
 <h3 id="baselines-first">13.1.5 Baselines first</h3>
-
-<p>Before fitting any model, establish a naive baseline:</p>
-
+<p>Before fitting any model, compute simple baselines. They are surprisingly hard to beat:</p>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Baseline</th>
-
-<th>Formula</th>
-
+<th>Forecast</th>
 <th>When it works</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>Naive</td>
-
 <td><span class="math inline">\(\hat{y}_{t+1} = y_t\)</span></td>
-
-<td>Random walk series</td>
-
+<td>Random-walk series</td>
 </tr>
-
 <tr>
-
 <td>Seasonal naive</td>
-
-<td><span class="math inline">\(\hat{y}_t = y_{t-s}\)</span></td>
-
-<td>Strong fixed seasonality</td>
-
+<td><span class="math inline">\(\hat{y}_{t+1} = y_{t+1-s}\)</span></td>
+<td>Strong, stable seasonality</td>
 </tr>
-
 <tr>
-
 <td>Moving average</td>
-
-<td>Mean of last <span class="math inline">\(k\)</span> periods</td>
-
-<td>Smooth trend</td>
-
+<td><span class="math inline">\(\hat{y}_{t+1} = \frac{1}{k}\sum_{i=0}^{k-1} y_{t-i}\)</span></td>
+<td>Noisy series with a stable level</td>
 </tr>
-
 <tr>
-
 <td>Exponential smoothing</td>
-
-<td>Weighted mean, recency-weighted</td>
-
-<td>Gradual trend</td>
-
+<td><span class="math inline">\(\hat{y}_{t+1} = \alpha y_t + (1-\alpha)\,\hat{y}_t\)</span></td>
+<td>Slowly drifting level; Holt-Winters adds trend and seasonality</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<blockquote>
-
-<p><strong>Key:</strong> If your model cannot beat seasonal naive, it is
-
-adding no value over guessing last year’s same period.</p>
-
+</div>
+<p><strong>Where:</strong> <span class="math inline">\(\hat{y}\)</span> = forecast, <span class="math inline">\(k\)</span> = window length, <span class="math inline">\(\alpha \in (0, 1]\)</span> = smoothing weight (higher favors recent data).</p>
+<p>In the opening story, a seasonal naive forecast with a yearly period (same week last year) would have caught the holiday spike that last month’s average missed.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> If your model cannot beat seasonal naive, it
+adds no value over copying last season.</p>
 </blockquote>
-
 <h3 id="preprocessing-pipeline">13.1.6 Preprocessing pipeline</h3>
-
 <svg viewBox="0 0 700 100" style="display:block; margin:20px auto; max-width:100%;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Time series preprocessing pipeline: raw data through resample, impute, outliers, transform, split">
 <defs><marker id="ts-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1"/></marker></defs>
 <!-- Raw data -->
@@ -602,180 +338,79 @@ adding no value over guessing last year’s same period.</p>
 <text x="662" y="23" text-anchor="middle" font-family="system-ui" font-size="9" font-weight="600" fill="#166534">Chrono</text>
 <text x="662" y="35" text-anchor="middle" font-family="system-ui" font-size="9" font-weight="600" fill="#166534">split</text>
 </svg>
-
-
-<p><strong>Never use random train-test splits</strong> for time series.
-
-The test set must come after the training set chronologically.</p>
-
+<p>Resample, fill gaps, handle outliers and transform, then split by time. <strong>Never split randomly</strong>: the test set must come after the training set.</p>
 <h3 id="forecasting-setups">13.1.7 Forecasting setups</h3>
-
+<p>The <strong>horizon</strong> <span class="math inline">\(h\)</span> is how many steps ahead you forecast.</p>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Setup</th>
-
 <th>Predicts</th>
-
 <th>Main challenge</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>One-step-ahead</td>
-
 <td><span class="math inline">\(y_{t+1}\)</span></td>
-
 <td>Simplest; errors do not accumulate</td>
-
 </tr>
-
 <tr>
-
 <td>Multi-step</td>
-
 <td><span class="math inline">\(y_{t+1}, \dots, y_{t+h}\)</span></td>
-
 <td>Error accumulation, horizon degradation</td>
-
 </tr>
-
 <tr>
-
 <td>Univariate</td>
-
 <td>Target history only</td>
-
 <td>Misses external drivers</td>
-
 </tr>
-
 <tr>
-
 <td>Multivariate / exogenous</td>
-
 <td>Target + related variables</td>
-
 <td>Feature alignment, future availability</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
+</div>
 <hr />
-
-<figure class="rich-figure">
-
-<img src="figures/generated/12_time_series_and_forecasting/acf_pacf_patterns.svg" alt="ACF and PACF patterns for AR(2), MA(2), and ARMA(1,1) — how to read them to choose ARIMA order">
-
-<figcaption>
-
-ACF and PACF patterns: AR(2) shows gradual ACF decay and PACF cut-off at lag 2; MA(2) shows ACF cut-off at lag 2; ARMA shows mixed gradual decay in both
-
-</figcaption>
-
-</figure>
-
 <h2 id="arima-and-sarima">13.2 ARIMA and SARIMA</h2>
-
-<p>Classical forecasting models for series driven by past values,
-
-differencing, and correlated errors.</p>
-
+<p>ARIMA is the classic statistical forecaster: it predicts the next value from recent values and recent forecast errors, after differencing away any trend.</p>
 <h3 id="arima-intuition">13.2.1 ARIMA intuition</h3>
-
-<p><span class="math display">\[\text{ARIMA}(p, d, q)\]</span></p>
-
+<p>A model is written <span class="math inline">\(\text{ARIMA}(p, d, q)\)</span>:</p>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Component</th>
-
 <th>Stands for</th>
-
 <th>Role</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>AR</strong></td>
-
 <td>AutoRegressive</td>
-
 <td>Uses past values <span class="math inline">\(y_{t-1}, \dots,
-
 y_{t-p}\)</span></td>
-
 </tr>
-
 <tr>
-
 <td><strong>I</strong></td>
-
 <td>Integrated</td>
-
 <td>Differencing order <span class="math inline">\(d\)</span> to achieve
-
 stationarity</td>
-
 </tr>
-
 <tr>
-
 <td><strong>MA</strong></td>
-
 <td>Moving Average</td>
-
 <td>Uses past forecast errors <span
-
 class="math inline">\(\epsilon_{t-1}, \dots,
-
 \epsilon_{t-q}\)</span></td>
-
 </tr>
-
 </tbody>
-
 </table>
-
+</div>
 <svg viewBox="0 0 480 55" style="display:block; margin:20px auto; max-width:460px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIMA pipeline: AR(p) → I(d) → MA(q)">
 <defs><marker id="ar-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <rect x="5" y="5" width="120" height="42" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
@@ -790,162 +425,79 @@ class="math inline">\(\epsilon_{t-1}, \dots,
 <text x="389" y="22" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#166534">Past errors</text>
 <text x="389" y="38" text-anchor="middle" font-family="system-ui" font-size="10" fill="#22c55e">MA(q)</text>
 </svg>
-
 <h3 id="component-equations">13.2.2 Component equations</h3>
-
-<p><strong>AR component:</strong> <span class="math display">\[y_t = c +
-
-\phi_1 y_{t-1} + \phi_2 y_{t-2} + \dots + \phi_p y_{t-p} +
-
-\epsilon_t\]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(c\)</span> = constant, <span class="math inline">\(\phi_1, \dots, \phi_p\)</span> = AR coefficients, <span class="math inline">\(\epsilon_t\)</span> = white noise error term.</p>
-
-<p><strong>MA component:</strong> <span class="math display">\[y_t = c +
-
-\epsilon_t + \theta_1 \epsilon_{t-1} + \dots + \theta_q
-
-\epsilon_{t-q}\]</span></p>
-
+<p><strong>AR part</strong> (a weighted sum of the last <span class="math inline">\(p\)</span> values):</p>
+<p><span class="math display">\[y_t = c + \phi_1 y_{t-1} + \phi_2 y_{t-2} + \dots + \phi_p y_{t-p} + \epsilon_t\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(c\)</span> = constant, <span class="math inline">\(\phi_1, \dots, \phi_p\)</span> = AR coefficients, <span class="math inline">\(\epsilon_t\)</span> = white-noise error (an unpredictable shock).</p>
+<p><strong>MA part</strong> (a correction from the last <span class="math inline">\(q\)</span> forecast errors; despite the name, not a rolling average):</p>
+<p><span class="math display">\[y_t = c + \epsilon_t + \theta_1 \epsilon_{t-1} + \dots + \theta_q \epsilon_{t-q}\]</span></p>
 <p><strong>Where:</strong> <span class="math inline">\(\theta_1, \dots, \theta_q\)</span> = MA coefficients (weights on past forecast errors).</p>
-
-<p>The MA component uses past forecast errors, not a simple rolling
-
-average.</p>
-
-<p><strong>First differencing:</strong> <span
-
-class="math display">\[y&#39;_t = y_t - y_{t-1}\]</span></p>
-
-<p><strong>Second differencing:</strong> <span
-
-class="math display">\[y&#39;&#39;_t = y&#39;_t -
-
-y&#39;_{t-1}\]</span></p>
-
-<h3 id="sarima-adding-seasonal-structure">13.2.3 SARIMA: adding seasonal
-
-structure</h3>
-
-<p><span class="math display">\[\text{SARIMA}(p, d, q)(P, D,
-
-Q)_s\]</span></p>
-
-<p>The seasonal part adds:</p>
-
+<p><strong>Full model.</strong> With the backshift operator <span class="math inline">\(B\)</span> (<span class="math inline">\(B y_t = y_{t-1}\)</span>):</p>
+<p><span class="math display">\[\begin{aligned} &amp;\underbrace{\Big(1 - \sum_{i=1}^{p} \phi_i B^i\Big)}_{\text{AR}}\ \underbrace{(1 - B)^d}_{\text{I}}\ y_t \\ &amp;\qquad = c + \underbrace{\Big(1 + \sum_{j=1}^{q} \theta_j B^j\Big)}_{\text{MA}}\ \epsilon_t \end{aligned}\]</span></p>
+<p>In words: difference the series <span class="math inline">\(d\)</span> times, then explain what is left with <span class="math inline">\(p\)</span> past values and <span class="math inline">\(q\)</span> past errors. With <span class="math inline">\(d = 2\)</span>, the differencing is applied twice:</p>
+<p><span class="math display">\[\begin{aligned} y'_t &amp;= y_t - y_{t-1} \\ y''_t &amp;= y'_t - y'_{t-1} \end{aligned}\]</span></p>
+<figure class="rich-figure">
+<img src="figures/generated/12_time_series_and_forecasting/arima_components.svg" alt="ARIMA components: AR (autoregression on past values), I (differencing to remove trend), MA (moving average on past errors)">
+<figcaption>
+ARIMA(p,d,q): AR(p) uses past values, I(d) differences to achieve stationarity, MA(q) uses past forecast errors — with ACF/PACF pattern interpretation guide
+</figcaption>
+</figure>
+<h3 id="sarima-adding-seasonal-structure">13.2.3 SARIMA: adding seasonal structure</h3>
+<p>SARIMA adds seasonal AR, differencing and MA terms that act at lag <span class="math inline">\(s\)</span>. It is written <span class="math inline">\(\text{SARIMA}(p, d, q)(P, D, Q)_s\)</span>:</p>
 <ul>
-<li><span class="math inline">\(P\)</span>:  seasonal AR order</li>
-<li><span class="math inline">\(D\)</span>: seasonal  differencing order</li>
-<li><span class="math inline">\(Q\)</span>: seasonal MA  order</li>
-<li><span class="math inline">\(s\)</span>: seasonal period (e.g. 7  for weekly data, 12 for monthly)</li>
+<li><span class="math inline">\(P\)</span>: seasonal AR order (uses <span class="math inline">\(y_{t-s}, y_{t-2s}, \dots\)</span>)</li>
+<li><span class="math inline">\(D\)</span>: seasonal differencing order, usually 0 or 1</li>
+<li><span class="math inline">\(Q\)</span>: seasonal MA order (uses <span class="math inline">\(\epsilon_{t-s}, \epsilon_{t-2s}, \dots\)</span>)</li>
+<li><span class="math inline">\(s\)</span>: seasonal period (7 for daily data with a weekly cycle, 12 for monthly data)</li>
 </ul>
-
-<p><strong>Seasonal differencing:</strong> <span
-
-class="math display">\[y&#39;_t = y_t - y_{t-s}\]</span></p>
-
-<blockquote>
-
-<p><strong>Key:</strong> SARIMA = ARIMA + explicit seasonal
-
-AR/MA/differencing at period <span class="math inline">\(s\)</span>.</p>
-
-</blockquote>
-
 <h3 id="model-building-workflow">13.2.4 Model-building workflow</h3>
-
+<p>The classic Box-Jenkins loop:</p>
 <ol type="1">
-
-<li>Plot the series — identify trend, seasonality, anomalies</li>
-
-<li>Transform if variance is non-constant (log, Box-Cox)</li>
-
-<li>Difference to achieve approximate stationarity</li>
-
-<li>Inspect ACF and PACF for order hints</li>
-
-<li>Fit candidate models</li>
-
-<li>Compare via AIC, BIC, and hold-out validation</li>
-
-<li>Diagnose residuals — they should be white noise</li>
-
+<li>Plot the series: trend, seasonality, anomalies</li>
+<li>Transform if the variance changes (log, Box-Cox)</li>
+<li>Difference until roughly stationary</li>
+<li>Read the ACF and PACF for order hints</li>
+<li>Fit candidates (or let auto-ARIMA search the orders)</li>
+<li>Compare by AIC/BIC (fit penalized by model size) and a hold-out period</li>
+<li>Check that the residuals look like white noise</li>
 <li>Forecast</li>
-
 </ol>
-
 <h3 id="arimax-sarimax">13.2.5 ARIMAX / SARIMAX</h3>
-
-<p>Adding exogenous regressors: holidays, weather, promotions, price
-
-changes, macro signals. These are variables the model uses as inputs
-
-alongside the target’s own history.</p>
-
+<p>The X adds exogenous regressors (holidays, weather, promotions, prices) as inputs alongside the series’ own history. In <code>statsmodels</code>, pass them to <code>SARIMAX</code> as <code>exog</code>.</p>
 <h3 id="strengths-and-limitations">13.2.6 Strengths and limitations</h3>
-
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
 <th>Strengths</th>
-
 <th>Limitations</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>Interpretable coefficients</td>
-
 <td>Assumes stable dynamics</td>
-
 </tr>
-
 <tr>
-
 <td>Strong statistical baseline</td>
-
 <td>Struggles with multiple seasonalities</td>
-
 </tr>
-
 <tr>
-
 <td>Works with small to medium data</td>
-
 <td>Order selection is fiddly</td>
-
 </tr>
-
 <tr>
-
 <td>Confidence intervals built in</td>
-
 <td>Weak on strong nonlinearities</td>
-
 </tr>
-
 <tr>
-
 <td>Simple per-series fitting</td>
-
 <td>One series at a time; not designed for global cross-series models</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
+</div>
 <h3 id="python-example">13.2.7 Python example</h3>
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb396-1"><a href="#cb396-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.tsa.statespace.sarimax <span class="im">import</span> SARIMAX</span>
 <span id="cb396-2"><a href="#cb396-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb396-3"><a href="#cb396-3" aria-hidden="true" tabindex="-1"></a><span class="co"># y: pandas Series with DatetimeIndex</span></span>
@@ -956,133 +508,29 @@ alongside the target’s own history.</p>
 <span id="cb396-8"><a href="#cb396-8" aria-hidden="true" tabindex="-1"></a>fit   <span class="op">=</span> model.fit(disp<span class="op">=</span><span class="va">False</span>)</span>
 <span id="cb396-9"><a href="#cb396-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb396-10"><a href="#cb396-10" aria-hidden="true" tabindex="-1"></a>forecast <span class="op">=</span> fit.forecast(steps<span class="op">=</span><span class="bu">len</span>(test))</span></code></pre></div>
-
 <hr />
-
-<figure class="rich-figure">
-
-<img src="figures/generated/12_time_series_and_forecasting/arima_components.svg" alt="ARIMA components: AR (autoregression on past values), I (differencing to remove trend), MA (moving average on past errors)">
-
-<figcaption>
-
-ARIMA(p,d,q): AR(p) uses past values, I(d) differences to achieve stationarity, MA(q) uses past forecast errors — with ACF/PACF pattern interpretation guide
-
-</figcaption>
-
-</figure>
-
 <h2 id="prophet">13.3 Prophet</h2>
-
-<p>Prophet (Meta, 2017) is a forecasting library designed for business
-
-time series. It decomposes the signal into trend, seasonality, and
-
-holiday effects using an additive model.</p>
-
-<p><span class="math display">\[y(t) = g(t) + s(t) + h(t) +
-
-\epsilon_t\]</span></p>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Component</th>
-
-<th>Meaning</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td><span class="math inline">\(g(t)\)</span></td>
-
-<td>Trend — long-run direction</td>
-
-</tr>
-
-<tr>
-
-<td><span class="math inline">\(s(t)\)</span></td>
-
-<td>Seasonality — Fourier series representation</td>
-
-</tr>
-
-<tr>
-
-<td><span class="math inline">\(h(t)\)</span></td>
-
-<td>Holiday/event effects — user-specified dates</td>
-
-</tr>
-
-<tr>
-
-<td><span class="math inline">\(\epsilon_t\)</span></td>
-
-<td>Random error</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<div style="border-left:4px solid #6366f1; padding:12px 16px; background:#f8fafc; border-radius:6px; margin:16px 0; font-family:system-ui, sans-serif; line-height:1.8;">
-<strong style="color:#4f46e5;">y(t)</strong><br>
-<span style="color:#334155;"> ├─ <strong style="color:#3b82f6;">g(t)</strong>: piecewise linear or logistic growth trend</span><br>
-<span style="color:#334155;"> ├─ <strong style="color:#8b5cf6;">s(t)</strong>: Fourier seasonality (yearly, weekly, daily + custom)</span><br>
-<span style="color:#334155;"> ├─ <strong style="color:#22c55e;">h(t)</strong>: holiday and event effects</span><br>
-<span style="color:#334155;"> └─ <strong style="color:#f59e0b;">ε_t</strong>: residual noise</span>
-</div>
-
-<blockquote>
-
-<p><strong>Key:</strong> Prophet = interpretable additive decomposition
-
-for calendar-driven forecasting.</p>
-
-</blockquote>
-
+<p>Prophet (Meta, 2017) is a forecasting library for business time series. It models a series as a sum of interpretable parts:</p>
+<p><span class="math display">\[y(t) = g(t) + s(t) + h(t) + \epsilon_t\]</span></p>
+<ul>
+<li><span class="math inline">\(g(t)\)</span>: trend, piecewise-linear or logistic growth</li>
+<li><span class="math inline">\(s(t)\)</span>: seasonality, Fourier terms for yearly, weekly, daily or custom cycles</li>
+<li><span class="math inline">\(h(t)\)</span>: holiday and event effects on dates you supply</li>
+<li><span class="math inline">\(\epsilon_t\)</span>: noise</li>
+</ul>
 <h3 id="trend-modeling">13.3.1 Trend modeling</h3>
-
-<p>Prophet automatically detects <strong>changepoints</strong> — moments
-
-where the trend rate shifts. You can control how many changepoints it
-
-considers and how flexible it is.</p>
-
-<p>Two trend modes:</p>
-
+<p>Prophet finds <strong>changepoints</strong>, dates where the growth rate shifts; <code>changepoint_prior_scale</code> controls how freely the trend bends. Two trend modes:</p>
 <ul>
-<li><strong>Piecewise linear</strong>: suitable for  series with a continuous but shifting rate of growth</li>
-<li><strong>Logistic  growth</strong>: for series with a natural capacity ceiling (e.g. market  penetration)</li>
+<li><strong>Piecewise linear</strong>: growth whose rate shifts now and then</li>
+<li><strong>Logistic</strong>: growth toward a ceiling, such as market saturation</li>
 </ul>
-
 <h3 id="seasonality">13.3.2 Seasonality</h3>
-
-<p>Prophet uses Fourier series to represent seasonality:</p>
-
-<ul>
-<li>Built-in:  yearly, weekly, daily</li>
-<li>Custom: add any periodicity you specify</li>
-</ul>
-
+<p>Each seasonal pattern is a Fourier series (a sum of sine and cosine waves):</p>
+<p><span class="math display">\[s(t) = \sum_{n=1}^{N}\left(a_n \cos\frac{2\pi n t}{P} + b_n \sin\frac{2\pi n t}{P}\right)\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(P\)</span> = period (365.25 days for yearly, 7 for weekly), <span class="math inline">\(N\)</span> = number of terms (more terms, wigglier pattern), <span class="math inline">\(a_n, b_n\)</span> = learned weights.</p>
 <h3 id="holiday-effects">13.3.3 Holiday effects</h3>
-
-<p>You pass in a DataFrame of known dates (public holidays, sale events,
-
-product launches) and Prophet learns a separate effect for each.</p>
-
+<p>Pass a table of known dates (holidays, sales events, launches) and Prophet learns an effect for each. This is the fix for the opening story: tell the model when the holiday falls, and it learns how big the spike usually is.</p>
 <h3 id="python-example-1">13.3.4 Python example</h3>
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb398-1"><a href="#cb398-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> prophet <span class="im">import</span> Prophet</span>
 <span id="cb398-2"><a href="#cb398-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
 <span id="cb398-3"><a href="#cb398-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1098,91 +546,38 @@ product launches) and Prophet learns a separate effect for each.</p>
 <span id="cb398-13"><a href="#cb398-13" aria-hidden="true" tabindex="-1"></a>forecast <span class="op">=</span> model.predict(future)</span>
 <span id="cb398-14"><a href="#cb398-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb398-15"><a href="#cb398-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(forecast[[<span class="st">&quot;ds&quot;</span>, <span class="st">&quot;yhat&quot;</span>, <span class="st">&quot;yhat_lower&quot;</span>, <span class="st">&quot;yhat_upper&quot;</span>]].tail())</span></code></pre></div>
-
-<h3 id="when-prophet-works-well-and-when-it-does-not">13.3.5 When Prophet works
-
-well — and when it does not</h3>
-
+<h3 id="when-prophet-works-well-and-when-it-does-not">13.3.5 When Prophet works well — and when it does not</h3>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 50%" />
-
-<col style="width: 50%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Good fit</th>
-
 <th>Poor fit</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>Strong calendar/seasonal structure</td>
-
 <td>High-frequency noisy data</td>
-
 </tr>
-
 <tr>
-
 <td>Trend changes over time</td>
-
 <td>Strong short-lag autocorrelation dominates</td>
-
 </tr>
-
 <tr>
-
 <td>Known holiday dates matter</td>
-
 <td>Joint modeling across many series</td>
-
 </tr>
-
 <tr>
-
 <td>Quick, interpretable baseline needed</td>
-
 <td>Strict statistical inference required</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
-<blockquote>
-
-<p><strong>Key:</strong> Use Prophet when known calendar dates cause
-
-repeatable spikes or drops. For series dominated by short-lag
-
-autocorrelation, AR-based models usually win.</p>
-
-</blockquote>
-
+</div>
 <hr />
-
-<h2 id="feature-engineering-for-ml-based-forecasting">13.4 Feature
-
-Engineering for ML-Based Forecasting</h2>
-
-<p>The core idea: convert time series forecasting into a standard
-
-supervised regression problem by creating time-based features.</p>
-
+<h2 id="feature-engineering-for-ml-based-forecasting">13.4 Feature Engineering for ML-Based Forecasting</h2>
+<p>The core idea: turn forecasting into ordinary supervised regression by building features from the past.</p>
 <svg viewBox="0 0 560 55" style="display:block; margin:20px auto; max-width:100%;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Time series to feature engineering to tabular model pipeline">
 <defs><marker id="tf-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <rect x="5" y="8" width="110" height="36" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
@@ -1194,88 +589,40 @@ supervised regression problem by creating time-based features.</p>
 <rect x="445" y="8" width="110" height="36" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
 <text x="500" y="30" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#166534">Tabular model</text>
 </svg>
-
-<blockquote>
-
+<blockquote class="key-point">
 <p><strong>Key:</strong> Every feature must use only information
-
 available at prediction time. The most common bug in time series ML is
-
 inadvertent leakage.</p>
-
 </blockquote>
-
 <h3 id="lag-features">13.4.1 Lag features</h3>
-
-<p>Lag features let the model explicitly use past values:</p>
-
+<p>A lag feature is the target’s value <span class="math inline">\(k\)</span> steps ago, <span class="math inline">\(y_{t-k}\)</span>:</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb400-1"><a href="#cb400-1" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;lag_1&quot;</span>]  <span class="op">=</span> df[<span class="st">&quot;y&quot;</span>].shift(<span class="dv">1</span>)</span>
 <span id="cb400-2"><a href="#cb400-2" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;lag_7&quot;</span>]  <span class="op">=</span> df[<span class="st">&quot;y&quot;</span>].shift(<span class="dv">7</span>)</span>
 <span id="cb400-3"><a href="#cb400-3" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;lag_14&quot;</span>] <span class="op">=</span> df[<span class="st">&quot;y&quot;</span>].shift(<span class="dv">14</span>)</span>
 <span id="cb400-4"><a href="#cb400-4" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;lag_28&quot;</span>] <span class="op">=</span> df[<span class="st">&quot;y&quot;</span>].shift(<span class="dv">28</span>)</span></code></pre></div>
-
-<p>Pick lags that match the natural rhythms of the series — if you have
-
-weekly data, <span class="math inline">\(t-7\)</span> is often the most
-
-useful single feature.</p>
-
+<p>Match lags to the series’ rhythm: for daily data with a weekly cycle, lag 7 is often the most useful single feature. For an <span class="math inline">\(h\)</span>-step-ahead forecast, only lags of at least <span class="math inline">\(h\)</span> are known at prediction time.</p>
 <h3 id="rolling-statistics">13.4.2 Rolling statistics</h3>
-
-<p>Rolling and expanding summaries capture recent trend and
-
-variance:</p>
-
+<p>Rolling summaries capture the recent level and volatility:</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb401-1"><a href="#cb401-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Shift by 1 before rolling to avoid using current value</span></span>
 <span id="cb401-2"><a href="#cb401-2" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;roll_mean_7&quot;</span>]  <span class="op">=</span> df[<span class="st">&quot;y&quot;</span>].shift(<span class="dv">1</span>).rolling(<span class="dv">7</span>).mean()</span>
 <span id="cb401-3"><a href="#cb401-3" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;roll_std_7&quot;</span>]   <span class="op">=</span> df[<span class="st">&quot;y&quot;</span>].shift(<span class="dv">1</span>).rolling(<span class="dv">7</span>).std()</span>
 <span id="cb401-4"><a href="#cb401-4" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;roll_mean_28&quot;</span>] <span class="op">=</span> df[<span class="st">&quot;y&quot;</span>].shift(<span class="dv">1</span>).rolling(<span class="dv">28</span>).mean()</span>
 <span id="cb401-5"><a href="#cb401-5" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;roll_max_7&quot;</span>]   <span class="op">=</span> df[<span class="st">&quot;y&quot;</span>].shift(<span class="dv">1</span>).rolling(<span class="dv">7</span>).<span class="bu">max</span>()</span></code></pre></div>
-
-<p>The <code>.shift(1)</code> before <code>.rolling()</code> is critical
-
-— it prevents the current value from appearing in its own feature.</p>
-
+<p>The <code>.shift(1)</code> before <code>.rolling()</code> is critical: without it, the current value leaks into its own feature.</p>
 <h3 id="calendar-features">13.4.3 Calendar features</h3>
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb402-1"><a href="#cb402-1" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;dayofweek&quot;</span>] <span class="op">=</span> df.index.dayofweek</span>
 <span id="cb402-2"><a href="#cb402-2" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;month&quot;</span>]     <span class="op">=</span> df.index.month</span>
 <span id="cb402-3"><a href="#cb402-3" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;quarter&quot;</span>]   <span class="op">=</span> df.index.quarter</span>
 <span id="cb402-4"><a href="#cb402-4" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;is_weekend&quot;</span>] <span class="op">=</span> (df.index.dayofweek <span class="op">&gt;=</span> <span class="dv">5</span>).astype(<span class="bu">int</span>)</span>
 <span id="cb402-5"><a href="#cb402-5" aria-hidden="true" tabindex="-1"></a>df[<span class="st">&quot;is_month_end&quot;</span>] <span class="op">=</span> df.index.is_month_end.astype(<span class="bu">int</span>)</span></code></pre></div>
-
-<p>For cyclic variables like day-of-week and month, encode with sine and
-
-cosine to preserve the circular structure:</p>
-
-<p><span class="math display">\[x_{\sin} = \sin\!\left(\frac{2\pi
-
-x}{P}\right), \quad x_{\cos} = \cos\!\left(\frac{2\pi
-
-x}{P}\right)\]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(x\)</span> = raw feature value (e.g., day of week 0–6), <span class="math inline">\(P\)</span> = period of the cycle (e.g., 7 for weekly, 12 for monthly).</p>
-
+<p>For cyclic variables (day of week, month), add sine and cosine encodings so the cycle wraps around:</p>
+<p><span class="math display">\[x_{\sin} = \sin\!\left(\frac{2\pi x}{P}\right), \quad x_{\cos} = \cos\!\left(\frac{2\pi x}{P}\right)\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(x\)</span> = raw value (e.g. day of week, 0–6), <span class="math inline">\(P\)</span> = cycle length (7 or 12). In words: Sunday (6) and Monday (0) end up next to each other.</p>
 <h3 id="exogenous-features">13.4.4 Exogenous features</h3>
-
-<p>External signals that can improve forecasts:</p>
-
-<ul>
-<li>Weather (temperature,  rainfall)</li>
-<li>Promotions and price changes</li>
-<li>Inventory levels</li>
-<li>Marketing  campaigns</li>
-<li>Macro economic indicators</li>
-</ul>
-
-<p><strong>Rule:</strong> use exogenous inputs only if they are known at
-
-forecast time, or if you can reliably forecast them separately.</p>
-
-<h3 id="complete-feature-engineering-function">13.4.5 Complete feature
-
-engineering function</h3>
-
+<p>External signals often matter as much as the model: weather, promotions, prices, inventory, marketing and macroeconomic indicators. <strong>Rule:</strong> use one only if it is known at forecast time (a holiday calendar, a planned promotion) or can be forecast reliably (tomorrow’s temperature).</p>
+<h3 id="complete-feature-engineering-function">13.4.5 Complete feature engineering function</h3>
+<p>Putting it together: every lag and rolling window is shifted by the horizon, so nothing from the future leaks in.</p>
+<details class="deep-dive"><summary>The full <code>make_ts_features()</code> function</summary>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb403-1"><a href="#cb403-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
 <span id="cb403-2"><a href="#cb403-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb403-3"><a href="#cb403-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1310,140 +657,74 @@ engineering function</h3>
 <span id="cb403-32"><a href="#cb403-32" aria-hidden="true" tabindex="-1"></a>    feat[<span class="st">&quot;expanding_mean&quot;</span>] <span class="op">=</span> df[target].shift(horizon).expanding().mean()</span>
 <span id="cb403-33"><a href="#cb403-33" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb403-34"><a href="#cb403-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> feat.dropna()</span></code></pre></div>
-
-<h3 id="multi-step-forecasting-strategies">13.4.6 Multi-step forecasting
-
-strategies</h3>
-
+</details>
+<h3 id="multi-step-forecasting-strategies">13.4.6 Multi-step forecasting strategies</h3>
+<p>Four ways to forecast <span class="math inline">\(h\)</span> steps ahead:</p>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Strategy</th>
-
 <th>How</th>
-
 <th>Pros</th>
-
 <th>Cons</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>Recursive</strong></td>
-
 <td>One model, predict 1 step, feed back as lag</td>
-
 <td>Simple</td>
-
 <td>Error accumulation</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Direct</strong></td>
-
 <td>One model per horizon step</td>
-
 <td>Stable at long horizons</td>
-
 <td>Many models to maintain</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Multi-output</strong></td>
-
 <td>One model predicts all horizons jointly</td>
-
 <td>Captures horizon dependence</td>
-
 <td>More complex</td>
-
 </tr>
-
 <tr>
-
 <td><strong>DirRec</strong></td>
-
-<td>Hybrid of direct and recursive</td>
-
-<td>Compromise</td>
-
+<td>One model per step, each also fed the earlier steps’ predictions</td>
+<td>Compromise between the two</td>
 <td>More setup</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
+</div>
 <hr />
-
-<h2 id="ml-models-lightgbm-and-xgboost-for-time-series">13.5 ML Models:
-
-LightGBM and XGBoost for Time Series</h2>
-
-<p>Classical ARIMA fits one series at a time. When you have hundreds or
-
-thousands of series, a global ML model — one LightGBM trained on all
-
-series simultaneously — often outperforms per-series ARIMA.</p>
-
-<h3 id="the-key-insight">13.5.1 The key insight</h3>
-
-<p>Instead of treating forecasting as a time series problem, treat it as
-
-supervised regression:</p>
-
-<table style="border-collapse:collapse; margin:16px 0; font-size:0.88rem; width:100%;">
+<h2 id="ml-models-lightgbm-and-xgboost-for-time-series">13.5 ML Models: LightGBM and XGBoost for Time Series</h2>
+<p>ARIMA fits one series at a time. With hundreds or thousands of series, one <strong>global model</strong> (a single LightGBM trained on all of them) often wins: it learns shared patterns and trains once. Gradient boosting is covered in <a href="chapter-05.html#gradient-boosting-and-xgboost">Chapter 5</a>.</p>
+<h3 id="the-key-insight">13.5.1 Forecasting as regression</h3>
+<p>After feature engineering, each row is one date with its features:</p>
+<div class="table-wrap">
+<table>
 <thead><tr>
-<th style="text-align:left; padding:6px 10px; border-bottom:2px solid #6366f1; color:#4f46e5;">Date</th>
-<th style="text-align:right; padding:6px 10px; border-bottom:2px solid #6366f1; color:#4f46e5;">y</th>
-<th style="text-align:right; padding:6px 10px; border-bottom:2px solid #6366f1; color:#4f46e5;">lag_1</th>
-<th style="text-align:right; padding:6px 10px; border-bottom:2px solid #6366f1; color:#4f46e5;">lag_7</th>
-<th style="text-align:right; padding:6px 10px; border-bottom:2px solid #6366f1; color:#4f46e5;">roll_mean_28</th>
-<th style="text-align:right; padding:6px 10px; border-bottom:2px solid #6366f1; color:#4f46e5;">month</th>
-<th style="text-align:center; padding:6px 10px; border-bottom:2px solid #6366f1; color:#4f46e5;">is_holiday</th>
+<th>Date</th>
+<th>y</th>
+<th>lag_1</th>
+<th>lag_7</th>
+<th>roll_mean_28</th>
+<th>month</th>
+<th>is_holiday</th>
 </tr></thead>
 <tbody>
-<tr><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0;">2024-01-08</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">142</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">138</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">135</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">136.4</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">1</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:center;">0</td></tr>
-<tr><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0;">2024-01-09</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">149</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">142</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">141</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">137.1</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:right;">1</td><td style="padding:5px 10px; border-bottom:1px solid #e2e8f0; text-align:center;">0</td></tr>
-<tr><td style="padding:5px 10px;">2024-01-10</td><td style="padding:5px 10px; text-align:right;">155</td><td style="padding:5px 10px; text-align:right;">149</td><td style="padding:5px 10px; text-align:right;">148</td><td style="padding:5px 10px; text-align:right;">138.0</td><td style="padding:5px 10px; text-align:right;">1</td><td style="padding:5px 10px; text-align:center;">0</td></tr>
+<tr><td>2024-01-08</td><td>142</td><td>138</td><td>135</td><td>136.4</td><td>1</td><td>0</td></tr>
+<tr><td>2024-01-09</td><td>149</td><td>142</td><td>141</td><td>137.1</td><td>1</td><td>0</td></tr>
+<tr><td>2024-01-10</td><td>155</td><td>149</td><td>148</td><td>138.0</td><td>1</td><td>0</td></tr>
 </tbody>
 </table>
-<div style="border-left:4px solid #6366f1; padding:8px 16px; background:#f8fafc; border-radius:6px; margin:8px 0; font-size:0.9em;">
-<strong>y = f(lag_1, lag_7, …, month, is_holiday, …)</strong> — This is just regression — use LightGBM.
 </div>
-
-
+<p><span class="math display">\[\hat{y}_t = f\big(y_{t-1},\ y_{t-7},\ \text{rolling mean}_{28},\ \text{month}_t,\ \text{holiday}_t,\ \dots\big)\]</span></p>
+<p>In words: this is plain regression, so any tabular learner can learn <span class="math inline">\(f\)</span>.</p>
 <h3 id="walk-forward-validation">13.5.2 Walk-forward validation</h3>
-
-<p>Standard k-fold cross-validation leaks future information. Use
-
-walk-forward (expanding window) validation instead:</p>
-
+<p>K-fold cross-validation trains on the future to predict the past. Walk-forward (expanding window) validation always trains on the past and tests on the next block:</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb405-1"><a href="#cb405-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> lightgbm <span class="im">as</span> lgb</span>
 <span id="cb405-2"><a href="#cb405-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb405-3"><a href="#cb405-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics <span class="im">import</span> mean_absolute_error</span>
@@ -1487,156 +768,80 @@ walk-forward (expanding window) validation instead:</p>
 <span id="cb405-41"><a href="#cb405-41" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> scores</span>
 <span id="cb405-42"><a href="#cb405-42" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb405-43"><a href="#cb405-43" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> walk_forward_validate(X, y, n_splits<span class="op">=</span><span class="dv">5</span>, horizon<span class="op">=</span><span class="dv">28</span>)</span></code></pre></div>
-
+<p>Caution: this code early-stops on the validation fold, which flatters the scores slightly. In a strict backtest, early-stop on the end of each training window instead.</p>
 <figure class="rich-figure">
-
 <img src="figures/generated/12_time_series_and_forecasting/walk_forward_validation.svg" alt="Walk-forward (expanding window) validation: train grows each fold, test is always the next unseen period">
-
 <figcaption>
-
 Walk-forward (expanding window) validation: train grows each fold, test is always the next unseen period
-
 </figcaption>
-
 </figure>
-
-<h3 id="lightgbm-vs-arima-for-large-scale-forecasting">13.5.3 LightGBM vs ARIMA
-
-for large-scale forecasting</h3>
-
+<h3 id="lightgbm-vs-arima-for-large-scale-forecasting">13.5.3 LightGBM vs ARIMA for large-scale forecasting</h3>
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
 <th>Aspect</th>
-
 <th>ARIMA/SARIMA</th>
-
 <th>LightGBM + features</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>Series count</td>
-
 <td>One at a time</td>
-
 <td>All series simultaneously</td>
-
 </tr>
-
 <tr>
-
 <td>Exogenous variables</td>
-
 <td>Limited</td>
-
-<td>Unlimited (price, weather, etc.)</td>
-
+<td>Many (price, weather, promotions)</td>
 </tr>
-
 <tr>
-
 <td>Nonlinear effects</td>
-
 <td>No</td>
-
 <td>Yes</td>
-
 </tr>
-
 <tr>
-
 <td>Feature engineering</td>
-
 <td>Automatic (lags, diff)</td>
-
 <td>Manual but powerful</td>
-
 </tr>
-
 <tr>
-
 <td>Hierarchical forecasting</td>
-
 <td>Hard</td>
-
 <td>Easy (add group features)</td>
-
 </tr>
-
 <tr>
-
 <td>Training speed</td>
-
 <td>Slow (per series)</td>
-
 <td>Fast (one model)</td>
-
 </tr>
-
 <tr>
-
 <td>Interpretability</td>
-
 <td>Coefficients</td>
-
 <td>SHAP values</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
-<blockquote>
-
+</div>
+<blockquote class="key-point">
 <p><strong>Key:</strong> For large-scale forecasting across many series,
-
 start with LightGBM plus good lag features. Use ARIMA when you need a
-
 single series with statistical confidence intervals.</p>
-
 </blockquote>
-
 <hr />
-
-<h2 id="deep-learning-for-time-series">13.6 Deep Learning for Time
-
-Series</h2>
-
+<h2 id="deep-learning-for-time-series">13.6 Deep Learning for Time Series</h2>
 <h3 id="when-deep-learning-helps">13.6.1 When deep learning helps</h3>
-
-<p>Deep learning for time series makes sense when:</p>
-
+<p>Deep learning pays off when:</p>
 <ul>
-<li>You have many  related series and a global model would benefit from cross-series  patterns</li>
-<li>Patterns are complex and nonlinear</li>
-<li>Long-range dependencies  span more than 100 timesteps</li>
-<li>You have enough data — typically more  than 1,000 timesteps per series</li>
+<li>you have many related series, so a global model can learn shared patterns</li>
+<li>patterns are complex and nonlinear</li>
+<li>dependencies span long ranges (more than about 100 time steps)</li>
+<li>you have enough data, typically more than 1,000 time steps per series</li>
 </ul>
-
-<p>For most business forecasting with limited data, LightGBM with good
-
-feature engineering is better. Always establish classical and boosting
-
-baselines before going deep.</p>
-
+<p>For most business forecasting with limited data, LightGBM with good features wins, so build classical and boosting baselines first.</p>
 <h3 id="lstm-and-gru">13.6.2 LSTM and GRU</h3>
-
-<p>LSTM (Long Short-Term Memory) processes sequences one step at a time
-
-while maintaining a hidden state that can carry information across long
-
-spans.</p>
-
+<p>An LSTM (Long Short-Term Memory network) reads a sequence step by step. Its gates decide what to forget, store and output, so it can carry information across long spans (gate equations in <a href="chapter-10.html#recurrent-networks-lstm-gru">Chapter 10</a>).</p>
 <svg viewBox="0 0 500 170" style="display:block; margin:20px auto; max-width:480px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LSTM cell with inputs and outputs">
 <defs><marker id="lc-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <!-- LSTM box -->
@@ -1667,11 +872,8 @@ spans.</p>
 <text x="245" y="148" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">add new info</text>
 <text x="360" y="148" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">output as hidden</text>
 </svg>
-
-<p>GRU (Gated Recurrent Unit) is a simpler alternative with fewer
-
-parameters that often performs comparably to LSTM.</p>
-
+<p>A GRU (Gated Recurrent Unit) is a lighter variant with similar accuracy.</p>
+<details class="deep-dive"><summary>A PyTorch LSTM forecaster that predicts all <span class="math inline">\(h\)</span> steps at once (the multi-output strategy, 13.4.6)</summary>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb407-1"><a href="#cb407-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
 <span id="cb407-2"><a href="#cb407-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch.nn <span class="im">as</span> nn</span>
 <span id="cb407-3"><a href="#cb407-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1698,15 +900,9 @@ parameters that often performs comparably to LSTM.</p>
 <span id="cb407-24"><a href="#cb407-24" aria-hidden="true" tabindex="-1"></a>model     <span class="op">=</span> LSTMForecaster(input_size<span class="op">=</span><span class="bu">len</span>(feature_cols), horizon<span class="op">=</span><span class="dv">7</span>)</span>
 <span id="cb407-25"><a href="#cb407-25" aria-hidden="true" tabindex="-1"></a>optimizer <span class="op">=</span> torch.optim.Adam(model.parameters(), lr<span class="op">=</span><span class="fl">1e-3</span>)</span>
 <span id="cb407-26"><a href="#cb407-26" aria-hidden="true" tabindex="-1"></a>criterion <span class="op">=</span> nn.HuberLoss()   <span class="co"># more robust than MSE for forecasting</span></span></code></pre></div>
-
+</details>
 <h3 id="n-beats">13.6.3 N-BEATS</h3>
-
-<p>N-BEATS (Neural Basis Expansion Analysis) is a purely feed-forward
-
-neural network designed specifically for univariate forecasting. No
-
-recurrence, no convolutions.</p>
-
+<p>N-BEATS (Neural Basis Expansion Analysis for Time Series) is a pure feed-forward network for univariate forecasting. Each block explains part of the input (its backcast), adds its share of the forecast, and passes the residual on:</p>
 <svg viewBox="0 0 600 155" style="display:block; margin:20px auto; max-width:100%;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="N-BEATS architecture with blocks producing backcasts and forecasts">
 <defs><marker id="nb-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <!-- Input -->
@@ -1744,11 +940,7 @@ recurrence, no convolutions.</p>
 <text x="300" y="130" text-anchor="middle" font-family="system-ui" font-size="9" fill="#334155">Each block: backcast (what it explains) + forecast (its contribution)</text>
 <text x="300" y="145" text-anchor="middle" font-family="system-ui" font-size="9" fill="#334155" font-weight="600">Final forecast = ∑ all block forecasts</text>
 </svg>
-
-<p>N-BEATS achieved state-of-the-art results on the M4 forecasting benchmark. It is a strong default
-
-for univariate series.</p>
-
+<p>N-BEATS reported state-of-the-art results on the M4 benchmark and is a strong univariate default. N-HiTS is a faster variant for long horizons:</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb409-1"><a href="#cb409-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> neuralforecast <span class="im">import</span> NeuralForecast</span>
 <span id="cb409-2"><a href="#cb409-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> neuralforecast.models <span class="im">import</span> NBEATS, NHITS</span>
 <span id="cb409-3"><a href="#cb409-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1761,201 +953,86 @@ for univariate series.</p>
 <span id="cb409-10"><a href="#cb409-10" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb409-11"><a href="#cb409-11" aria-hidden="true" tabindex="-1"></a>nf.fit(df)          <span class="co"># df with columns: unique_id, ds, y</span></span>
 <span id="cb409-12"><a href="#cb409-12" aria-hidden="true" tabindex="-1"></a>forecasts <span class="op">=</span> nf.predict()</span></code></pre></div>
-
-<h3 id="temporal-fusion-transformer-tft">13.6.4 Temporal Fusion Transformer
-
-(TFT)</h3>
-
-<p>TFT combines attention mechanisms with gating to handle:</p>
-
-<ul>
-<li>Multiple  series simultaneously (global model)</li>
-<li>Static metadata (store ID,  product category)</li>
-<li>Known future information (holidays, promotions  planned in advance)</li>
-<li>Historical unknown covariates (past prices, past  weather)</li>
-</ul>
-
-<table style="border-collapse:collapse; margin:16px 0; font-size:0.92rem; width:100%; max-width:560px;">
-<caption style="text-align:left; font-weight:700; padding-bottom:6px; color:#1e293b;">TFT Data Inputs</caption>
+<h3 id="temporal-fusion-transformer-tft">13.6.4 Temporal Fusion Transformer (TFT)</h3>
+<p>TFT is a global model that combines attention with gating layers and uses three kinds of input together:</p>
+<div class="table-wrap">
+<table>
+<caption>TFT data inputs</caption>
 <thead><tr>
-<th style="text-align:left; padding:8px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Input type</th>
-<th style="text-align:left; padding:8px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Examples</th>
-<th style="text-align:left; padding:8px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Behaviour</th>
+<th>Input type</th>
+<th>Examples</th>
+<th>Behavior</th>
 </tr></thead>
 <tbody>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#1e40af;">Static features</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">store_id, region</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; color:#64748b;">constant over time</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#166534;">Historical inputs</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">past sales, past prices</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; color:#64748b;">observed up to t</td></tr>
-<tr><td style="padding:6px 12px; font-weight:600; color:#92400e;">Future inputs</td><td style="padding:6px 12px;">holiday flag, planned promo</td><td style="padding:6px 12px; color:#64748b;">known in advance</td></tr>
+<tr><td><strong>Static features</strong></td><td>store ID, region, product category</td><td>constant over time</td></tr>
+<tr><td><strong>Historical inputs</strong></td><td>past sales, past prices, past weather</td><td>observed only up to <span class="math inline">\(t\)</span></td></tr>
+<tr><td><strong>Known future inputs</strong></td><td>holiday flag, planned promotion</td><td>known in advance</td></tr>
 </tbody>
 </table>
-
-
-<h3 id="choosing-a-deep-learning-model">13.6.5 Choosing a deep learning
-
-model</h3>
-
+</div>
+<p>Its attention and variable-selection weights show what drove each forecast.</p>
+<h3 id="choosing-a-deep-learning-model">13.6.5 Choosing a deep learning model</h3>
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
 <th>Model</th>
-
 <th>Data needed</th>
-
 <th>Multivariate?</th>
-
 <th>Future covariates?</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>LSTM / GRU</strong></td>
-
 <td>Medium</td>
-
 <td>Yes</td>
-
 <td>With careful feature design</td>
-
 </tr>
-
 <tr>
-
 <td><strong>N-BEATS</strong></td>
-
 <td>Medium-large</td>
-
 <td>Univariate</td>
-
 <td>No</td>
-
 </tr>
-
 <tr>
-
 <td><strong>N-HiTS</strong></td>
-
 <td>Medium</td>
-
 <td>Univariate</td>
-
 <td>No</td>
-
 </tr>
-
 <tr>
-
 <td><strong>TFT</strong></td>
-
 <td>Large</td>
-
 <td>Yes</td>
-
 <td>Yes</td>
-
 </tr>
-
 <tr>
-
 <td><strong>PatchTST</strong></td>
-
 <td>Very large</td>
-
 <td>Yes</td>
-
 <td>Limited</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
-<blockquote>
-
-<p><strong>Key:</strong> For most business problems, LightGBM + lag
-
-features beats all of these unless you have 10,000+ timesteps per
-
-series. Always establish baselines first.</p>
-
-</blockquote>
-
+</div>
 <hr />
-
-<h2 id="evaluation-metrics-and-walk-forward-validation">13.7 Evaluation:
-
-Metrics and Walk-Forward Validation</h2>
-
-<p>Forecast evaluation must preserve time order and reflect the business
-
-cost of errors.</p>
-
+<h2 id="evaluation-metrics-and-walk-forward-validation">13.7 Evaluation: Metrics and Walk-Forward Validation</h2>
+<p>Forecast evaluation must preserve time order and reflect the business cost of errors.</p>
 <h3 id="common-metrics">13.7.1 Common metrics</h3>
-
-<p>In all formulas below: <span class="math inline">\(y_i\)</span> = actual value, <span class="math inline">\(\hat{y}_i\)</span> = forecast, <span class="math inline">\(\bar{y}\)</span> = mean of actuals, <span class="math inline">\(n\)</span> = number of forecast points.</p>
-
-<p><strong>Mean Absolute Error (MAE)</strong> — average miss in original
-
-units, robust to outliers: <span class="math display">\[\text{MAE} =
-
-\frac{1}{n}\sum_{i=1}^{n} |y_i - \hat{y}_i|\]</span>
-
-</p>
-
-<p><strong>Root Mean Squared Error (RMSE)</strong> — penalizes large
-
-errors more: <span class="math display">\[\text{RMSE} =
-
-\sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}\]</span>
-
-</p>
-
-<p><strong>Mean Absolute Percentage Error (MAPE)</strong> — relative
-
-error in percent: <span class="math display">\[\text{MAPE} =
-
-\frac{100}{n}\sum_{i=1}^{n} \left|\frac{y_i -
-
-\hat{y}_i}{y_i}\right|\]</span>
-
-</p>
-
-<p>Unstable when <span class="math inline">\(y_i \approx 0\)</span> —
-
-avoid for sparse or intermittent demand.</p>
-
-<p><strong>Symmetric MAPE (sMAPE):</strong> <span
-
-class="math display">\[\text{sMAPE} = \frac{100}{n}\sum_{i=1}^{n}
-
-\frac{2|y_i - \hat{y}_i|}{|y_i| + |\hat{y}_i|}\]</span></p>
-
-<p><strong>Mean Absolute Scaled Error (MASE)</strong> — scale-free,
-
-benchmarked against naive: <span class="math display">\[\text{MASE} =
-
-\frac{\frac{1}{n}\sum_{i=1}^{n}|y_i -
-
-\hat{y}_i|}{\frac{1}{n-s}\sum_{t=s+1}^{n}|y_t - y_{t-s}|}\]</span>
-
-</p>
-
-<p><strong>Where:</strong> <span class="math inline">\(s\)</span> = seasonal period (e.g., 7 for daily/weekly, 12 for monthly/yearly); the denominator is the MAE of the seasonal naive forecast on training data.</p>
-
-<p><strong>MASE &lt; 1</strong> means your model beats seasonal naive.
-
-<strong>MASE &gt; 1</strong> means seasonal naive is better — go back to
-
-basics.</p>
-
+<p>In all formulas: <span class="math inline">\(y_i\)</span> = actual value, <span class="math inline">\(\hat{y}_i\)</span> = forecast, <span class="math inline">\(n\)</span> = number of forecast points.</p>
+<p><strong>MAE</strong> (mean absolute error): the average miss, in the target’s units.</p>
+<p><span class="math display">\[\text{MAE} = \frac{1}{n}\sum_{i=1}^{n} |y_i - \hat{y}_i|\]</span></p>
+<p><strong>RMSE</strong> (root mean squared error): squaring makes large misses count more.</p>
+<p><span class="math display">\[\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}\]</span></p>
+<p><strong>MAPE</strong> (mean absolute percentage error): undefined at <span class="math inline">\(y_i = 0\)</span> and unstable near it, so avoid it for intermittent demand.</p>
+<p><span class="math display">\[\text{MAPE} = \frac{100}{n}\sum_{i=1}^{n} \left|\frac{y_i - \hat{y}_i}{y_i}\right|\]</span></p>
+<p><strong>sMAPE</strong> (symmetric MAPE): bounded at 200%, but still unstable near zero.</p>
+<p><span class="math display">\[\text{sMAPE} = \frac{100}{n}\sum_{i=1}^{n} \frac{2|y_i - \hat{y}_i|}{|y_i| + |\hat{y}_i|}\]</span></p>
+<p><strong>MASE</strong> (mean absolute scaled error): your MAE divided by the in-sample MAE of seasonal naive, so it is scale-free with a built-in benchmark.</p>
+<p><span class="math display">\[\text{MASE} = \frac{\frac{1}{n}\sum_{i=1}^{n}|y_i - \hat{y}_i|}{\frac{1}{T-s}\sum_{t=s+1}^{T}|y_t - y_{t-s}|}\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(T\)</span> = training-series length, <span class="math inline">\(s\)</span> = seasonal period (<span class="math inline">\(s = 1\)</span> gives plain naive). <span class="math inline">\(\text{MASE} \lt 1\)</span>: you beat seasonal naive. <span class="math inline">\(\text{MASE} \gt 1\)</span>: go back to basics.</p>
+<details class="deep-dive"><summary>Python: <code>mape</code>, <code>smape</code> and <code>mase</code></summary>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb411-1"><a href="#cb411-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb411-2"><a href="#cb411-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb411-3"><a href="#cb411-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mape(y_true, y_pred, eps<span class="op">=</span><span class="fl">1e-8</span>):</span>
@@ -1971,165 +1048,83 @@ basics.</p>
 <span id="cb411-13"><a href="#cb411-13" aria-hidden="true" tabindex="-1"></a>    naive_err <span class="op">=</span> np.<span class="bu">abs</span>(y_train[seasonality:] <span class="op">-</span> y_train[:<span class="op">-</span>seasonality])</span>
 <span id="cb411-14"><a href="#cb411-14" aria-hidden="true" tabindex="-1"></a>    mae_naive <span class="op">=</span> np.mean(naive_err)</span>
 <span id="cb411-15"><a href="#cb411-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mae_pred <span class="op">/</span> (mae_naive <span class="op">+</span> <span class="fl">1e-8</span>)</span></code></pre></div>
-
+</details>
 <h3 id="choosing-the-right-metric">13.7.2 Choosing the right metric</h3>
-
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Metric</th>
-
 <th>Prefer when</th>
-
 <th>Avoid when</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>MAE</td>
-
 <td>Interpretable miss in original units</td>
-
 <td>Large errors matter most</td>
-
 </tr>
-
 <tr>
-
 <td>RMSE</td>
-
 <td>Large misses are costly</td>
-
 <td>Outliers in the test set</td>
-
 </tr>
-
 <tr>
-
 <td>MAPE</td>
-
 <td>Business-friendly percentage</td>
-
 <td>Values near zero</td>
-
 </tr>
-
 <tr>
-
 <td>sMAPE</td>
-
-<td>Symmetric percentage comparison</td>
-
-<td>Awkward behaviors remain</td>
-
+<td>Bounded percentage comparison</td>
+<td>Actuals and forecasts near zero</td>
 </tr>
-
 <tr>
-
 <td>MASE</td>
-
 <td>Comparing accuracy across many series</td>
-
-<td>Comparing a single series</td>
-
+<td>Explaining results to business users (unitless ratio)</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<blockquote>
-
+</div>
+<blockquote class="key-point">
 <p><strong>Key:</strong> Pick the metric that matches decision cost, not
-
 statistical convenience.</p>
-
 </blockquote>
-
-<h3 id="time-aware-validation-strategies">13.7.3 Time-aware validation
-
-strategies</h3>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
+<h3 id="time-aware-validation-strategies">13.7.3 Time-aware validation strategies</h3>
+<p>Validation data always comes after training data; strategies differ in how the windows move:</p>
+<div class="table-wrap">
+<table>
+<thead>
 <tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">────────────────────── Time ──────────────────────────────────►</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
+<th>Strategy</th>
+<th>How the windows move</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Holdout split</strong></td>
+<td>One cut: train, then validation, then test</td>
+<td>A quick first check</td>
 </tr>
 <tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">Holdout split</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
+<td><strong>Walk-forward (expanding window)</strong></td>
+<td>Train up to a cutoff, validate on the next block, move the cutoff forward; training grows each fold</td>
+<td>Default: more history helps</td>
 </tr>
 <tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">[ Train Train Train Train Train | Validation | Test ]</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
+<td><strong>Sliding window</strong></td>
+<td>Same, but the training length is fixed, so old data drops out</td>
+<td>Behavior drifts and old data misleads</td>
 </tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">Walk-forward (expanding window)</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">[ Train | Val ]</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">[ Train Train | Val ]</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">[ Train Train Train | Val ]</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">[ Train Train Train Train | Val ]</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">Sliding window</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">[ Train Train | Val ]</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">[ Train Train | Val ]</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">[ Train Train | Val ]</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
+</tbody>
 </table>
-
-
-<p>Walk-forward validation is the most realistic — it mimics how the
-
-model would actually be used in production.</p>
-
+</div>
+<p>Walk-forward is the most realistic because it mimics production; 13.5.2 implements it.</p>
 <h3 id="horizon-aware-evaluation">13.7.4 Horizon-aware evaluation</h3>
-
-<p>Forecast accuracy usually degrades as the horizon increases. Always
-
-report error at each horizon, not just an aggregate.</p>
-
+<p>Accuracy usually degrades with the horizon, so report error per horizon, not one aggregate:</p>
 <svg viewBox="0 0 380 110" style="display:block; margin:16px auto; max-width:360px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MAE by forecast horizon: error grows with horizon">
 <text x="10" y="14" font-family="system-ui" font-size="11" font-weight="700" fill="#1e293b">MAE by forecast horizon</text>
 <!-- h=1 -->
@@ -2147,28 +1142,10 @@ report error at each horizon, not just an aggregate.</p>
 <rect x="42" y="85" width="290" height="16" rx="3" fill="#fef2f2" stroke="#ef4444" stroke-width="1"/>
 <text x="338" y="97" font-family="system-ui" font-size="9" fill="#991b1b">(higher error)</text>
 </svg>
-
-
-<p>A strong 1-step forecast does not guarantee a strong 14-step
-
-forecast.</p>
-
 <hr />
-
-<h2 id="production-time-series-systems">13.8 Production Time Series
-
-Systems</h2>
-
-<h3 id="feature-store-for-real-time-forecasting">13.8.1 Feature store for
-
-real-time forecasting</h3>
-
-<p>The biggest source of train-serve skew in time series is inconsistent
-
-feature computation — different code for offline training and online
-
-serving.</p>
-
+<h2 id="production-time-series-systems">13.8 Production Time Series Systems</h2>
+<h3 id="feature-store-for-real-time-forecasting">13.8.1 Feature store for real-time forecasting</h3>
+<p>The biggest source of train-serve skew is computing features one way offline (training) and another online (serving). The fix is one feature definition, usually in a feature store, used by both pipelines (see <a href="chapter-16.html#feature-stores-mlops">Chapter 16</a>):</p>
 <svg viewBox="0 0 620 320" style="display:block; margin:20px auto; max-width:100%;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline training pipeline vs online serving pipeline">
 <defs><marker id="op-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <!-- Headers -->
@@ -2208,45 +1185,23 @@ serving.</p>
 <line x1="260" y1="98" x2="345" y2="98" stroke="#64748b" stroke-width="0.8" stroke-dasharray="4,3"/>
 <text x="303" y="93" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">same logic</text>
 </svg>
-
-<blockquote>
-
-<p><strong>Key:</strong> Use the same feature computation code for
-
-training and serving. Any divergence is a source of degraded production
-
-accuracy.</p>
-
-</blockquote>
-
 <h3 id="monitoring-and-retraining">13.8.2 Monitoring and retraining</h3>
-
-<p>Time series models degrade when the world changes: new products,
-
-seasonality shifts, regime changes.</p>
-
+<p>Models decay when the world changes (new products, shifting seasonality, new regimes), so track live accuracy and flag a retrain when it slips:</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb415-1"><a href="#cb415-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> monitor_forecast_accuracy(predictions, actuals, window<span class="op">=</span><span class="dv">28</span>, alert_mape<span class="op">=</span><span class="fl">15.0</span>):</span>
 <span id="cb415-2"><a href="#cb415-2" aria-hidden="true" tabindex="-1"></a>    recent_mape <span class="op">=</span> mape(actuals[<span class="op">-</span>window:], predictions[<span class="op">-</span>window:])</span>
 <span id="cb415-3"><a href="#cb415-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> recent_mape <span class="op">&gt;</span> alert_mape:</span>
 <span id="cb415-4"><a href="#cb415-4" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f&quot;ALERT: MAPE = </span><span class="sc">{</span>recent_mape<span class="sc">:.1f}</span><span class="ss">% &gt; threshold </span><span class="sc">{</span>alert_mape<span class="sc">}</span><span class="ss">%&quot;</span>)</span>
 <span id="cb415-5"><a href="#cb415-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;retrain&quot;</span></span>
 <span id="cb415-6"><a href="#cb415-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;ok&quot;</span></span></code></pre></div>
-
-<p><strong>Retraining triggers:</strong></p>
-
+<p><strong>Retraining triggers</strong> (more in <a href="chapter-16.html#cicd-and-retraining">Chapter 16</a>):</p>
 <ul>
-<li>Performance metric degrades  past threshold</li>
-<li>Scheduled (weekly, monthly)</li>
-<li>Distribution shift  detected in input features</li>
-<li>Known structural change (new product  launch, major policy change)</li>
+<li>Accuracy drops past a threshold</li>
+<li>A fixed schedule (weekly, monthly)</li>
+<li>Drift in the input features</li>
+<li>A known structural change (product launch, policy change)</li>
 </ul>
-
 <h3 id="hierarchical-forecasting">13.8.3 Hierarchical forecasting</h3>
-
-<p>Many business problems require forecasts at multiple levels — total →
-
-region → store → SKU.</p>
-
+<p>Businesses often need forecasts at several levels (total, region, store, SKU) that add up, or are <strong>coherent</strong>: SKUs sum to their store, stores to their region, regions to the total.</p>
 <svg viewBox="0 0 460 165" style="display:block; margin:20px auto; max-width:440px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hierarchical forecasting: Total to Region to Store to SKU">
 <rect x="170" y="5" width="120" height="26" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
 <text x="230" y="22" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="700" fill="#1e40af">Total company</text>
@@ -2274,251 +1229,95 @@ region → store → SKU.</p>
 <text x="405" y="136" text-anchor="middle" font-family="system-ui" font-size="8" fill="#22c55e">SKU …</text>
 <text x="230" y="158" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748b" font-style="italic">Constraint: ∑ SKU forecasts = Store = Region = Total</text>
 </svg>
-
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-<col style="width: 25%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
 <th>Approach</th>
-
 <th>How</th>
-
 <th>Strength</th>
-
 <th>Weakness</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>Bottom-up</strong></td>
-
-<td>Forecast SKUs, aggregate up</td>
-
-<td>Simple</td>
-
-<td>Loses top-level signal</td>
-
+<td>Forecast SKUs, sum upwards</td>
+<td>Simple; keeps local detail</td>
+<td>Noisy at the bottom; misses top-level signal</td>
 </tr>
-
 <tr>
-
 <td><strong>Top-down</strong></td>
-
-<td>Forecast total, split by historical proportions</td>
-
-<td>Simple</td>
-
-<td>Loses granularity</td>
-
+<td>Forecast the total, split by historical shares</td>
+<td>Simple; stable</td>
+<td>Loses local patterns</td>
 </tr>
-
 <tr>
-
 <td><strong>MinT reconciliation</strong></td>
-
-<td>Forecast all levels, adjust to be consistent</td>
-
-<td>Best in practice</td>
-
+<td>Forecast every level, then adjust them to add up</td>
+<td>Usually the most accurate</td>
 <td>More complex</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
+</div>
 <h3 id="prediction-intervals-ch13">13.8.4 Prediction intervals</h3>
-
-<p>Point forecasts are rarely sufficient for planning. Add prediction
-
-intervals:</p>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Concept</th>
-
-<th>Meaning</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>Coverage</td>
-
-<td>Fraction of true values that fall inside the interval</td>
-
-</tr>
-
-<tr>
-
-<td>Sharpness</td>
-
-<td>Width of the interval (narrower = more useful)</td>
-
-</tr>
-
-<tr>
-
-<td>Calibration</td>
-
-<td>Whether nominal confidence matches observed frequency</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<p>Good uncertainty: calibrated (coverage matches the stated
-
-probability) and sharp (narrow enough to guide decisions).</p>
-
+<p>Planners need to know how high demand could go, not just its most likely value. ARIMA and Prophet give intervals out of the box. For ML models, train one model per quantile (LightGBM: <code>objective="quantile"</code>) or use conformal prediction (<a href="chapter-07.html#model-calibration-and-uncertainty">Chapter 7</a>). Quantile models minimize the <strong>pinball loss</strong>:</p>
+<p><span class="math display">\[L_\tau(y, \hat{q}) = \begin{cases} \tau\,(y - \hat{q}) &amp; \text{if } y \ge \hat{q} \\ (1 - \tau)\,(\hat{q} - y) &amp; \text{if } y \lt \hat{q} \end{cases}\]</span></p>
+<p><strong>Where:</strong> <span class="math inline">\(\tau\)</span> = target quantile, <span class="math inline">\(\hat{q}\)</span> = predicted quantile, <span class="math inline">\(y\)</span> = actual. In words: with <span class="math inline">\(\tau = 0.9\)</span>, under-forecasting costs nine times more than over-forecasting, so the model aims high. That is what the retailer in the opening story needed.</p>
+<p>Good intervals are <strong>calibrated</strong> (an 80% interval covers about 80% of actuals) and <strong>sharp</strong> (as narrow as possible while staying calibrated).</p>
 <hr />
-
-<h2 id="case-study-energy-and-supply-chain-forecasting">13.9 Case Study:
-
-Energy and Supply Chain Forecasting</h2>
-
-<p><strong>Problem:</strong> Forecast next 14 days of electricity
-
-consumption or product demand to improve current decisions.</p>
-
+<h2 id="case-study-energy-and-supply-chain-forecasting">13.9 Case Study: Energy and Supply Chain Forecasting</h2>
+<p><strong>Problem:</strong> forecast the next 14 days of electricity consumption or product demand to guide today’s decisions.</p>
 <h3 id="step-1-frame-the-problem">13.9.1 Step 1: Frame the problem</h3>
-
-<p><strong>Inputs:</strong></p>
-
-<ul>
-<li>Historical demand (the target series) -  Weather and temperature forecasts</li>
-<li>Holiday flags</li>
-<li>Promotions and price  changes</li>
-<li>Inventory constraints</li>
-<li>Day-of-week, month</li>
-</ul>
-
-<p><strong>Business goals:</strong></p>
-
-<ul>
-<li>Reduce stockouts</li>
-<li>Minimize  overstock</li>
-<li>Improve staffing and logistics</li>
-<li>Plan energy generation and  purchasing</li>
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> The best model depends on the business cost of
-
-over- vs under-forecasting.</p>
-
-</blockquote>
-
+<p><strong>Inputs:</strong> historical demand (the target), weather and temperature forecasts, holiday flags, promotions and price changes, inventory constraints, and calendar fields (day of week, month).</p>
+<p><strong>Business goals:</strong> fewer stockouts, less overstock, better staffing and logistics, and better planning of energy generation and purchasing.</p>
+<p>Stockouts usually cost more than spare stock, so judge models on business cost; a quantile forecast (13.8.4) makes the trade-off explicit.</p>
 <h3 id="step-2-establish-baselines">13.9.2 Step 2: Establish baselines</h3>
-
-<p>Always compute before training a real model:</p>
-
-<ul>
-<li>Naive: predict last  observed value</li>
-<li>Seasonal naive: predict same value as the same period  last season</li>
-<li>Moving average</li>
-<li>Exponential smoothing</li>
-</ul>
-
-<p>If your model cannot beat seasonal naive, return to feature
-
-engineering.</p>
-
+<p>Compute the 13.1.5 baselines first. If no model beats seasonal naive, return to feature engineering.</p>
 <h3 id="step-3-candidate-models">13.9.3 Step 3: Candidate models</h3>
-
+<p>Choose candidates by the shape of the problem:</p>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 50%" />
-
-<col style="width: 50%" />
-
-</colgroup>
-
 <thead>
-
 <tr>
-
-<th>Model</th>
-
-<th>Best for</th>
-
+<th>Situation</th>
+<th>First model to try</th>
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
+<td>Any problem</td>
+<td>Seasonal naive, as the baseline</td>
+</tr>
+<tr>
+<td>Single series, unknown pattern</td>
+<td>Auto-ARIMA, then Prophet</td>
+</tr>
+<tr>
+<td>Single series, strong seasonality</td>
 <td>SARIMA / SARIMAX</td>
-
-<td>Structured seasonal dependence, single series</td>
-
 </tr>
-
 <tr>
-
+<td>Trend shifts, calendar and holiday effects</td>
 <td>Prophet</td>
-
-<td>Trend shifts, calendar effects, quick interpretable baseline</td>
-
 </tr>
-
 <tr>
-
-<td>Gradient boosting (LightGBM)</td>
-
-<td>Many series, lag/calendar/weather features</td>
-
+<td>Many series with lag, calendar and weather features</td>
+<td>Global LightGBM</td>
 </tr>
-
 <tr>
-
-<td>LSTM / N-BEATS / TFT</td>
-
-<td>Complex nonlinear patterns, large data</td>
-
+<td>Many series, complex shared patterns, lots of data</td>
+<td>N-BEATS or N-HiTS</td>
 </tr>
-
+<tr>
+<td>Rich metadata and known future inputs</td>
+<td>Temporal Fusion Transformer</td>
+</tr>
 </tbody>
-
 </table>
-
+</div>
 <h3 id="step-4-walk-forward-backtest">13.9.4 Step 4: Walk-forward backtest</h3>
-
 <svg viewBox="0 0 490 80" style="display:block; margin:20px auto; max-width:470px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Walk-forward backtest: train, forecast 14 days, metrics, shift and repeat">
 <defs><marker id="wf-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <rect x="5" y="10" width="105" height="32" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
@@ -2533,377 +1332,128 @@ engineering.</p>
 <path d="M57,42 L57,60 L430,60 L430,26 L415,26" stroke="#f59e0b" stroke-width="1.2" fill="none" marker-end="url(#wf-a)"/>
 <text x="250" y="56" text-anchor="middle" font-family="system-ui" font-size="8" fill="#92400e">shift cutoff forward → repeat</text>
 </svg>
-
-<p>Compute MAE, RMSE, and MASE across all windows. Compare every
-
-candidate model against seasonal naive.</p>
-
+<p>Compute MAE, RMSE and MASE across five or more windows, and compare every candidate with seasonal naive.</p>
 <h3 id="step-5-error-analysis">13.9.5 Step 5: Error analysis</h3>
-
-<p>Examine where your model fails:</p>
-
-<ul>
-<li>On holidays not in training data -  During promotion periods</li>
-<li>After sudden weather changes</li>
-<li>For low-volume  intermittent SKUs</li>
-</ul>
-
-<p>Use segmented error analysis to discover what new features or rules
-
-would help.</p>
-
+<p>Check per-horizon error and feature importance, then segment the errors: holidays missing from training, promotions, sudden weather changes, low-volume SKUs. Each failure pattern suggests a new feature or rule.</p>
 <h3 id="step-6-deploy-and-monitor">13.9.6 Step 6: Deploy and monitor</h3>
-
 <p>Production requirements:</p>
-
 <ul>
-<li>Automated retraining on schedule or when  accuracy degrades</li>
-<li>Feature availability guaranteed at prediction time -  Handling of delayed or missing exogenous inputs</li>
-<li>Prediction intervals  alongside point forecasts</li>
-<li>Downstream integration with planning  tools</li>
+<li>Automated retraining on a schedule or when accuracy drops</li>
+<li>Features guaranteed to be available at prediction time</li>
+<li>A fallback for delayed or missing exogenous inputs</li>
+<li>Prediction intervals alongside point forecasts</li>
+<li>Integration with downstream planning tools</li>
 </ul>
-
-<h3 id="workflow-summary">13.9.7 Workflow summary</h3>
-
-<ol type="1">
-
-<li>Create daily series with consistent timestamp index</li>
-
-<li>Add lag, rolling, and calendar features</li>
-
-<li>Merge weather and holiday data</li>
-
-<li>Train seasonal naive, SARIMAX, Prophet, and LightGBM</li>
-
-<li>Evaluate with rolling MAE and MASE across 5+ windows</li>
-
-<li>Inspect feature importance and per-horizon error</li>
-
-<li>Deploy the best model with scheduled retraining and monitoring</li>
-
-</ol>
-
-<h3 id="lessons-from-practice">13.9.8 Lessons from practice</h3>
-
+<h3 id="lessons-from-practice">13.9.7 Lessons from practice</h3>
 <ul>
-
-<li>Baselines are essential — without them, you cannot measure
-
-improvement</li>
-
-<li>Business context sets the horizon and the metric that matters</li>
-
-<li>Exogenous variables (weather, promotions) can matter as much as
-
-model choice</li>
-
-<li>Leakage-free validation is mandatory — a model evaluated with data
-
-leakage is not evaluated at all</li>
-
-<li>Operational robustness matters as much as accuracy during
-
-backtesting</li>
-
+<li>Business context sets the horizon and the metric that matters.</li>
+<li>Exogenous variables (weather, promotions) can matter as much as the choice of model.</li>
+<li>A model evaluated with leakage has not been evaluated at all.</li>
+<li>Operational robustness (fresh features, fallbacks for missing inputs) matters as much as backtest accuracy.</li>
 </ul>
-
 <hr />
-
 <h2 id="chapter-13-summary">Chapter 13 Summary</h2>
-
-<p>Time series differs from tabular ML because order matters. Every
-
-forecasting decision is shaped by this constraint.</p>
-
-<p><strong>The fundamentals:</strong></p>
-
+<p>Forecasting differs from ordinary machine learning because order matters, and every technique in this chapter follows from that one constraint. The retailer in the opening story did not need a deep network. It needed a model that knew about the season and the calendar, and an honest backtest to prove it.</p>
+<h3 id="key-takeaways-19">Key Takeaways</h3>
 <ul>
-<li>Decompose into trend,  seasonality, and noise before modeling</li>
-<li>Test for stationarity;  difference if needed</li>
-<li>Use ACF/PACF to understand autocorrelation  structure</li>
-<li>Establish naive baselines — they are harder to beat than you  think</li>
+<li><strong>Time order is everything.</strong> Split chronologically and validate walk-forward, so every test point lies in the future of its training data.</li>
+<li><strong>Look before you model.</strong> Decompose into trend, seasonality and remainder, and check stationarity (ADF plus KPSS) before fitting a classical model.</li>
+<li><strong>Beat the baseline.</strong> Seasonal naive is the bar to clear; a MASE of 1 or more means the model adds nothing.</li>
+<li><strong>Match the model to the problem.</strong> SARIMA or exponential smoothing for a single well-behaved series, Prophet for calendar-driven business data, a global LightGBM for many series with external drivers, and deep models (N-BEATS, TFT) only with plenty of data.</li>
+<li><strong>Features must exist at prediction time.</strong> Use lags of at least the horizon, and shift before any rolling window.</li>
+<li><strong>Measure what the business pays for.</strong> Choose metrics by decision cost and report them per horizon, because error grows the further ahead you look.</li>
+<li><strong>Ship uncertainty, and keep it running.</strong> Provide prediction intervals or quantiles, use the same feature code for training and serving, and monitor with clear retraining triggers.</li>
 </ul>
-
-<p><strong>The models in order of complexity:</strong> 1. Seasonal naive
-
-→ always run this first 2. ARIMA/SARIMA → for single series with
-
-structured autocorrelation 3. Prophet → for calendar-driven business
-
-series 4. LightGBM + lag features → for many series or rich external
-
-signals 5. LSTM / N-BEATS / TFT → for complex nonlinear patterns with
-
-sufficient data</p>
-
-<p><strong>The critical validation rule:</strong> Never use random
-
-splits. Always evaluate on future data with walk-forward validation.</p>
-
-<p><strong>Quick selection guide:</strong></p>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
-<thead><tr>
-<th style="text-align:left; padding:6px 14px; border-bottom:2px solid #6366f1;">Problem type</th>
-<th style="text-align:left; padding:6px 14px; border-bottom:2px solid #6366f1;">→ First model to try</th>
-</tr></thead>
-<tbody>
-<tr><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Single series, unknown pattern</td><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Auto-ARIMA, then Prophet</td></tr>
-<tr><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Single series, strong seasonality</td><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">SARIMA</td></tr>
-<tr><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Many series, tabular features</td><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">LightGBM with lag features</td></tr>
-<tr><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Many series, complex global</td><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">N-BEATS or N-HiTS</td></tr>
-<tr><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Rich metadata + future covariates</td><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Temporal Fusion Transformer</td></tr>
-<tr><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Ultra-simple baseline</td><td style="padding:5px 14px; border-bottom:1px solid #e2e8f0;">Seasonal naive</td></tr>
-</tbody>
-</table>
-<p style="font-size:0.9em; color:#64748b; margin-top:4px;">If MASE &gt; 1, your model is worse than seasonal naive → restart.</p>
-
-<p><strong>Common pitfalls:</strong></p>
-
+<h3 id="common-pitfalls-ch13">Common Pitfalls</h3>
+<div class="table-wrap">
 <table>
-
-<colgroup>
-
-<col style="width: 50%" />
-
-<col style="width: 50%" />
-
-</colgroup>
-
-<thead>
-
-<tr>
-
-<th>Mistake</th>
-
-<th>Fix</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>Random train/test split</td>
-
-<td>Always chronological split</td>
-
-</tr>
-
-<tr>
-
-<td>Lag features using current value</td>
-
-<td>Shift by horizon before computing lags</td>
-
-</tr>
-
-<tr>
-
-<td>Single-window evaluation</td>
-
-<td>Rolling walk-forward validation</td>
-
-</tr>
-
-<tr>
-
-<td>Ignoring the naive baseline</td>
-
-<td>Always compute MASE against seasonal naive</td>
-
-</tr>
-
-<tr>
-
-<td>MAPE on zero or near-zero data</td>
-
-<td>Use MASE or sMAPE instead</td>
-
-</tr>
-
-<tr>
-
-<td>No prediction intervals</td>
-
-<td>Add uncertainty estimates before production</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<hr />
-
-<h2 id="ch13-interview-qa">Chapter 13 Interview Q&amp;A</h2>
-
-
-
-<h3>Q1. What is the difference between additive and multiplicative decomposition? When would you use each?</h3>
-
-<p><strong>A.</strong> <strong>Additive</strong>: Y<sub>t</sub> = T<sub>t</sub> + S<sub>t</sub> + R<sub>t</sub>. Seasonal swings are constant in magnitude regardless of the trend level. Use when the seasonal pattern is roughly constant (e.g., a fixed &plusmn;100 units every December). <strong>Multiplicative</strong>: Y<sub>t</sub> = T<sub>t</sub> &times; S<sub>t</sub> &times; R<sub>t</sub>. Seasonal swings grow proportionally to the trend. Use when the seasonal amplitude increases as the series grows (e.g., retail sales where December is always &ldquo;30% above the trend level&rdquo;). In practice: if the seasonal range visually expands with the trend, use multiplicative (or log-transform and apply additive). STL decomposition handles both via iteration and is robust to outliers.</p>
-
-
-
-<h3>Q2. What is stationarity and why does it matter for time series models?</h3>
-
-<p><strong>A.</strong> A time series is <strong>stationary</strong> if its statistical properties (mean, variance, autocorrelation) do not change over time. Most classical models (ARIMA, linear regression on lags) assume stationarity because the relationship between past and future values must be consistent to be learnable. Non-stationary series have trends or changing variance that make patterns time-dependent and models unreliable. Tests: <strong>Augmented Dickey-Fuller (ADF)</strong> &mdash; tests for a unit root (non-stationary null); reject null to conclude stationarity. <strong>KPSS</strong> &mdash; stationarity is the null; use both for confirmation. To achieve stationarity: differencing (subtract Y<sub>t-1</sub>), log transform (stabilizes variance), or detrending.</p>
-
-
-
-<h3>Q3. Explain ARIMA(p, d, q). What do each of the three parameters mean?</h3>
-
-<p><strong>A.</strong> ARIMA combines three components: <strong>AR(p)</strong> &mdash; AutoRegressive: the value depends on p lagged values Y<sub>t-1</sub>, ., Y<sub>t-p</sub>. <strong>I(d)</strong> &mdash; Integrated: difference the series d times to achieve stationarity. d=1 removes trend; d=2 removes trend in trend. <strong>MA(q)</strong> &mdash; Moving Average: the value depends on q lagged forecast errors &epsilon;<sub>t-1</sub>, ., &epsilon;<sub>t-q</sub>; captures short-term shocks. The model: (1-&phi;<sub>1</sub>B-.-&phi;<sub>p</sub>B<sup>p</sup>)(1-B)<sup>d</sup>Y<sub>t</sub> = (1+&theta;<sub>1</sub>B+.+&theta;<sub>q</sub>B<sup>q</sup>)&epsilon;<sub>t</sub>. Select p, q using ACF/PACF plots or AIC/BIC grid search. SARIMA extends ARIMA with seasonal terms (P, D, Q, m) for periodic series.</p>
-
-
-
-<h3>Q4. What is walk-forward validation and why is standard k-fold cross-validation wrong for time series?</h3>
-
-<p><strong>A.</strong> Standard k-fold shuffles data randomly, allowing future data to appear in the training fold &mdash; this is <strong>temporal leakage</strong> that gives optimistically biased estimates. In time series, the model must always be trained on past data and tested on future data. <strong>Walk-forward (expanding window) validation</strong>: Train on [1.T1], test on T1+1.T2; then train on [1.T2], test on T2+1.T3; etc. Each fold&rsquo;s test set is always in the future relative to training. Alternatively, <strong>sliding window</strong> keeps training window size fixed (trains on [T1.T2], tests on T3; then [T2.T3], tests on T4). Use expanding window when more historical data is always better; sliding window when the series is non-stationary over long horizons.</p>
-
-
-
-<h3>Q5. How does Prophet work and what are its main components?</h3>
-
-<p><strong>A.</strong> Prophet (Meta/Facebook) decomposes a time series as: y(t) = g(t) + s(t) + h(t) + &epsilon;<sub>t</sub>, where: <strong>g(t)</strong> = trend (piecewise linear or logistic growth with automatic changepoint detection); <strong>s(t)</strong> = seasonality (Fourier series terms for yearly, weekly, daily); <strong>h(t)</strong> = holiday effects (user-specified special days). Fitting uses Stan (MAP estimation). Key strengths: handles missing data, outliers, multiple seasonalities; requires minimal tuning; interpretable components. Key weaknesses: poor for highly irregular series, complex multivariate relationships, or when autocorrelation structure (ARIMA) dominates over decomposable components. Best for business time series with clear trend + seasonality + known holidays.</p>
-
-
-
-<h3>Q6. What are the key differences between statistical models (ARIMA) and ML models (XGBoost, LSTM) for forecasting?</h3>
-
-<p><strong>A.</strong></p>
-
-<table>
-
-<thead><tr><th></th><th>ARIMA/ETS</th><th>XGBoost (with lag features)</th><th>LSTM</th></tr></thead>
-
-<tbody>
-
-<tr><td><strong>Input</strong></td><td>Single series; past values only</td><td>Tabular lag features + exogenous</td><td>Raw sequences; learned features</td></tr>
-
-<tr><td><strong>Multivariate</strong></td><td>Limited (VAR)</td><td>Easy &mdash; just add columns</td><td>Native multi-input</td></tr>
-
-<tr><td><strong>Data needed</strong></td><td>Works with ~30+ points</td><td>Needs hundreds per series</td><td>Needs large datasets</td></tr>
-
-<tr><td><strong>Interpretability</strong></td><td>High (explicit parameters)</td><td>Medium (SHAP on lag features)</td><td>Low (black box)</td></tr>
-
-<tr><td><strong>Best for</strong></td><td>Single series, low data regime</td><td>Many series, rich exogenous features</td><td>Complex long-range patterns</td></tr>
-
-</tbody>
-
-</table>
-
-
-
-<h3>Q7. What evaluation metrics do you use for forecasting? What are their pitfalls?</h3>
-
-<p><strong>A.</strong> <strong>MAE</strong> (Mean Absolute Error): robust to outliers; same units as y. <strong>RMSE</strong>: penalizes large errors more; useful when big misses are costly. <strong>MAPE</strong> (Mean Absolute Percentage Error): scale-independent, easy to communicate; undefined when y=0, biased toward series with small true values, asymmetric (100% max underforecast, unlimited overforecast). <strong>sMAPE</strong>: symmetric MAPE, bounded at 200%; still problematic near zero. <strong>MASE</strong> (Mean Absolute Scaled Error): scales MAE by naive (seasonal walk) baseline MAE; &gt;1 means worse than naive, &lt;1 means better; works across series of different scales. For probabilistic forecasts: <strong>CRPS</strong> (Continuous Ranked Probability Score); for interval forecasts: coverage (actual in-interval %) and interval width.</p>
-
-
-
-<h3>Q8. How do you detect and handle seasonality in a time series?</h3>
-
-<p><strong>A.</strong> Detection: (1) Plot the autocorrelation function (ACF) &mdash; spikes at lag s, 2s, 3s indicate period s. (2) Seasonal decomposition (STL) &mdash; inspect the extracted seasonal component. (3) Periodogram (FFT) &mdash; dominant frequency = dominant period. Handling: (1) <strong>SARIMA</strong>: explicit seasonal terms (P, D, Q)<sub>m</sub>. (2) <strong>Seasonal differencing</strong>: Y<sub>t</sub> &minus; Y<sub>t-m</sub> removes seasonality; apply before ARIMA. (3) <strong>Fourier features</strong>: add sin/cos(2&pi;kt/m) terms as regressors to XGBoost or linear models. (4) <strong>STL decomposition</strong> then model the residual. Multiple seasonal periods (e.g., hourly data has daily + weekly seasonality): use TBATS, Prophet, or Fourier features with multiple periods.</p>
-
-
-
-<h3>Q9. What is a lag feature and how do you create them safely?</h3>
-
-<p><strong>A.</strong> Lag features encode past values of the target (or related series) as input features: lag_1 = Y<sub>t-1</sub>, lag_7 = Y<sub>t-7</sub>, lag_28 = Y<sub>t-28</sub>. They allow tree models and linear regressors to learn autocorrelation patterns without explicit time-series structure. Safe creation: always compute lags on the <strong>training set only</strong> (or compute them sequentially), never using future values. The main pitfall is <strong>leakage</strong>: if you compute lag features on the full dataset before splitting, the training set may contain lags that incorporate test-set values (for very recent lags near the split boundary). For rolling statistics (moving averages), use <code>df[&lsquo;rolling_mean&rsquo;] = df[&lsquo;y&rsquo;].shift(1).rolling(7).mean()</code> &mdash; the <code>shift(1)</code> is critical to avoid using the current value.</p>
-
-
-
-<h3>Q10. You have hourly sales data for 500 stores for 3 years. How would you build a scalable forecasting system?</h3>
-
-<p><strong>A.</strong></p>
-
-<ol>
-
-<li><strong>EDA</strong>: Check stationarity, seasonality periods (daily, weekly, yearly), missing value patterns, outliers (holidays, promotions). Aggregate to daily if hourly is too noisy.</li>
-
-<li><strong>Global model</strong>: Train a single XGBoost or LightGBM on all stores simultaneously with features: store_id (encoded), day_of_week, month, lag_1, lag_7, lag_28, rolling_mean_7d, rolling_mean_28d, holiday flag. Global models generalize across stores and avoid 500 separate model-fitting cycles.</li>
-
-<li><strong>Hierarchical</strong>: If store-level accuracy is critical, use hierarchical forecasting (reconcile bottom-up with top-down); MinT reconciliation produces coherent forecasts.</li>
-
-<li><strong>Evaluation</strong>: Walk-forward validation with 4&ndash;8 folds; MASE and P90 quantile loss (if probabilistic forecasts needed for inventory).</li>
-
-<li><strong>Production</strong>: Retrain weekly or monthly; monitor forecast bias per store; trigger alerts when MAPE &gt; threshold.</li>
-
-</ol>
-
-<h2 id="key-takeaways-19">Key Takeaways</h2>
-
-<ul>
-
-<li>Stationarity is the prerequisite for classical time-series models: check with the ADF test; fix non-stationarity with differencing or log transforms.</li>
-
-<li>ACF and PACF plots are your diagnostic tools for selecting p (AR order) and q (MA order): PACF cuts off at lag p for pure AR; ACF cuts off at lag q for pure MA.</li>
-
-<li>ARIMA(p, d, q) captures linear autoregressive and moving-average structure; SARIMA extends it with seasonal terms.</li>
-
-<li>Exponential Smoothing (Holt-Winters) is simpler than ARIMA and often competitive for short-horizon forecasting with clear trend/seasonality.</li>
-
-<li>For complex seasonality, multiple covariates, or long horizons, ML/DL methods (XGBoost with lag features, Prophet, LSTM, Temporal Fusion Transformer) generally outperform ARIMA.</li>
-
-<li>Always evaluate time-series models with walk-forward (expanding or rolling-window) cross-validation &mdash; never a random train/test split, which leaks future data.</li>
-
-<li>Forecast uncertainty matters as much as point estimates: use prediction intervals and communicate their width to stakeholders.</li>
-
-</ul>
-
-
-
-<h2 id="common-pitfalls-ch13">Common Pitfalls</h2>
-
-<table>
-
 <thead><tr><th>Mistake</th><th>What goes wrong</th><th>Fix</th></tr></thead>
-
 <tbody>
-
-<tr><td>Random train/test split on a time series</td><td>Future data leaks into training; model appears better than it is</td><td>Always split chronologically: train on past, test on future</td></tr>
-
-<tr><td>Differencing without checking stationarity first</td><td>Over-differencing makes data harder to model</td><td>Test with ADF; difference only as many times as needed (usually once)</td></tr>
-
-<tr><td>Applying ARIMA to multi-seasonal or complex data</td><td>ARIMA assumes a single frequency; residuals stay correlated</td><td>Use SARIMA for seasonal data, or Prophet/ML for multiple seasonalities</td></tr>
-
-<tr><td>Ignoring holidays and special events</td><td>Model residuals spike around known events</td><td>Add exogenous regressors or use Prophet which handles holidays natively</td></tr>
-
-<tr><td>Evaluating on too-short a test horizon</td><td>Does not reflect real forecast difficulty</td><td>Test over at least 2 full seasonal cycles</td></tr>
-
-<tr><td>Point forecast only</td><td>Decision-makers don&rsquo;t know the uncertainty</td><td>Always produce prediction intervals; use conformal prediction for model-agnostic intervals</td></tr>
-
+<tr><td>Lags shorter than the horizon, or rolling windows that include the current value</td><td>Leakage: backtests look far better than production</td><td>Shift by the horizon before computing lags and rolling statistics</td></tr>
+<tr><td>Differencing without checking stationarity</td><td>Over-differencing adds noise and removes signal</td><td>Test with ADF and KPSS; difference only as often as needed (usually once)</td></tr>
+<tr><td>Ignoring holidays and special events</td><td>Residuals spike around known dates, as in the opening story</td><td>Add holiday regressors, or use Prophet, which handles holidays natively</td></tr>
+<tr><td>Plain SARIMA on data with several seasonal cycles</td><td>SARIMA handles one period, so residuals stay correlated</td><td>Use Fourier terms, TBATS, Prophet or LightGBM</td></tr>
+<tr><td>MAPE on zero or near-zero data</td><td>The metric explodes or is undefined</td><td>Use MASE, sMAPE or MAE</td></tr>
+<tr><td>Testing on one short window</td><td>Results depend on luck and miss seasonal behavior</td><td>Backtest over several windows covering at least two seasonal cycles</td></tr>
 </tbody>
-
 </table>
-
-
-
-<h2 id="further-reading-12">Further Reading</h2>
-
+</div>
+<hr />
+<h2 id="ch13-interview-qa">Chapter 13 Interview Q&amp;A</h2>
+<details class="qa"><summary><span class="q-num">Q1.</span> What is the difference between additive and multiplicative decomposition? When would you use each?</summary>
+<p><strong>Additive:</strong> <span class="math inline">\(y_t = T_t + S_t + e_t\)</span>. The seasonal swing has a fixed size whatever the level, e.g. about 100 extra units every December. <strong>Multiplicative:</strong> <span class="math inline">\(y_t = T_t \times S_t \times e_t\)</span>. The swing scales with the level, e.g. December always runs about 30% above trend, as in many retail series.</p>
+<p>In practice, plot the series. If the seasonal range widens as the trend rises, use multiplicative, or log-transform and use additive. STL (seasonal-trend decomposition using LOESS) is additive, so apply it to the logged series for multiplicative data; its robust mode down-weights outliers.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q2.</span> What is stationarity and why does it matter for time series models?</summary>
+<p>A series is <strong>stationary</strong> if its mean, variance and autocorrelation do not change over time. Classical models such as ARIMA assume it: they learn one fixed relationship between past and future, which only works if that relationship stays the same.</p>
+<p><strong>Test</strong> with ADF (null: a unit root, i.e. non-stationary; a small p-value suggests stationarity) together with KPSS (null: stationary). <strong>Fix</strong> by differencing (<span class="math inline">\(y_t - y_{t-1}\)</span>), log-transforming to stabilize the variance, or removing the trend.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q3.</span> Explain <span class="math inline">\(\text{ARIMA}(p, d, q)\)</span>. What does each parameter mean?</summary>
 <ul>
-
-<li><strong>Forecasting: Principles and Practice</strong> (Hyndman &amp; Athanasopoulos, 3rd ed., free at otexts.com/fpp3) &mdash; the best practical forecasting book; R-based but concepts are universal</li>
-
-<li><strong>statsmodels documentation</strong> &mdash; definitive Python reference for ARIMA, SARIMA, state-space models, and seasonal decomposition</li>
-
-<li><strong>Prophet documentation</strong> (facebook.github.io/prophet) &mdash; explains its additive decomposition model and how to add holidays and regressors</li>
-
-<li><strong>Temporal Fusion Transformer</strong> (Lim et al., 2021) &mdash; the leading DL architecture for multi-horizon forecasting with interpretable attention</li>
-
-<li><strong>Nixtla&rsquo;s statsforecast / neuralforecast</strong> &mdash; fast, practical libraries with consistent APIs across classical and DL forecasting models</li>
-
+<li><strong>AR(<span class="math inline">\(p\)</span>), autoregressive:</strong> the value depends on the last <span class="math inline">\(p\)</span> values <span class="math inline">\(y_{t-1}, \dots, y_{t-p}\)</span>.</li>
+<li><strong>I(<span class="math inline">\(d\)</span>), integrated:</strong> difference the series <span class="math inline">\(d\)</span> times to make it stationary; <span class="math inline">\(d = 1\)</span> removes a linear trend, <span class="math inline">\(d = 2\)</span> a quadratic one.</li>
+<li><strong>MA(<span class="math inline">\(q\)</span>), moving average:</strong> the value depends on the last <span class="math inline">\(q\)</span> forecast errors <span class="math inline">\(\epsilon_{t-1}, \dots, \epsilon_{t-q}\)</span>, which captures short-lived shocks.</li>
 </ul>
-
+<p>The full equation in backshift notation is in 13.2.2. Choose <span class="math inline">\(p\)</span> from the PACF and <span class="math inline">\(q\)</span> from the ACF, or search by AIC/BIC. SARIMA adds seasonal terms <span class="math inline">\((P, D, Q)_s\)</span> for periodic series.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q4.</span> What is walk-forward validation, and why is standard k-fold cross-validation wrong for time series?</summary>
+<p>Standard k-fold shuffles the data, so training folds contain observations from after the test points. This <strong>temporal leakage</strong> makes scores look better than they will be in production.</p>
+<p><strong>Walk-forward (expanding window)</strong> validation trains on <span class="math inline">\([1, T_1]\)</span> and tests on <span class="math inline">\([T_1 + 1, T_2]\)</span>, then trains on <span class="math inline">\([1, T_2]\)</span> and tests on <span class="math inline">\([T_2 + 1, T_3]\)</span>, and so on, so every test set lies in the future. A <strong>sliding window</strong> keeps the training length fixed and drops the oldest data. Use expanding windows when more history helps, and sliding windows when the series’ behavior drifts and old data misleads.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q5.</span> How does Prophet work, and what are its main components?</summary>
+<p>Prophet fits an additive model <span class="math inline">\(y(t) = g(t) + s(t) + h(t) + \epsilon_t\)</span>: a trend <span class="math inline">\(g(t)\)</span> (piecewise-linear or logistic, with automatic changepoints), seasonality <span class="math inline">\(s(t)\)</span> built from Fourier terms (yearly, weekly, daily), and holiday effects <span class="math inline">\(h(t)\)</span> for dates you supply. It is fitted with Stan (MAP estimation by default).</p>
+<p><strong>Strengths:</strong> copes with missing data and outliers, needs little tuning, and gives interpretable components. <strong>Weaknesses:</strong> irregular series, rich multivariate relationships, and series dominated by short-lag autocorrelation. It suits business series with a clear trend, seasonality and known holidays.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q6.</span> What are the key differences between statistical models (ARIMA) and ML models (XGBoost, LSTM) for forecasting?</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Aspect</th><th>ARIMA / exponential smoothing</th><th>XGBoost with lag features</th><th>LSTM</th></tr></thead>
+<tbody>
+<tr><td><strong>Input</strong></td><td>One series; its past values only</td><td>Tabular lag features plus exogenous columns</td><td>Raw sequences; learns its own features</td></tr>
+<tr><td><strong>Multivariate</strong></td><td>Limited (VAR)</td><td>Easy: just add columns</td><td>Native multi-input</td></tr>
+<tr><td><strong>Data needed</strong></td><td>Works with ~30 points</td><td>Hundreds per series (fewer when many series are pooled)</td><td>Large datasets</td></tr>
+<tr><td><strong>Interpretability</strong></td><td>High (explicit parameters)</td><td>Medium (SHAP on lag features)</td><td>Low (black box)</td></tr>
+<tr><td><strong>Best for</strong></td><td>A single series with little data</td><td>Many series with rich exogenous features</td><td>Complex long-range patterns</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="qa"><summary><span class="q-num">Q7.</span> What evaluation metrics do you use for forecasting? What are their pitfalls?</summary>
+<ul>
+<li><strong>MAE:</strong> average miss in the target’s units; less sensitive to outliers.</li>
+<li><strong>RMSE:</strong> penalizes large errors; use it when big misses are costly.</li>
+<li><strong>MAPE:</strong> easy to communicate, but undefined at zero, inflated by small actuals, and asymmetric (an under-forecast costs at most 100%, an over-forecast has no limit).</li>
+<li><strong>sMAPE:</strong> bounded at 200%, but still unstable near zero.</li>
+<li><strong>MASE:</strong> MAE scaled by the seasonal-naive MAE; below 1 beats naive, and it compares well across series of different scales.</li>
+</ul>
+<p>For probabilistic forecasts, use CRPS (Continuous Ranked Probability Score) or pinball loss, and check interval coverage and width.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q8.</span> How do you detect and handle seasonality in a time series?</summary>
+<p><strong>Detect:</strong> ACF spikes at lags <span class="math inline">\(s, 2s, 3s\)</span> suggest a period <span class="math inline">\(s\)</span>; an STL decomposition shows the seasonal component; a periodogram (FFT) reveals the dominant frequency.</p>
+<p><strong>Handle:</strong> fit SARIMA with seasonal terms <span class="math inline">\((P, D, Q)_s\)</span>; apply seasonal differencing <span class="math inline">\(y_t - y_{t-s}\)</span> before ARIMA; add Fourier features <span class="math inline">\(\sin(2\pi k t / s)\)</span> and <span class="math inline">\(\cos(2\pi k t / s)\)</span> as regressors for boosting or linear models; or run STL and model the remainder. For several periods at once (hourly data with daily and weekly cycles), use TBATS, Prophet, or Fourier terms for each period.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q9.</span> What is a lag feature, and how do you create one safely?</summary>
+<p>A lag feature is a past value of the target (or of a related series) used as an input, such as <span class="math inline">\(y_{t-1}\)</span>, <span class="math inline">\(y_{t-7}\)</span> or <span class="math inline">\(y_{t-28}\)</span>. It lets tree models and linear regressions learn autocorrelation without special time-series machinery.</p>
+<p>A shift only looks backwards, so computing lags on the full series before splitting is fine. The real leaks are: (1) lags shorter than the horizon (for a 7-day-ahead forecast, yesterday’s value is not yet known, so use lags of at least 7); (2) rolling windows that include the current value (use <code>df["y"].shift(1).rolling(7).mean()</code>); (3) scalers or encodings fitted on data that includes the test period.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q10.</span> You have hourly sales data for 500 stores over 3 years. How would you build a scalable forecasting system?</summary>
+<ol>
+<li><strong>EDA:</strong> check the seasonal periods (daily, weekly, yearly), gaps, outliers, holidays and promotions. Aggregate to daily if hourly data is too noisy for the decision.</li>
+<li><strong>Global model:</strong> one LightGBM or XGBoost across all stores, with store ID, calendar fields, lags (1, 7, 28), rolling means and holiday flags, instead of 500 separate fits.</li>
+<li><strong>Hierarchy:</strong> reconcile store, region and total forecasts (e.g. with MinT) so they add up.</li>
+<li><strong>Evaluation:</strong> walk-forward with 4–8 folds; MASE, plus P90 quantile loss if inventory decisions need it.</li>
+<li><strong>Production:</strong> retrain weekly or monthly, monitor bias per store, and alert when error crosses a threshold.</li>
+</ol>
+</details>
+<h2 id="further-reading-12">Further Reading</h2>
+<ul>
+<li><strong>Forecasting: Principles and Practice</strong> (Hyndman &amp; Athanasopoulos, 3rd ed., free at otexts.com/fpp3) &mdash; the most practical forecasting textbook; the code is in R, but the ideas are universal</li>
+<li><strong>statsmodels documentation</strong> &mdash; the Python reference for ARIMA, SARIMAX, state-space models and seasonal decomposition</li>
+<li><strong>Prophet documentation</strong> (facebook.github.io/prophet) &mdash; the additive model, holidays and extra regressors</li>
+<li><strong>Temporal Fusion Transformer</strong> (Lim et al., 2021) &mdash; attention-based multi-horizon forecasting with interpretable outputs</li>
+<li><strong>Nixtla&rsquo;s statsforecast / neuralforecast</strong> &mdash; fast libraries with one API for classical and deep-learning forecasters</li>
+</ul>
 <hr />
-
-
-<hr />
-
-
 <div class="chapter-nav">
   <a href="chapter-12.html">&larr; Chapter 12: Reinforcement Learning</a>
   <a href="index.html" class="nav-home">Home</a>

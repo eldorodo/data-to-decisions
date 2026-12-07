@@ -11,11 +11,23 @@
 </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="description" content="Data to Decisions: a free, intuition-first guide to statistics, machine learning, deep learning, LLMs and MLOps, with interactive labs." />
   <meta name="author" content="Hariram Subramanian Gopal" />
   <title>Home | Data to Decisions</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231d4ed8%22/%3E%3Ctext x=%2232%22 y=%2243%22 font-family=%22Georgia,serif%22 font-size=%2232%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22%3EDD%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <script>
-  window.MathJax = { svg: { fontCache: 'local' } };
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]'], ['$$', '$$']],
+      processEscapes: true,
+      macros: { R: '\\mathbb{R}', E: '\\mathbb{E}', Var: '\\operatorname{Var}', Cov: '\\operatorname{Cov}', argmax: '\\operatorname*{arg\\,max}', argmin: '\\operatorname*{arg\\,min}' }
+    },
+    svg: { fontCache: 'global', scale: 1, minScale: 0.6, mtextInheritFont: true },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
   (function () {
     var srcs = [
       'mathjax/tex-svg-full.js',
@@ -32,16 +44,14 @@
     })(0);
   })();
   </script>
+  <script src="book.js" defer></script>
 </head>
-<body>
-
+<body class="home">
 <div class="book-cover">
 <div class="spine"></div>
-
 <!-- Category strip -->
 <div class="category">Data Science &nbsp;&middot;&nbsp; Machine Learning &nbsp;&middot;&nbsp; AI</div>
 <div class="category-rule"></div>
-
 <!-- Distribution chart art -->
 <div class="cover-chart">
 <svg width="340" height="160" viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg">
@@ -84,20 +94,15 @@
   <text x="355" y="58" font-family="Georgia,serif" font-style="italic" font-size="22" fill="#B83A1E" opacity="0.12">&sigma;&sup2;</text>
 </svg>
 </div>
-
 <!-- Title block -->
 <div class="cover-title">Data</div>
 <div class="cover-title-accent">to Decisions</div>
 <div class="cover-subtitle">The Practitioner&rsquo;s Guide to</div>
 <div class="cover-subtitle-big">Machine Learning &amp; AI</div>
-
 <div class="cover-ornament">&#x2022; &nbsp; &#x2022; &nbsp; &#x2022;</div>
-
 <div class="cover-topics">Statistics &nbsp;&middot;&nbsp; ML &nbsp;&middot;&nbsp; Deep Learning &nbsp;&middot;&nbsp; LLMs &nbsp;&middot;&nbsp; MLOps<br/>System Design &nbsp;&middot;&nbsp; Interview Prep</div>
-
 <div class="cover-author">Hariram Subramanian Gopal</div>
 </div>
-
 <!-- Hero Section -->
 <div class="hero-section">
   <p class="hero-tagline">18 chapters. 32 interactive labs. One complete guide.</p>
@@ -107,13 +112,11 @@
     <a href="#chapters" class="cta-secondary">Browse All Chapters &darr;</a>
   </div>
 </div>
-
 <!-- Hero Demo Video -->
 <div class="hero-video-wrap">
   <video autoplay muted loop playsinline>
     <source src="videos/Data-to-Decisions-Demo.mp4" type="video/mp4" />
   </video></div>
-
 <!-- Stats Strip -->
 <div class="stats-strip">
   <div class="stat-card"><div class="stat-num">18</div><div class="stat-label">Chapters</div></div>
@@ -121,12 +124,9 @@
   <div class="stat-card"><div class="stat-num">900+</div><div class="stat-label">Pages</div></div>
   <div class="stat-card"><div class="stat-num">Free</div><div class="stat-label">&amp; Open</div></div>
 </div>
-
 <div class="front-page about-section">
-
 <h2 style="font-size:28px; color:#0f172a; font-family:Georgia,serif; border:none; margin-bottom:4px;">Data to Decisions</h2>
 <p style="font-size:16px; color:#64748b; font-family:'Segoe UI',Arial,sans-serif; margin-bottom:32px;">The Practitioner&rsquo;s Guide to Machine Learning &amp; AI</p>
-
 <div class="about-card">
   <div class="about-photo-wrap">
     <img src="author.jpg" alt="Hariram Subramanian Gopal" class="about-photo" />
@@ -141,63 +141,35 @@
     </div>
   </div>
 </div>
-
 <div class="copyright-block" style="margin-top:28px;">
 <p>&copy; 2026 Hariram Subramanian Gopal. All rights reserved. First Edition.</p>
 </div>
-
 </div>
-
 <div class="front-page community-block" style="text-align:center; padding:60px 48px;">
-
 <h2 style="color:#0f172a; font-size:20px; margin-bottom:8px;">Stay Updated</h2>
 <p style="color:#64748b; margin-bottom:24px;">Get notified when new chapters, updates, or companion resources are released.</p>
 <p><a href="https://aspicioasperiores663108.substack.com/" class="cta-subscribe">Subscribe to the newsletter &rarr;</a></p>
-
 </div>
-
 <div class="front-page foreword-section">
-
 <h2 id="foreword">Foreword</h2>
-
 <p>Mathematics was my favourite subject growing up. I loved the proofs, the theorems, the elegance of it all &mdash; and above everything, the satisfaction of <span class="hl">LHS = RHS</span>. Everything falls in place. Who didn&rsquo;t love that?</p>
-
 <p>Then I stepped into the world of probability and statistics. And everything got <span class="hl-warm">beautifully complicated</span>.</p>
-
 <p>Here was mathematics itself admitting: <em>we do not always know. We can only say how likely.</em> Statistics gave that uncertainty a structure &mdash; a way to measure it, summarise it, reason about it. There is no clean equals sign at the end &mdash; just a distribution of possibilities, each with its own weight. It felt less certain, yes. But it felt so much more honest. Because this is actually how the world works.</p>
-
 <blockquote class="pull-quote">Data Science is not just a technical toolkit. It is a way of thinking.</blockquote>
-
 <p>Businesses do not fail or succeed along a straight line. Diseases do not spread according to a formula. People do not behave like variables. Life is uncertain &mdash; and probability and statistics were the first things I studied that finally said: yes, we know. And here is how we deal with it anyway.</p>
-
 <p>When I went deeper into Data Science, something shifted permanently in how I see things. I started looking at <span class="hl">decisions as distributions, not answers</span>. I started asking not &ldquo;what will happen?&rdquo; but &ldquo;what is the shape of what might happen, and what does that mean for how we act?&rdquo; That lens &mdash; once you put it on &mdash; you cannot take it off.</p>
-
 <p>And this is what excites me most about this field. It reshapes how you approach a business problem, how you evaluate a claim, how you build a product, how you manage risk. It takes the rigour of mathematics and points it squarely at the messy, uncertain, human world &mdash; and says: <span class="hl-warm">let us understand this, as best we can</span>.</p>
-
 <p>I came to all of this entirely on my own &mdash; self-taught across years of books, online courses, projects, failures, and the generosity of people who knew more than me. <strong>There was never one place I could go. This book is my attempt to build that place.</strong></p>
-
 <p>I have written it for the person who wants to understand Data Science and Machine Learning deeply &mdash; to genuinely see the world differently (and also to ace that interview). The theory is here. The intuition behind the theory is here. Real-world examples are here. And a thorough interview preparation section too, because this field rewards both <span class="hl">knowing</span> and being able to <span class="hl">explain what you know</span>.</p>
-
 <blockquote class="pull-quote">Uncertainty is not going away. But your ability to reason through it, model it, and make better decisions inside of it &mdash; that is absolutely something you can build.</blockquote>
-
 <p>I hope this book helps you build it.</p>
-
 <p class="foreword-sign"><em>With warmth, and a healthy respect for the unknown,</em><br/>
 <strong>Hariram Subramanian Gopal</strong></p>
-
 </div>
-
-
-
-
 <h2 id="preface-why-this-book-exists">Preface: Why This Book Exists</h2>
-
 <p>I wanted a book that explains the <span class="hl-warm"><em>why</em> behind every technique</span>. Not just how to call <code>model.fit()</code>, but why the algorithm works, what assumptions it rests on, where the intuition comes from, and when it breaks. A book that helps you reason about data &mdash; and therefore make better decisions.</p>
-
 <p>The resources I found were either too academic (800 pages of proofs with no connection to practice) or too shallow (blog posts that walk through sklearn syntax but never explain what the model is actually doing under the hood). Neither helped me build the kind of thinking I needed.</p>
-
 <p>So I wrote <span class="hl">the book I wish I&rsquo;d had</span> &mdash; a comprehensive, intuition-first guide that covers the full landscape of data science and machine learning, from foundational statistics to production systems, with real-world examples woven into every algorithm and concept.</p>
-
 <div class="preface-cards">
   <div class="preface-card">
     <h4>Who this is for</h4>
@@ -225,60 +197,50 @@
     </ul>
   </div>
 </div>
-
 <p><strong>A note on the structure:</strong></p>
-
+<div class="table-wrap">
 <table style="width:100%; border-collapse:collapse; margin:12px 0 20px; font-size:10.5pt;">
 <thead>
 <tr style="border-bottom:2px solid #e2e8f0; text-align:left;">
-<th style="padding:8px 12px; color:#64748b; font-weight:600;">Chapters</th>
-<th style="padding:8px 12px; color:#64748b; font-weight:600;">Theme</th>
-<th style="padding:8px 12px; color:#64748b; font-weight:600;">What you’ll learn</th>
+<th style="color:#64748b; font-weight:600;">Chapters</th>
+<th style="color:#64748b; font-weight:600;">Theme</th>
+<th style="color:#64748b; font-weight:600;">What you’ll learn</th>
 </tr>
 </thead>
 <tbody>
 <tr style="border-bottom:1px solid #f1f5f9;">
-<td style="padding:8px 12px; font-weight:600;">1 – 3</td>
-<td style="padding:8px 12px;">Foundations</td>
-<td style="padding:8px 12px;">Statistics &amp; probability, math for ML, Python for data science</td>
+<td style="font-weight:600;">1 – 3</td>
+<td>Foundations</td>
+<td>Statistics &amp; probability, math for ML, Python for data science</td>
 </tr>
 <tr style="border-bottom:1px solid #f1f5f9;">
-<td style="padding:8px 12px; font-weight:600;">4 – 7</td>
-<td style="padding:8px 12px;">Core ML</td>
-<td style="padding:8px 12px;">Feature engineering, supervised learning, explainability, model evaluation</td>
+<td style="font-weight:600;">4 – 7</td>
+<td>Core ML</td>
+<td>Feature engineering, supervised learning, explainability, model evaluation</td>
 </tr>
 <tr style="border-bottom:1px solid #f1f5f9;">
-<td style="padding:8px 12px; font-weight:600;">8 – 14</td>
-<td style="padding:8px 12px;">Domains &amp; Methods</td>
-<td style="padding:8px 12px;">Unsupervised, recommenders, deep learning, NLP/LLMs, RL, time series, operational research</td>
+<td style="font-weight:600;">8 – 14</td>
+<td>Domains &amp; Methods</td>
+<td>Unsupervised, recommenders, deep learning, NLP/LLMs, RL, time series, operational research</td>
 </tr>
 <tr style="border-bottom:1px solid #f1f5f9;">
-<td style="padding:8px 12px; font-weight:600;">15 – 17</td>
-<td style="padding:8px 12px;">Systems &amp; Practice</td>
-<td style="padding:8px 12px;">Data engineering &amp; SQL, MLOps &amp; system design, responsible AI &amp; ethics</td>
+<td style="font-weight:600;">15 – 17</td>
+<td>Systems &amp; Practice</td>
+<td>Data engineering &amp; SQL, MLOps &amp; system design, responsible AI &amp; ethics</td>
 </tr>
 <tr>
-<td style="padding:8px 12px; font-weight:600;">18</td>
-<td style="padding:8px 12px;">Interview Prep</td>
-<td style="padding:8px 12px;">Case studies, mock interviews, LeetCode index</td>
+<td style="font-weight:600;">18</td>
+<td>Interview Prep</td>
+<td>Case studies, mock interviews, LeetCode index</td>
 </tr>
 </tbody>
 </table>
-
+</div>
 <p>You don’t need to read linearly — pick the reading path that matches your goal:</p>
-
-
-
 <h3 id="reading-paths">Reading Paths</h3>
-
-
-
 <!-- Reading Paths SVG -->
-
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="390" viewBox="0 0 800 390" style="display:block; margin:16px auto;">
-
   <defs>
-
     <style>
 
       .rp-h { font-family:’Segoe UI’,Arial,sans-serif; font-size:15px; font-weight:bold; fill:#0f172a; }
@@ -290,169 +252,81 @@
       .rp-n { font-family:’Segoe UI’,Arial,sans-serif; font-size:11px; font-weight:bold; fill:#fff; }
 
     </style>
-
   </defs>
-
   <text x="400" y="24" text-anchor="middle" class="rp-h">Choose Your Reading Path</text>
-
-
-
   <!-- Path 1: New to ML -->
-
   <rect x="15" y="44" width="770" height="60" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.5"/>
-
   <text x="30" y="68" class="rp-g" fill="#2563eb">New to ML — Start from the foundations</text>
-
   <g>
-
     <rect x="30" y="78" width="32" height="18" rx="4" fill="#2563eb"/><text x="46" y="92" text-anchor="middle" class="rp-n">Ch1</text>
-
     <text x="68" y="92" class="rp-c">→</text>
-
     <rect x="78" y="78" width="32" height="18" rx="4" fill="#2563eb"/><text x="94" y="92" text-anchor="middle" class="rp-n">Ch2</text>
-
     <text x="116" y="92" class="rp-c">→</text>
-
     <rect x="126" y="78" width="32" height="18" rx="4" fill="#2563eb"/><text x="142" y="92" text-anchor="middle" class="rp-n">Ch3</text>
-
     <text x="164" y="92" class="rp-c">→</text>
-
     <rect x="174" y="78" width="32" height="18" rx="4" fill="#2563eb"/><text x="190" y="92" text-anchor="middle" class="rp-n">Ch4</text>
-
     <text x="212" y="92" class="rp-c">→</text>
-
     <rect x="222" y="78" width="32" height="18" rx="4" fill="#2563eb"/><text x="238" y="92" text-anchor="middle" class="rp-n">Ch5</text>
-
     <text x="260" y="92" class="rp-c">→</text>
-
     <rect x="270" y="78" width="32" height="18" rx="4" fill="#2563eb"/><text x="286" y="92" text-anchor="middle" class="rp-n">Ch7</text>
-
     <text x="308" y="92" class="rp-c">→  then branch into any domain chapter</text>
-
   </g>
-
-
-
   <!-- Path 2: Interview Prep -->
-
   <rect x="15" y="114" width="770" height="60" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
-
   <text x="30" y="138" class="rp-g" fill="#059669">Interview Prep — Focused track</text>
-
   <g>
-
     <rect x="30" y="148" width="32" height="18" rx="4" fill="#059669"/><text x="46" y="162" text-anchor="middle" class="rp-n">Ch1</text>
-
     <text x="68" y="162" class="rp-c">→</text>
-
     <rect x="78" y="148" width="32" height="18" rx="4" fill="#059669"/><text x="94" y="162" text-anchor="middle" class="rp-n">Ch5</text>
-
     <text x="116" y="162" class="rp-c">→</text>
-
     <rect x="126" y="148" width="32" height="18" rx="4" fill="#059669"/><text x="142" y="162" text-anchor="middle" class="rp-n">Ch6</text>
-
     <text x="164" y="162" class="rp-c">→</text>
-
     <rect x="174" y="148" width="32" height="18" rx="4" fill="#059669"/><text x="190" y="162" text-anchor="middle" class="rp-n">Ch10</text>
-
     <text x="212" y="162" class="rp-c">→</text>
-
     <rect x="222" y="148" width="32" height="18" rx="4" fill="#059669"/><text x="238" y="162" text-anchor="middle" class="rp-n">Ch11</text>
-
     <text x="258" y="162" class="rp-c">→</text>
-
     <rect x="268" y="148" width="32" height="18" rx="4" fill="#059669"/><text x="284" y="162" text-anchor="middle" class="rp-n">Ch18</text>
-
     <text x="308" y="162" class="rp-c">  Use the Interview Q&amp;A section at each chapter end</text>
-
   </g>
-
-
-
   <!-- Path 3: Production ML -->
-
   <rect x="15" y="184" width="770" height="60" rx="10" fill="#f3e8ff" stroke="#c084fc" stroke-width="1.5"/>
-
   <text x="30" y="208" class="rp-g" fill="#7c3aed">Production ML Systems</text>
-
   <g>
-
     <rect x="30" y="218" width="32" height="18" rx="4" fill="#7c3aed"/><text x="46" y="232" text-anchor="middle" class="rp-n">Ch4</text>
-
     <text x="68" y="232" class="rp-c">→</text>
-
     <rect x="78" y="218" width="32" height="18" rx="4" fill="#7c3aed"/><text x="94" y="232" text-anchor="middle" class="rp-n">Ch5</text>
-
     <text x="116" y="232" class="rp-c">→</text>
-
     <rect x="126" y="218" width="32" height="18" rx="4" fill="#7c3aed"/><text x="142" y="232" text-anchor="middle" class="rp-n">Ch7</text>
-
     <text x="164" y="232" class="rp-c">→</text>
-
     <rect x="174" y="218" width="32" height="18" rx="4" fill="#7c3aed"/><text x="190" y="232" text-anchor="middle" class="rp-n">Ch15</text>
-
     <text x="212" y="232" class="rp-c">→</text>
-
     <rect x="222" y="218" width="32" height="18" rx="4" fill="#7c3aed"/><text x="238" y="232" text-anchor="middle" class="rp-n">Ch16</text>
-
     <text x="258" y="232" class="rp-c">→</text>
-
     <rect x="268" y="218" width="32" height="18" rx="4" fill="#7c3aed"/><text x="284" y="232" text-anchor="middle" class="rp-n">Ch17</text>
-
     <text x="308" y="232" class="rp-c">  Data systems, MLOps, monitoring, responsible deployment</text>
-
   </g>
-
-
-
   <!-- Path 4: LLMs & AI -->
-
   <rect x="15" y="254" width="770" height="60" rx="10" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>
-
   <text x="30" y="278" class="rp-g" fill="#b45309">LLMs &amp; Modern AI</text>
-
   <g>
-
     <rect x="30" y="288" width="32" height="18" rx="4" fill="#b45309"/><text x="46" y="302" text-anchor="middle" class="rp-n">Ch2</text>
-
     <text x="68" y="302" class="rp-c">→</text>
-
     <rect x="78" y="288" width="32" height="18" rx="4" fill="#b45309"/><text x="94" y="302" text-anchor="middle" class="rp-n">Ch10</text>
-
     <text x="116" y="302" class="rp-c">→</text>
-
     <rect x="126" y="288" width="32" height="18" rx="4" fill="#b45309"/><text x="142" y="302" text-anchor="middle" class="rp-n">Ch11</text>
-
     <text x="164" y="302" class="rp-c">→</text>
-
     <rect x="174" y="288" width="32" height="18" rx="4" fill="#b45309"/><text x="190" y="302" text-anchor="middle" class="rp-n">Ch12</text>
-
     <text x="212" y="302" class="rp-c">→</text>
-
     <rect x="222" y="288" width="32" height="18" rx="4" fill="#b45309"/><text x="238" y="302" text-anchor="middle" class="rp-n">Ch16</text>
-
     <text x="258" y="302" class="rp-c">  Attention, transformers, RAG, agents, RL, deployment</text>
-
   </g>
-
-
-
   <!-- Path 5: Quick Reference -->
-
   <rect x="15" y="324" width="770" height="46" rx="10" fill="#ecfeff" stroke="#22d3ee" stroke-width="1.5"/>
-
   <text x="30" y="348" class="rp-g" fill="#0891b2">Reference / Dip In</text>
-
   <text x="190" y="348" class="rp-c">Jump to any chapter — each stands alone. Start with the scope table (X.0) for a quick orientation.</text>
-
 </svg>
-
-
-
 <p><em>— Hariram Subramanian Gopal, April 2026</em></p>
-
 <hr />
-
 <!-- Interactive Labs Showcase -->
 <div class="labs-showcase">
 <h2 style="font-family:'Segoe UI',Arial,sans-serif; color:#1d4ed8;">Try the Interactive Labs</h2>
@@ -464,7 +338,7 @@
         <source src="videos/demo_clt.webm" type="video/webm" />
       </video>
     </div>
-    <div class="lab-preview-header"><div class="lab-ch">Chapter 2 &middot; Statistics</div><div class="lab-name">CLT Simulator &amp; Bayes Visualizer</div></div>
+    <div class="lab-preview-header"><div class="lab-ch">Chapter 1 &middot; Statistics</div><div class="lab-name">CLT Simulator &amp; Bayes Visualizer</div></div>
     <div class="lab-preview-body">Watch the Central Limit Theorem emerge as you increase sample size. See Bayes&rsquo; theorem with natural frequency icons.<div class="lab-try">Try it &rarr;</div></div>
   </a>
   <a class="lab-preview" href="labs/ch07_unsupervised.html">
@@ -487,11 +361,9 @@
   </a>
 </div>
 </div>
-
 <h2 id="chapters" style="font-family:'Segoe UI',Arial,sans-serif; color:#1d4ed8; margin-top:48px; text-align:center;">Chapters</h2>
 <p style="text-align:center; color:#64748b; font-size:13px; margin-bottom:8px;">Click any chapter to browse its sections.</p>
 <div class="toc-grid">
-
 <!-- Chapter 01 -->
 <div class="toc-card theme-foundations">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -503,20 +375,19 @@
   </div>
   <div class="ch-sections">
     <a href="chapter-01.html" class="ch-goto">Read full chapter &rarr;</a>
-    <a href="chapter-01.html#probability-fundamentals-and-bayes-theorem"><span class="sec-num">1.1</span> Probability Fundamentals &amp; Bayes' Theorem</a>
+    <a href="chapter-01.html#probability-fundamentals-and-bayes-theorem"><span class="sec-num">1.1</span> Probability Fundamentals</a>
     <a href="chapter-01.html#common-probability-distributions"><span class="sec-num">1.2</span> Common Probability Distributions</a>
-    <a href="chapter-01.html#descriptive-statistics-and-data-summaries"><span class="sec-num">1.3</span> Descriptive Statistics &amp; Data Summaries</a>
-    <a href="chapter-01.html#hypothesis-testing-and-p-values"><span class="sec-num">1.4</span> Hypothesis Testing &amp; P-Values</a>
+    <a href="chapter-01.html#descriptive-statistics-and-data-summaries"><span class="sec-num">1.3</span> Descriptive Statistics and Data Summaries</a>
+    <a href="chapter-01.html#hypothesis-testing-and-p-values"><span class="sec-num">1.4</span> Hypothesis Testing and p-values</a>
     <a href="chapter-01.html#common-statistical-tests"><span class="sec-num">1.5</span> Common Statistical Tests</a>
     <a href="chapter-01.html#the-central-limit-theorem"><span class="sec-num">1.6</span> The Central Limit Theorem</a>
     <a href="chapter-01.html#ab-testing-for-data-scientists"><span class="sec-num">1.7</span> A/B Testing for Data Scientists</a>
-    <a href="chapter-01.html#conditional-probability-and-expected-value"><span class="sec-num">1.8</span> Conditional Probability &amp; Expected Value</a>
+    <a href="chapter-01.html#conditional-probability-and-expected-value"><span class="sec-num">1.8</span> Conditional Probability and Expected Value</a>
     <a href="chapter-01.html#maximum-likelihood-estimation"><span class="sec-num">1.9</span> Maximum Likelihood Estimation (MLE)</a>
-    <a href="chapter-01.html#map-estimation-and-bayesian-thinking"><span class="sec-num">1.10</span> MAP Estimation &amp; Bayesian Thinking</a>
-    <a href="chapter-01.html#correlation-pearson-spearman-and-causation"><span class="sec-num">1.11</span> Correlation &mdash; Pearson, Spearman &amp; Causation</a>
+    <a href="chapter-01.html#map-estimation-and-bayesian-thinking"><span class="sec-num">1.10</span> MAP (Maximum A Posteriori) Estimation and Bayesian Thinking</a>
+    <a href="chapter-01.html#correlation-pearson-spearman-and-causation"><span class="sec-num">1.11</span> Correlation — Pearson, Spearman, and Causation</a>
   </div>
 </div>
-
 <!-- Chapter 02 -->
 <div class="toc-card theme-foundations">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -530,11 +401,10 @@
     <a href="chapter-02.html" class="ch-goto">Read full chapter &rarr;</a>
     <a href="chapter-02.html#linear-algebra-essentials"><span class="sec-num">2.1</span> Linear Algebra Essentials</a>
     <a href="chapter-02.html#probability-and-statistics-foundations"><span class="sec-num">2.2</span> Statistics Foundations (Connecting to PCA)</a>
-    <a href="chapter-02.html#entropy-cross-entropy-and-kl-divergence"><span class="sec-num">2.3</span> Entropy, Cross-Entropy &amp; KL Divergence</a>
+    <a href="chapter-02.html#entropy-cross-entropy-and-kl-divergence"><span class="sec-num">2.3</span> Entropy, Cross-Entropy and KL Divergence</a>
     <a href="chapter-02.html#optimization-basics"><span class="sec-num">2.4</span> Optimization Basics</a>
   </div>
 </div>
-
 <!-- Chapter 03 -->
 <div class="toc-card theme-foundations">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -548,16 +418,15 @@
     <a href="chapter-03.html" class="ch-goto">Read full chapter &rarr;</a>
     <a href="chapter-03.html#python-essentials"><span class="sec-num">3.1</span> Python Essentials</a>
     <a href="chapter-03.html#python-patterns-every-ds-uses-daily"><span class="sec-num">3.2</span> Python Patterns Every DS Uses Daily</a>
-    <a href="chapter-03.html#functions-decorators-and-context-managers"><span class="sec-num">3.3</span> Functions, Decorators &amp; Context Managers</a>
+    <a href="chapter-03.html#functions-decorators-and-context-managers"><span class="sec-num">3.3</span> Functions, Decorators, and Context Managers</a>
     <a href="chapter-03.html#object-oriented-python-for-ml"><span class="sec-num">3.4</span> Object-Oriented Python for ML</a>
-    <a href="chapter-03.html#data-wrangling-with-pandas-practical-patterns"><span class="sec-num">3.5</span> Data Wrangling with Pandas</a>
-    <a href="chapter-03.html#matplotlib-and-seaborn-visualization-essentials"><span class="sec-num">3.6</span> Matplotlib &amp; Seaborn Visualization</a>
-    <a href="chapter-03.html#scikit-learn-patterns-the-ml-toolkit"><span class="sec-num">3.7</span> Scikit-learn Patterns</a>
-    <a href="chapter-03.html#file-io-string-processing-and-regex"><span class="sec-num">3.8</span> File I/O, String Processing &amp; Regex</a>
-    <a href="chapter-03.html#testing-and-code-quality-for-ds"><span class="sec-num">3.9</span> Testing &amp; Code Quality</a>
+    <a href="chapter-03.html#data-wrangling-with-pandas-practical-patterns"><span class="sec-num">3.5</span> Data Wrangling with Pandas — Practical Patterns</a>
+    <a href="chapter-03.html#matplotlib-and-seaborn-visualization-essentials"><span class="sec-num">3.6</span> Matplotlib and Seaborn — Visualization Essentials</a>
+    <a href="chapter-03.html#scikit-learn-patterns-the-ml-toolkit"><span class="sec-num">3.7</span> Scikit-learn Patterns — The ML Toolkit</a>
+    <a href="chapter-03.html#file-io-string-processing-and-regex"><span class="sec-num">3.8</span> File I/O, String Processing, and Regex</a>
+    <a href="chapter-03.html#testing-and-code-quality-for-ds"><span class="sec-num">3.9</span> Testing and Code Quality for DS</a>
   </div>
 </div>
-
 <!-- Chapter 04 -->
 <div class="toc-card theme-core">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -573,14 +442,14 @@
     <a href="chapter-04.html#handling-missing-values"><span class="sec-num">4.2</span> Handling Missing Values</a>
     <a href="chapter-04.html#feature-encoding"><span class="sec-num">4.3</span> Feature Encoding</a>
     <a href="chapter-04.html#feature-scaling-normalization"><span class="sec-num">4.4</span> Feature Scaling</a>
-    <a href="chapter-04.html#feature-selection-and-importance"><span class="sec-num">4.5</span> Feature Selection &amp; Importance</a>
+    <a href="chapter-04.html#feature-selection-and-importance"><span class="sec-num">4.5</span> Feature Selection and Importance</a>
     <a href="chapter-04.html#dimensionality-reduction-pca-t-sne-umap"><span class="sec-num">4.6</span> Dimensionality Reduction (PCA, t-SNE, UMAP)</a>
     <a href="chapter-04.html#handling-class-imbalance"><span class="sec-num">4.7</span> Handling Class Imbalance</a>
     <a href="chapter-04.html#data-leakage-prevention"><span class="sec-num">4.8</span> Data Leakage Prevention</a>
     <a href="chapter-04.html#feature-creation"><span class="sec-num">4.9</span> Feature Creation</a>
+    <a href="chapter-04.html#ch4-case-study"><span class="sec-num">4.10</span> Case Study: Credit Card Fraud Detection</a>
   </div>
 </div>
-
 <!-- Chapter 05 -->
 <div class="toc-card theme-core">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -597,16 +466,15 @@
     <a href="chapter-05.html#logistic-regression-1"><span class="sec-num">5.3</span> Logistic Regression</a>
     <a href="chapter-05.html#k-nearest-neighbors"><span class="sec-num">5.4</span> K-Nearest Neighbors</a>
     <a href="chapter-05.html#naive-bayes"><span class="sec-num">5.5</span> Naive Bayes</a>
-    <a href="chapter-05.html#decision-trees-and-random-forests"><span class="sec-num">5.6</span> Decision Trees &amp; Random Forests</a>
+    <a href="chapter-05.html#decision-trees-and-random-forests"><span class="sec-num">5.6</span> Decision Trees and Random Forests</a>
     <a href="chapter-05.html#support-vector-machines"><span class="sec-num">5.7</span> Support Vector Machines</a>
-    <a href="chapter-05.html#gradient-boosting-and-xgboost"><span class="sec-num">5.8</span> Gradient Boosting &amp; XGBoost</a>
+    <a href="chapter-05.html#gradient-boosting-and-xgboost"><span class="sec-num">5.8</span> Gradient Boosting and XGBoost</a>
     <a href="chapter-05.html#ensemble-methods"><span class="sec-num">5.9</span> Ensemble Methods</a>
     <a href="chapter-05.html#regularization-l1-l2-elasticnet"><span class="sec-num">5.10</span> Regularization (L1, L2, ElasticNet)</a>
     <a href="chapter-05.html#hyperparameter-optimization"><span class="sec-num">5.11</span> Hyperparameter Optimization</a>
-    <a href="chapter-05.html#practitioners-reference"><span class="sec-num">5.12</span> Practitioner&rsquo;s Reference</a>
+    <a href="chapter-05.html#practitioners-reference"><span class="sec-num">5.12</span> Practitioner’s Reference</a>
   </div>
 </div>
-
 <!-- Chapter 06 -->
 <div class="toc-card theme-core">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -618,10 +486,9 @@
   </div>
   <div class="ch-sections">
     <a href="chapter-06.html" class="ch-goto">Read full chapter &rarr;</a>
-    <a href="chapter-06.html#explainable-ai-xai-and-model-interpretability"><span class="sec-num">6.1</span> XAI Methods &amp; Model Interpretability</a>
+    <a href="chapter-06.html#explainable-ai-xai-and-model-interpretability"><span class="sec-num">6.1</span> Explainable AI (XAI) and Model Interpretability</a>
   </div>
 </div>
-
 <!-- Chapter 07 -->
 <div class="toc-card theme-core">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -633,16 +500,15 @@
   </div>
   <div class="ch-sections">
     <a href="chapter-07.html" class="ch-goto">Read full chapter &rarr;</a>
-    <a href="chapter-07.html#trainvaltest-splits-and-cross-validation"><span class="sec-num">7.1</span> Train/Val/Test Splits &amp; Cross-Validation</a>
+    <a href="chapter-07.html#trainvaltest-splits-and-cross-validation"><span class="sec-num">7.1</span> Train/Val/Test Splits and Cross-Validation</a>
     <a href="chapter-07.html#classification-metrics"><span class="sec-num">7.2</span> Classification Metrics</a>
     <a href="chapter-07.html#regression-metrics-1"><span class="sec-num">7.3</span> Regression Metrics</a>
     <a href="chapter-07.html#ranking-metrics-ndcg-map-mrr"><span class="sec-num">7.4</span> Ranking Metrics (NDCG, MAP, MRR)</a>
     <a href="chapter-07.html#nlp-evaluation-metrics"><span class="sec-num">7.5</span> NLP Evaluation Metrics</a>
-    <a href="chapter-07.html#llm-and-agents-evaluation"><span class="sec-num">7.6</span> LLM &amp; Agents Evaluation</a>
-    <a href="chapter-07.html#model-calibration-and-uncertainty"><span class="sec-num">7.7</span> Model Calibration &amp; Uncertainty</a>
+    <a href="chapter-07.html#llm-and-agents-evaluation"><span class="sec-num">7.6</span> LLM and Agents Evaluation</a>
+    <a href="chapter-07.html#model-calibration-and-uncertainty"><span class="sec-num">7.7</span> Model Calibration and Uncertainty</a>
   </div>
 </div>
-
 <!-- Chapter 08 -->
 <div class="toc-card theme-domains">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -654,14 +520,13 @@
   </div>
   <div class="ch-sections">
     <a href="chapter-08.html" class="ch-goto">Read full chapter &rarr;</a>
-    <a href="chapter-08.html#clustering-finding-groups"><span class="sec-num">8.1</span> Clustering &mdash; Finding Groups</a>
+    <a href="chapter-08.html#clustering-finding-groups"><span class="sec-num">8.1</span> Clustering — Finding Groups</a>
     <a href="chapter-08.html#dimensionality-reduction"><span class="sec-num">8.2</span> Dimensionality Reduction</a>
     <a href="chapter-08.html#anomaly-detection"><span class="sec-num">8.3</span> Anomaly Detection</a>
-    <a href="chapter-08.html#autoencoders-and-representation-learning"><span class="sec-num">8.4</span> Autoencoders &amp; Representation Learning</a>
+    <a href="chapter-08.html#autoencoders-and-representation-learning"><span class="sec-num">8.4</span> Autoencoders and Representation Learning</a>
     <a href="chapter-08.html#choosing-the-right-method"><span class="sec-num">8.5</span> Choosing the Right Method</a>
   </div>
 </div>
-
 <!-- Chapter 09 -->
 <div class="toc-card theme-domains">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -679,12 +544,11 @@
     <a href="chapter-09.html#hybrid-systems"><span class="sec-num">9.4</span> Hybrid Systems</a>
     <a href="chapter-09.html#deep-learning-for-recommendations"><span class="sec-num">9.5</span> Deep Learning for Recommendations</a>
     <a href="chapter-09.html#modern-multi-stage-architecture"><span class="sec-num">9.6</span> Modern Multi-Stage Architecture</a>
-    <a href="chapter-09.html#exploration-diversity-and-ranking-signals"><span class="sec-num">9.7</span> Exploration, Diversity &amp; Ranking Signals</a>
+    <a href="chapter-09.html#exploration-diversity-and-ranking-signals"><span class="sec-num">9.7</span> Exploration, Diversity, and Ranking Signals</a>
     <a href="chapter-09.html#evaluation"><span class="sec-num">9.8</span> Evaluation</a>
     <a href="chapter-09.html#case-study-netflixspotify-style-systems"><span class="sec-num">9.9</span> Case Study: Netflix/Spotify-Style Systems</a>
   </div>
 </div>
-
 <!-- Chapter 10 -->
 <div class="toc-card theme-domains">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -697,12 +561,12 @@
   <div class="ch-sections">
     <a href="chapter-10.html" class="ch-goto">Read full chapter &rarr;</a>
     <a href="chapter-10.html#the-neuron-where-it-all-begins"><span class="sec-num">10.1</span> The Neuron: Where It All Begins</a>
-    <a href="chapter-10.html#layers-and-the-forward-pass"><span class="sec-num">10.2</span> Layers &amp; the Forward Pass</a>
-    <a href="chapter-10.html#loss-functions-and-output-layers"><span class="sec-num">10.3</span> Loss Functions &amp; Output Layers</a>
-    <a href="chapter-10.html#backpropagation-how-networks-learn"><span class="sec-num">10.4</span> Backpropagation</a>
-    <a href="chapter-10.html#optimization-batch-normalization-and-dropout"><span class="sec-num">10.5</span> Optimization, BatchNorm &amp; Dropout</a>
-    <a href="chapter-10.html#when-deep-learning-helps-and-when-it-does-not"><span class="sec-num">10.6</span> When Deep Learning Helps (and Doesn&rsquo;t)</a>
-    <a href="chapter-10.html#recurrent-networks-lstm-gru"><span class="sec-num">10.7</span> Recurrent Networks: RNN, LSTM, GRU</a>
+    <a href="chapter-10.html#layers-and-the-forward-pass"><span class="sec-num">10.2</span> Layers and the Forward Pass</a>
+    <a href="chapter-10.html#loss-functions-and-output-layers"><span class="sec-num">10.3</span> Loss Functions and Output Layers</a>
+    <a href="chapter-10.html#backpropagation-how-networks-learn"><span class="sec-num">10.4</span> Backpropagation: How Networks Learn</a>
+    <a href="chapter-10.html#optimization-batch-normalization-and-dropout"><span class="sec-num">10.5</span> Optimization, Batch Normalization, and Dropout</a>
+    <a href="chapter-10.html#when-deep-learning-helps-and-when-it-does-not"><span class="sec-num">10.6</span> When Deep Learning Helps — and When It Does Not</a>
+    <a href="chapter-10.html#recurrent-networks-lstm-gru"><span class="sec-num">10.7</span> Recurrent Networks: RNN, LSTM, and GRU</a>
     <a href="chapter-10.html#transfer-learning"><span class="sec-num">10.8</span> Transfer Learning</a>
     <a href="chapter-10.html#convolutional-neural-networks-cnns"><span class="sec-num">10.9</span> Convolutional Neural Networks (CNNs)</a>
     <a href="chapter-10.html#modern-cnn-architectures"><span class="sec-num">10.10</span> Modern CNN Architectures</a>
@@ -710,7 +574,6 @@
     <a href="chapter-10.html#distributed-training"><span class="sec-num">10.12</span> Distributed Training</a>
   </div>
 </div>
-
 <!-- Chapter 11 -->
 <div class="toc-card theme-domains">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -722,20 +585,19 @@
   </div>
   <div class="ch-sections">
     <a href="chapter-11.html" class="ch-goto">Read full chapter &rarr;</a>
-    <a href="chapter-11.html#nlp-fundamentals-and-applications"><span class="sec-num">11.1</span> NLP Fundamentals &amp; Applications</a>
+    <a href="chapter-11.html#nlp-fundamentals-and-applications"><span class="sec-num">11.1</span> NLP Fundamentals and Applications</a>
     <a href="chapter-11.html#text-representations-bow-to-embeddings"><span class="sec-num">11.2</span> Text Representations: BoW to Embeddings</a>
     <a href="chapter-11.html#transformer-architecture"><span class="sec-num">11.3</span> Transformer Architecture</a>
-    <a href="chapter-11.html#tokenization-and-bpe"><span class="sec-num">11.4</span> Tokenization &amp; BPE</a>
+    <a href="chapter-11.html#tokenization-and-bpe"><span class="sec-num">11.4</span> Tokenization and BPE (Byte-Pair Encoding)</a>
     <a href="chapter-11.html#embeddings-for-retrieval"><span class="sec-num">11.5</span> Embeddings for Retrieval</a>
     <a href="chapter-11.html#retrieval-augmented-generation-rag"><span class="sec-num">11.6</span> Retrieval-Augmented Generation (RAG)</a>
-    <a href="chapter-11.html#fine-tuning-and-alignment"><span class="sec-num">11.7</span> Fine-Tuning &amp; Alignment</a>
-    <a href="chapter-11.html#prompting-and-in-context-learning"><span class="sec-num">11.8</span> Prompting &amp; In-Context Learning</a>
-    <a href="chapter-11.html#llm-evaluation-and-hallucination"><span class="sec-num">11.9</span> LLM Evaluation &amp; Hallucination</a>
-    <a href="chapter-11.html#agentic-ai-and-tool-use"><span class="sec-num">11.10</span> Agentic AI &amp; Tool Use</a>
+    <a href="chapter-11.html#fine-tuning-and-alignment"><span class="sec-num">11.7</span> Fine-Tuning and Alignment</a>
+    <a href="chapter-11.html#prompting-and-in-context-learning"><span class="sec-num">11.8</span> Prompting and In-Context Learning</a>
+    <a href="chapter-11.html#llm-evaluation-and-hallucination"><span class="sec-num">11.9</span> LLM Evaluation and Hallucination</a>
+    <a href="chapter-11.html#agentic-ai-and-tool-use"><span class="sec-num">11.10</span> Agentic AI and Tool Use</a>
     <a href="chapter-11.html#llm-quantization"><span class="sec-num">11.11</span> LLM Quantization</a>
   </div>
 </div>
-
 <!-- Chapter 12 -->
 <div class="toc-card theme-domains">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -747,16 +609,15 @@
   </div>
   <div class="ch-sections">
     <a href="chapter-12.html" class="ch-goto">Read full chapter &rarr;</a>
-    <a href="chapter-12.html#rl-framework-and-key-concepts"><span class="sec-num">12.1</span> RL Framework &amp; Key Concepts</a>
-    <a href="chapter-12.html#markov-chains-and-mdps"><span class="sec-num">12.2</span> Markov Chains &amp; MDPs</a>
-    <a href="chapter-12.html#value-functions-and-the-bellman-equations"><span class="sec-num">12.3</span> Value Functions &amp; Bellman Equations</a>
-    <a href="chapter-12.html#q-learning-and-sarsa"><span class="sec-num">12.4</span> Q-Learning &amp; SARSA</a>
+    <a href="chapter-12.html#rl-framework-and-key-concepts"><span class="sec-num">12.1</span> RL Framework and Key Concepts</a>
+    <a href="chapter-12.html#markov-chains-and-mdps"><span class="sec-num">12.2</span> Markov Chains and MDPs</a>
+    <a href="chapter-12.html#value-functions-and-the-bellman-equations"><span class="sec-num">12.3</span> Value Functions and the Bellman Equations</a>
+    <a href="chapter-12.html#q-learning-and-sarsa"><span class="sec-num">12.4</span> Q-Learning and SARSA</a>
     <a href="chapter-12.html#policy-gradient-methods"><span class="sec-num">12.5</span> Policy Gradient Methods</a>
-    <a href="chapter-12.html#actor-critic-ppo-and-modern-rl"><span class="sec-num">12.6</span> Actor-Critic, PPO &amp; Modern RL</a>
+    <a href="chapter-12.html#actor-critic-ppo-and-modern-rl"><span class="sec-num">12.6</span> Actor-Critic, PPO, and Modern RL</a>
     <a href="chapter-12.html#exploration-vs-exploitation"><span class="sec-num">12.7</span> Exploration vs Exploitation</a>
   </div>
 </div>
-
 <!-- Chapter 13 -->
 <div class="toc-card theme-domains">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -769,17 +630,16 @@
   <div class="ch-sections">
     <a href="chapter-13.html" class="ch-goto">Read full chapter &rarr;</a>
     <a href="chapter-13.html#time-series-fundamentals"><span class="sec-num">13.1</span> Time Series Fundamentals</a>
-    <a href="chapter-13.html#arima-and-sarima"><span class="sec-num">13.2</span> ARIMA &amp; SARIMA</a>
+    <a href="chapter-13.html#arima-and-sarima"><span class="sec-num">13.2</span> ARIMA and SARIMA</a>
     <a href="chapter-13.html#prophet"><span class="sec-num">13.3</span> Prophet</a>
-    <a href="chapter-13.html#feature-engineering-for-ml-based-forecasting"><span class="sec-num">13.4</span> Feature Engineering for Forecasting</a>
-    <a href="chapter-13.html#ml-models-lightgbm-and-xgboost-for-time-series"><span class="sec-num">13.5</span> ML Models: LightGBM &amp; XGBoost</a>
+    <a href="chapter-13.html#feature-engineering-for-ml-based-forecasting"><span class="sec-num">13.4</span> Feature Engineering for ML-Based Forecasting</a>
+    <a href="chapter-13.html#ml-models-lightgbm-and-xgboost-for-time-series"><span class="sec-num">13.5</span> ML Models: LightGBM and XGBoost for Time Series</a>
     <a href="chapter-13.html#deep-learning-for-time-series"><span class="sec-num">13.6</span> Deep Learning for Time Series</a>
-    <a href="chapter-13.html#evaluation-metrics-and-walk-forward-validation"><span class="sec-num">13.7</span> Evaluation &amp; Walk-Forward Validation</a>
+    <a href="chapter-13.html#evaluation-metrics-and-walk-forward-validation"><span class="sec-num">13.7</span> Evaluation: Metrics and Walk-Forward Validation</a>
     <a href="chapter-13.html#production-time-series-systems"><span class="sec-num">13.8</span> Production Time Series Systems</a>
-    <a href="chapter-13.html#case-study-energy-and-supply-chain-forecasting"><span class="sec-num">13.9</span> Case Study: Energy &amp; Supply Chain</a>
+    <a href="chapter-13.html#case-study-energy-and-supply-chain-forecasting"><span class="sec-num">13.9</span> Case Study: Energy and Supply Chain Forecasting</a>
   </div>
 </div>
-
 <!-- Chapter 14 -->
 <div class="toc-card theme-domains">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -793,13 +653,12 @@
     <a href="chapter-14.html" class="ch-goto">Read full chapter &rarr;</a>
     <a href="chapter-14.html#complexity-hardness-approximation"><span class="sec-num">14.1</span> Complexity, Hardness &amp; Approximation</a>
     <a href="chapter-14.html#the-landscape-of-methods"><span class="sec-num">14.2</span> The Landscape of Methods</a>
-    <a href="chapter-14.html#or-solvers-standing-on-giants-shoulders"><span class="sec-num">14.3</span> OR Solvers</a>
-    <a href="chapter-14.html#genetic-algorithms-evolution-as-optimizer"><span class="sec-num">14.4</span> Genetic Algorithms</a>
-    <a href="chapter-14.html#ant-colony-optimization-follow-the-pheromone"><span class="sec-num">14.5</span> Ant Colony Optimization</a>
-    <a href="chapter-14.html#multi-objective-optimization-the-pareto-front"><span class="sec-num">14.6</span> Multi-Objective Optimization &amp; Pareto Front</a>
+    <a href="chapter-14.html#or-solvers-standing-on-giants-shoulders"><span class="sec-num">14.3</span> OR Solvers — Standing on Giants' Shoulders</a>
+    <a href="chapter-14.html#genetic-algorithms-evolution-as-optimizer"><span class="sec-num">14.4</span> Genetic Algorithms — Evolution as Optimizer</a>
+    <a href="chapter-14.html#ant-colony-optimization-follow-the-pheromone"><span class="sec-num">14.5</span> Ant Colony Optimization — Follow the Pheromone</a>
+    <a href="chapter-14.html#multi-objective-optimization-the-pareto-front"><span class="sec-num">14.6</span> Multi-Objective Optimization &amp; The Pareto Front</a>
   </div>
 </div>
-
 <!-- Chapter 15 -->
 <div class="toc-card theme-systems">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -812,16 +671,15 @@
   <div class="ch-sections">
     <a href="chapter-15.html" class="ch-goto">Read full chapter &rarr;</a>
     <a href="chapter-15.html#database-fundamentals"><span class="sec-num">15.1</span> Database Fundamentals</a>
-    <a href="chapter-15.html#sql-basics-select-where-group-by-order-by"><span class="sec-num">15.2</span> SQL Basics: SELECT, WHERE, GROUP BY</a>
+    <a href="chapter-15.html#sql-basics-select-where-group-by-order-by"><span class="sec-num">15.2</span> SQL Basics: SELECT, WHERE, GROUP BY, ORDER BY</a>
     <a href="chapter-15.html#sql-joins"><span class="sec-num">15.3</span> SQL JOINs</a>
     <a href="chapter-15.html#window-functions"><span class="sec-num">15.4</span> Window Functions</a>
     <a href="chapter-15.html#common-data-science-sql-patterns"><span class="sec-num">15.5</span> Common Data Science SQL Patterns</a>
     <a href="chapter-15.html#warehouse-schema-design"><span class="sec-num">15.6</span> Warehouse Schema Design</a>
-    <a href="chapter-15.html#nosql-when-relational-is-not-enough"><span class="sec-num">15.7</span> NoSQL: When Relational Isn&rsquo;t Enough</a>
+    <a href="chapter-15.html#nosql-when-relational-is-not-enough"><span class="sec-num">15.7</span> NoSQL: When Relational Is Not Enough</a>
     <a href="chapter-15.html#data-pipelines-etl-vs-elt-intro"><span class="sec-num">15.8</span> Big Data Concepts for Data Scientists</a>
   </div>
 </div>
-
 <!-- Chapter 16 -->
 <div class="toc-card theme-systems">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -835,14 +693,13 @@
     <a href="chapter-16.html" class="ch-goto">Read full chapter &rarr;</a>
     <a href="chapter-16.html#why-mlops-drift"><span class="sec-num">16.1</span> Why MLOps? The Drift Problem</a>
     <a href="chapter-16.html#the-end-to-end-ml-pipeline"><span class="sec-num">16.2</span> The End-to-End ML Pipeline</a>
-    <a href="chapter-16.html#experiment-tracking"><span class="sec-num">16.3</span> Experiment Tracking &amp; Model Registry</a>
+    <a href="chapter-16.html#experiment-tracking"><span class="sec-num">16.3</span> Experiment Tracking and Model Registry</a>
     <a href="chapter-16.html#deployment-patterns"><span class="sec-num">16.4</span> Deployment Patterns</a>
-    <a href="chapter-16.html#feature-stores-mlops"><span class="sec-num">16.5</span> Feature Stores &amp; Train-Serve Parity</a>
-    <a href="chapter-16.html#cicd-and-retraining"><span class="sec-num">16.6</span> CI/CD &amp; Retraining Triggers</a>
-    <a href="chapter-16.html#champion-challenger"><span class="sec-num">16.7</span> Champion/Challenger &amp; Rollback</a>
+    <a href="chapter-16.html#feature-stores-mlops"><span class="sec-num">16.5</span> Feature Stores and Train-Serve Parity</a>
+    <a href="chapter-16.html#cicd-and-retraining"><span class="sec-num">16.6</span> CI/CD and Retraining Triggers</a>
+    <a href="chapter-16.html#champion-challenger"><span class="sec-num">16.7</span> Champion/Challenger and Rollback</a>
   </div>
 </div>
-
 <!-- Chapter 17 -->
 <div class="toc-card theme-systems">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -859,10 +716,9 @@
     <a href="chapter-17.html#explainability-shap-lime-revisited"><span class="sec-num">17.3</span> Explainability (SHAP &amp; LIME Revisited)</a>
     <a href="chapter-17.html#adversarial-ml-model-security"><span class="sec-num">17.4</span> Adversarial ML &amp; Model Security</a>
     <a href="chapter-17.html#model-cards-documentation"><span class="sec-num">17.5</span> Model Cards &amp; Documentation</a>
-    <a href="chapter-17.html#governance-and-compliance"><span class="sec-num">17.6</span> Governance &amp; Compliance</a>
+    <a href="chapter-17.html#governance-and-compliance"><span class="sec-num">17.6</span> Governance and Compliance</a>
   </div>
 </div>
-
 <!-- Chapter 18 -->
 <div class="toc-card theme-interview">
   <div class="ch-header" onclick="this.closest('.toc-card').classList.toggle('expanded');">
@@ -875,27 +731,24 @@
   <div class="ch-sections">
     <a href="chapter-18.html" class="ch-goto">Read full chapter &rarr;</a>
     <a href="chapter-18.html#ml-concept-questions"><span class="sec-num">18.1</span> ML Concept Questions</a>
-    <a href="chapter-18.html#coding-and-sql-interview-questions"><span class="sec-num">18.2</span> Coding &amp; SQL Interview Questions</a>
+    <a href="chapter-18.html#coding-and-sql-interview-questions"><span class="sec-num">18.2</span> Coding and SQL Interview Questions</a>
     <a href="chapter-18.html#ml-system-design"><span class="sec-num">18.3</span> ML System Design</a>
-    <a href="chapter-18.html#statistics-and-ab-testing-questions"><span class="sec-num">18.4</span> Statistics &amp; A/B Testing Questions</a>
+    <a href="chapter-18.html#statistics-and-ab-testing-questions"><span class="sec-num">18.4</span> Statistics and A/B Testing Questions</a>
     <a href="chapter-18.html#behavioral-interview-questions"><span class="sec-num">18.5</span> Behavioral Interview Questions</a>
     <a href="chapter-18.html#ml-case-study-framework"><span class="sec-num">18.6</span> ML Case Study Framework</a>
     <a href="chapter-18.html#case-study-fraud-detection-pipeline"><span class="sec-num">18.7</span> Case Study: Fraud Detection Pipeline</a>
     <a href="chapter-18.html#case-study-search-ranking"><span class="sec-num">18.8</span> Case Study: Search Ranking</a>
     <a href="chapter-18.html#case-study-demand-forecasting"><span class="sec-num">18.9</span> Case Study: Demand Forecasting</a>
+    <a href="chapter-18.html#common-mistakes-reference"><span class="sec-num">18.10</span> Common Mistakes Reference</a>
   </div>
 </div>
-
 <!-- Closing & Bonus -->
 <a class="toc-card theme-bonus" href="conclusion.html" style="padding:20px 24px;"><div class="ch-num">Closing</div><div class="ch-title">Conclusion: Your ML Journey From Here</div></a>
 <a class="toc-card theme-bonus" href="bonus.html" style="padding:20px 24px;"><div class="ch-num">Bonus</div><div class="ch-title">Bonus: LeetCode Problem Index</div></a>
 </div>
-
-
 <div class="disclaimer">
 <strong>Disclaimer:</strong> Portions of this book were written with the assistance of AI tools. While every effort has been made to ensure accuracy, readers should verify critical information independently. If you spot any errors, please reach out &mdash; corrections are always welcome.
 </div>
-
 <div class="site-footer">
   <p>&copy; 2026 Hariram Subramanian Gopal &middot; <a href="index.html">Data to Decisions</a></p>
 </div>

@@ -11,11 +11,23 @@
 </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="description" content="RL powers game-playing AI, robotics and the RLHF technique used to align modern LLMs." />
   <meta name="author" content="Hariram Subramanian Gopal" />
   <title>Chapter 12: Reinforcement Learning | Data to Decisions</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231d4ed8%22/%3E%3Ctext x=%2232%22 y=%2243%22 font-family=%22Georgia,serif%22 font-size=%2232%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22%3EDD%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
   <script>
-  window.MathJax = { svg: { fontCache: 'local' } };
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]'], ['$$', '$$']],
+      processEscapes: true,
+      macros: { R: '\\mathbb{R}', E: '\\mathbb{E}', Var: '\\operatorname{Var}', Cov: '\\operatorname{Cov}', argmax: '\\operatorname*{arg\\,max}', argmin: '\\operatorname*{arg\\,min}' }
+    },
+    svg: { fontCache: 'global', scale: 1, minScale: 0.6, mtextInheritFont: true },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
   (function () {
     var srcs = [
       'mathjax/tex-svg-full.js',
@@ -32,17 +44,15 @@
     })(0);
   })();
   </script>
+  <script src="book.js" defer></script>
 </head>
-<body>
+<body class="chapter">
 <div class="chapter-nav">
   <a href="chapter-11.html">&larr; Chapter 11: NLP and LLMs</a>
   <a href="index.html" class="nav-home">Home</a>
   <a href="chapter-13.html">Chapter 13: Time Series and Forecasting &rarr;</a>
 </div>
-<h1 id="chapter-12-reinforcement-learning">Chapter 12: Reinforcement
-
-Learning</h1>
-
+<h1 id="chapter-12-reinforcement-learning">Chapter 12: Reinforcement Learning</h1>
 <div class="lab-card">
   <div class="lab-card-header">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5l4 7H5l4-7V3z"/><path d="M3 21h18"/><circle cx="12" cy="16" r="1"/></svg>
@@ -53,106 +63,38 @@ Learning</h1>
     <a href="labs/ch11_reinforcement_learning.html" target="_blank">Lab 1: Q-Learning Grid World</a><a href="labs/advanced_rl.html" target="_blank">Lab 2: Policy Gradient vs Q-Learning</a>
   </div>
 </div>
-
-
+<div class="tldr"><div class="tldr-label">In a nutshell</div><ul>
+<li>Reinforcement learning (RL) learns by trial and error: an agent acts, collects rewards and adjusts its policy to maximize long-term return.</li>
+<li>It rests on the Markov decision process (MDP) and the Bellman equations, which say how good states and actions are.</li>
+<li>Two algorithm families: value-based (Q-learning, SARSA, DQN) and policy-based (REINFORCE, actor-critic, PPO) — PPO also powers RLHF for LLMs.</li>
+<li>You will learn to frame problems as RL, read the core update rules and choose an exploration strategy.</li>
+</ul></div>
 <h2 id="chapter-scope-9">12.0 Chapter Scope</h2>
-
-<p>Reinforcement learning is the branch of ML where an agent learns by
-
-interacting with an environment — taking actions, receiving rewards, and
-
-adjusting its policy to maximize long-term return. It powers
-
-game-playing AI, robotics, and the RLHF alignment technique used to
-
-train modern LLMs.</p>
-
+<p class="story-hook">A small delivery robot must learn to reach its charging dock before its battery dies. Nobody can write down the right move for every corridor and battery level, so it experiments: each step costs a little, hitting an obstacle costs more, and docking earns a big reward. Thousands of attempts later it has a strategy no one programmed. That is reinforcement learning.</p>
+<p>RL powers game-playing AI, robotics and the RLHF technique used to align modern LLMs.</p>
 <p><strong>What you will learn:</strong></p>
-
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
 <th>Section</th>
-
 <th>Topic</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
-<tr>
-
-<td>12.1</td>
-
-<td>RL framework: agent, environment, reward, policy</td>
-
-</tr>
-
-<tr>
-
-<td>12.2</td>
-
-<td>Markov chains and Markov Decision Processes (MDPs)</td>
-
-</tr>
-
-<tr>
-
-<td>12.3</td>
-
-<td>Value functions and Bellman equations</td>
-
-</tr>
-
-<tr>
-
-<td>12.4</td>
-
-<td>Q-Learning and SARSA</td>
-
-</tr>
-
-<tr>
-
-<td>12.5</td>
-
-<td>Policy gradient methods (REINFORCE)</td>
-
-</tr>
-
-<tr>
-
-<td>12.6</td>
-
-<td>Actor-Critic, PPO, and modern RL (RLHF, DPO)</td>
-
-</tr>
-
-<tr>
-
-<td>12.7</td>
-
-<td>Exploration vs. exploitation</td>
-
-</tr>
-
+<tr><td><a href="#rl-framework-and-key-concepts">12.1</a></td><td>RL framework: agent, environment, reward, policy</td></tr>
+<tr><td><a href="#markov-chains-and-mdps">12.2</a></td><td>Markov chains and Markov decision processes (MDPs)</td></tr>
+<tr><td><a href="#value-functions-and-the-bellman-equations">12.3</a></td><td>Value functions and the Bellman equations</td></tr>
+<tr><td><a href="#q-learning-and-sarsa">12.4</a></td><td>Q-learning, SARSA and DQN</td></tr>
+<tr><td><a href="#policy-gradient-methods">12.5</a></td><td>Policy gradient methods (REINFORCE)</td></tr>
+<tr><td><a href="#actor-critic-ppo-and-modern-rl">12.6</a></td><td>Actor-critic, PPO and modern RL (RLHF, DPO)</td></tr>
+<tr><td><a href="#exploration-vs-exploitation">12.7</a></td><td>Exploration vs. exploitation</td></tr>
 </tbody>
-
 </table>
-
-<p><strong>Prerequisites:</strong> Probability and expectations (Chapter
-
-2), neural networks (Chapter 10).</p>
-
-<h3 style="color:#4f46e5; margin-top:28px;">12.0.1 The Lay of the Land</h3>
-
-<p>Before diving in, here is how the major RL methods relate to each other. Every section in this chapter maps to a branch below.</p>
-
+</div>
+<p><strong>Prerequisites:</strong> probability and expected value (Chapter 1) and neural networks (Chapter 10). Section 11.7 (fine-tuning and alignment) complements 12.6.</p>
+<h3 id="the-lay-of-the-land">12.0.1 The Lay of the Land</h3>
+<p>How the major RL methods relate — each section of this chapter maps to a branch:</p>
 <svg viewBox="0 0 620 340" style="display:block; margin:20px auto; max-width:600px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Taxonomy of reinforcement learning methods">
 <defs>
   <marker id="tax-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker>
@@ -163,15 +105,12 @@ train modern LLMs.</p>
   .tax-s  { font-family:system-ui,sans-serif; font-size:9.5px; fill:#64748b; }
   .tax-ex { font-family:system-ui,sans-serif; font-size:8.5px; fill:#94a3b8; font-style:italic; }
 </style>
-
 <!-- Root -->
 <rect x="215" y="5" width="190" height="34" rx="8" fill="#6366f1"/>
 <text x="310" y="27" text-anchor="middle" class="tax-h">RL Methods</text>
-
 <!-- Level 1 split -->
 <line x1="265" y1="39" x2="145" y2="72" stroke="#6366f1" stroke-width="1.4"/>
 <line x1="355" y1="39" x2="475" y2="72" stroke="#6366f1" stroke-width="1.4"/>
-
 <!-- Model-Free -->
 <rect x="55" y="72" width="180" height="30" rx="7" fill="#3b82f6"/>
 <text x="145" y="92" text-anchor="middle" class="tax-h">Model-Free</text>
@@ -180,320 +119,125 @@ train modern LLMs.</p>
 <text x="475" y="92" text-anchor="middle" class="tax-h">Model-Based</text>
 <text x="475" y="117" text-anchor="middle" class="tax-s">Learn/use environment model</text>
 <text x="475" y="130" text-anchor="middle" class="tax-ex">AlphaZero, MuZero, Dyna-Q</text>
-
 <!-- Model-Free split -->
 <line x1="95" y1="102" x2="55" y2="148" stroke="#3b82f6" stroke-width="1.2"/>
 <line x1="195" y1="102" x2="265" y2="148" stroke="#3b82f6" stroke-width="1.2"/>
-
 <!-- Value-Based box -->
 <rect x="2" y="148" width="130" height="30" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.3"/>
 <text x="67" y="168" text-anchor="middle" class="tax-b" fill="#1e40af">Value-Based</text>
 <text x="67" y="186" text-anchor="middle" class="tax-s">Learn Q(s,a), act greedily</text>
-<text x="67" y="199" text-anchor="middle" class="tax-ex">11.4 Q-Learning, SARSA, DQN</text>
-
+<text x="67" y="199" text-anchor="middle" class="tax-ex">12.4 Q-Learning, SARSA, DQN</text>
 <!-- Policy-Based box -->
 <rect x="190" y="148" width="150" height="30" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.3"/>
 <text x="265" y="168" text-anchor="middle" class="tax-b" fill="#166534">Policy-Based</text>
 <text x="265" y="186" text-anchor="middle" class="tax-s">Optimize policy directly</text>
-
 <!-- Policy split -->
 <line x1="225" y1="178" x2="185" y2="215" stroke="#22c55e" stroke-width="1.1"/>
 <line x1="310" y1="178" x2="350" y2="215" stroke="#22c55e" stroke-width="1.1"/>
-
 <!-- Pure Policy Gradient -->
 <rect x="120" y="215" width="130" height="28" rx="6" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.2"/>
 <text x="185" y="234" text-anchor="middle" class="tax-b" fill="#166534">Policy Gradient</text>
-<text x="185" y="252" text-anchor="middle" class="tax-s">11.5 REINFORCE</text>
-
+<text x="185" y="252" text-anchor="middle" class="tax-s">12.5 REINFORCE</text>
 <!-- Actor-Critic -->
 <rect x="285" y="215" width="140" height="28" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.2"/>
 <text x="355" y="234" text-anchor="middle" class="tax-b" fill="#92400e">Actor-Critic</text>
 <text x="355" y="252" text-anchor="middle" class="tax-s">Policy + Value combined</text>
-
 <!-- Actor-Critic children -->
 <line x1="315" y1="243" x2="280" y2="275" stroke="#f59e0b" stroke-width="1.1"/>
 <line x1="395" y1="243" x2="430" y2="275" stroke="#f59e0b" stroke-width="1.1"/>
-
 <rect x="215" y="275" width="110" height="26" rx="5" fill="#fffbeb" stroke="#f59e0b" stroke-width="1"/>
 <text x="270" y="293" text-anchor="middle" class="tax-b" fill="#92400e">A2C / A3C</text>
-
 <rect x="370" y="275" width="120" height="26" rx="5" fill="#fffbeb" stroke="#f59e0b" stroke-width="1"/>
 <text x="430" y="293" text-anchor="middle" class="tax-b" fill="#92400e">PPO</text>
-<text x="430" y="314" text-anchor="middle" class="tax-s">11.6 RLHF, DPO</text>
-
+<text x="430" y="314" text-anchor="middle" class="tax-s">12.6 RLHF, DPO</text>
 <!-- Foundation labels -->
 <rect x="2" y="310" width="190" height="24" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="0.8"/>
-<text x="97" y="326" text-anchor="middle" class="tax-s" fill="#475569">MDP foundation: 11.2 | Bellman: 11.3</text>
-
+<text x="97" y="326" text-anchor="middle" class="tax-s" fill="#475569">MDP foundation: 12.2 | Bellman: 12.3</text>
 <rect x="430" y="310" width="185" height="24" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="0.8"/>
-<text x="522" y="326" text-anchor="middle" class="tax-s" fill="#475569">Exploration strategies: 11.7</text>
+<text x="522" y="326" text-anchor="middle" class="tax-s" fill="#475569">Exploration strategies: 12.7</text>
 </svg>
-
 <hr />
-
-<h2 id="rl-framework-and-key-concepts">12.1 RL Framework and Key
-
-Concepts</h2>
-
+<h2 id="rl-framework-and-key-concepts">12.1 RL Framework and Key Concepts</h2>
 <h3 id="what-it-is-11">12.1.1 What It Is</h3>
-
-<ul>
-
-<li><strong>RL</strong>: learn a <strong>policy / sequence of
-
-actions</strong> by interacting with an environment.</li>
-
-<li>Goal: maximize <strong>long-term reward</strong> in an
-
-<strong>uncertain</strong> setting.</li>
-
-<li>Unlike classification/regression:
-
-<ul>
-
-<li>classification <span class="math inline">\(\to\)</span> label</li>
-
-<li>regression <span class="math inline">\(\to\)</span> number</li>
-
-<li>RL <span class="math inline">\(\to\)</span> action sequence over
-
-time</li>
-
-</ul></li>
-
-<li>Standard formalism: <strong>MDP</strong> = states, actions, rewards,
-
-transitions.</li>
-
-<li>Core tension: <strong>exploration vs exploitation</strong>.</li>
-
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> RL optimizes decisions over time, not one-shot
-
-predictions.</p>
-
+<p>RL learns a <strong>policy</strong> — a rule for choosing actions — by interacting with an environment, to maximize long-term reward under uncertainty. Classification outputs a label and regression a number (Chapter 5); RL outputs a <em>sequence of actions</em> and is never told the right answer, only a reward that often comes late. The standard formalism is the <strong>Markov decision process (MDP)</strong>: states, actions, rewards and transitions.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> RL optimizes decisions over time, not one-shot predictions.</p>
 </blockquote>
-
-<div style="border-left:4px solid #f59e0b; padding:12px 16px; background:#fffbeb; border-radius:6px; margin:16px 0; font-size:0.92rem;">
-<strong style="color:#92400e;">Where RL is used today</strong>
-<ul style="margin:8px 0 0 0; padding-left:18px; line-height:1.7;">
-<li><strong>Game AI</strong> &mdash; AlphaGo, AlphaZero, OpenAI Five (Dota 2)</li>
-<li><strong>Robotics</strong> &mdash; grasping, locomotion, drone navigation</li>
-<li><strong>LLM alignment</strong> &mdash; RLHF tunes ChatGPT &amp; Claude using human preferences as reward</li>
-<li><strong>Recommendation systems</strong> &mdash; YouTube, TikTok optimize watch-time over sessions, not single clicks</li>
-<li><strong>Autonomous driving</strong> &mdash; lane changes, intersection negotiation</li>
-</ul>
+<div class="practical-example">
+<div class="pe-label">Where RL is used today</div>
+<p><strong>Game AI</strong> (AlphaGo, AlphaZero, OpenAI Five), <strong>robotics</strong> (grasping, locomotion, drones), <strong>LLM alignment</strong> (RLHF for chat models such as ChatGPT and Claude; 12.6.3), <strong>recommendation</strong> over whole sessions (Chapter 9) and <strong>autonomous driving</strong> (lane changes, intersections).</p>
 </div>
-
 <figure class="rich-figure">
-
 <img src="figures/generated/11_reinforcement_learning/agent_environment_loop.svg" alt="Reinforcement learning loop: agent takes an action, environment returns next state and reward, policy improves over time">
-
 <figcaption>
-
 Reinforcement learning loop: agent takes an action, environment returns next state and reward, policy improves over time
-
 </figcaption>
-
 </figure>
-
 <h3 id="key-concepts-and-formulas-10">12.1.2 Key Concepts and Formulas</h3>
-
 <h4 id="core-definitions-3">Core definitions</h4>
-
+<div class="table-wrap">
 <table>
-
 <colgroup>
-
 <col style="width: 50%" />
-
 <col style="width: 50%" />
-
 </colgroup>
-
 <thead>
-
 <tr>
-
 <th>Term</th>
-
 <th>Meaning</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>Agent</strong></td>
-
 <td>Decision-maker</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Environment</strong></td>
-
 <td>World the agent interacts with</td>
-
 </tr>
-
 <tr>
-
 <td><strong>State</strong> <span class="math inline">\(S_t\)</span></td>
-
 <td>Current situation at time <span
-
 class="math inline">\(t\)</span></td>
-
 </tr>
-
 <tr>
-
 <td><strong>Action</strong> <span
-
 class="math inline">\(A_t\)</span></td>
-
 <td>Choice made at time <span class="math inline">\(t\)</span></td>
-
 </tr>
-
 <tr>
-
 <td><strong>Reward</strong> <span
-
 class="math inline">\(R_{t+1}\)</span></td>
-
 <td>Feedback after action</td>
-
 </tr>
-
 <tr>
-
 <td><strong>MDP</strong></td>
-
 <td>RL model with states, actions, rewards, transitions</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Markov property</strong></td>
-
 <td>Next state depends only on current state + action</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Return</strong> <span
-
 class="math inline">\(G_t\)</span></td>
-
 <td>Discounted cumulative future reward</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
+</div>
+<p>The agent maximizes the <strong>return</strong>, the discounted sum of future rewards:</p>
 <p><span class="math display">\[
-
-G_t = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1}
-
+G_t = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1} = R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3} + \cdots
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(\gamma \in [0,1)\)</span> = discount factor (how much future rewards are worth), <span class="math inline">\(R_{t+k+1}\)</span> = reward at step <span class="math inline">\(t+k+1\)</span>.</p>
-
-<ul>
-
-<li><span class="math inline">\(\gamma \in [0,1)\)</span>: discount
-
-factor</li>
-
-<li><span class="math inline">\(k=0\)</span>: next reward</li>
-
-<li>Larger <span class="math inline">\(\gamma\)</span> <span
-
-class="math inline">\(\to\)</span> more long-term focus</li>
-
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> RL cares about discounted future reward, not
-
-just immediate payoff.</p>
-
-</blockquote>
-
-<p>Tiny example:</p>
-
-<ul>
-
-<li><span class="math inline">\(R_{t+1}=1,\ R_{t+2}=2,\ R_{t+3}=5,\
-
-\gamma=0.5\)</span></li>
-
-</ul>
-
+<p><strong>Where:</strong> <span class="math inline">\(\gamma \in [0, 1)\)</span> = discount factor; <span class="math inline">\(R_{t+k+1}\)</span> = the reward <span class="math inline">\(k + 1\)</span> steps ahead. A <span class="math inline">\(\gamma\)</span> near 0 makes the agent short-sighted; near 1, it values delayed payoffs.</p>
+<p><em>Tiny example:</em> with <span class="math inline">\(R_{t+1} = 1\)</span>, <span class="math inline">\(R_{t+2} = 2\)</span>, <span class="math inline">\(R_{t+3} = 5\)</span> and <span class="math inline">\(\gamma = 0.5\)</span>:</p>
 <p><span class="math display">\[
-
-G_t = R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3}
-
-= 1 + 0.5(2) + 0.5^2(5)
-
-= 3.25
-
+G_t = 1 + 0.5(2) + 0.5^2(5) = 3.25
 \]</span></p>
-
 <h4 id="how-the-interaction-works">How the interaction works</h4>
-
-<p>Timing convention:</p>
-
-<p><span class="math display">\[
-
-S_t,\ A_t,\ R_{t+1},\ S_{t+1}
-
-\]</span></p>
-
-<p>At each step:</p>
-
-<ol type="1">
-
-<li>observe <span class="math inline">\(S_t\)</span></li>
-
-<li>choose <span class="math inline">\(A_t\)</span></li>
-
-<li>receive <span class="math inline">\(R_{t+1}\)</span> and <span
-
-class="math inline">\(S_{t+1}\)</span></li>
-
-</ol>
-
-<p>Experience tuple:</p>
-
-<p><span class="math display">\[
-
-(s, a, r, s&#39;)
-
-\]</span></p>
-
-<p>or shorthand</p>
-
-<p><span class="math display">\[
-
-[S_t, A_t, S_{t+1}]
-
-\]</span></p>
-
+<p>At each step the agent observes <span class="math inline">\(S_t\)</span>, chooses <span class="math inline">\(A_t\)</span>, then receives <span class="math inline">\(R_{t+1}\)</span> and <span class="math inline">\(S_{t+1}\)</span>. One step of experience is the tuple <span class="math inline">\((S_t, A_t, R_{t+1}, S_{t+1})\)</span>, often written <span class="math inline">\((s, a, r, s')\)</span>.</p>
 <svg viewBox="0 0 520 160" style="display:block; margin:20px auto; max-width:500px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RL agent-environment interaction loop">
 <defs><marker id="rl-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <!-- Environment -->
@@ -515,181 +259,17 @@ class="math inline">\(S_{t+1}\)</span></li>
 <!-- Tuple -->
 <text x="270" y="158" text-anchor="middle" font-family="system-ui" font-size="9" fill="#64748b" font-style="italic">Experience tuple: (S_t, A_t, R_t+1, S_t+1)</text>
 </svg>
-
-<blockquote>
-
-<p><strong>Key:</strong> Reward is indexed <span
-
-class="math inline">\(R_{t+1}\)</span> because it is the consequence of
-
-<span class="math inline">\((S_t, A_t)\)</span>.</p>
-
+<blockquote class="key-point">
+<p><strong>Key:</strong> Reward is indexed <span class="math inline">\(R_{t+1}\)</span> because it is the consequence of <span class="math inline">\((S_t, A_t)\)</span>.</p>
 </blockquote>
-
-<h4 id="markov-decision-process-intuition">Markov Decision Process
-
-intuition</h4>
-
-<p>Markov property:</p>
-
+<h4 id="markov-decision-process-intuition">Markov Decision Process intuition</h4>
+<p>The <strong>Markov property</strong> says the next state depends only on the current state and action:</p>
 <p><span class="math display">\[
-
-P(S_{t+1} \mid S_t, A_t, S_{t-1}, S_{t-2}, \dots) = P(S_{t+1} \mid S_t,
-
-A_t)
-
+P(S_{t+1} \mid S_t, A_t, S_{t-1}, S_{t-2}, \dots) = P(S_{t+1} \mid S_t, A_t)
 \]</span></p>
-
-<ul>
-
-<li>Current state is a <strong>sufficient summary</strong> of past.</li>
-
-<li>Why useful:
-
-<ul>
-
-<li>simplifies modeling</li>
-
-<li>enables dynamic programming</li>
-
-<li>enables caching/value estimation by state</li>
-
-</ul></li>
-
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> In an MDP, history matters only through the
-
-current state representation.</p>
-
-</blockquote>
-
-<h4 id="rewards-over-time">Rewards over time</h4>
-
-<p>Standard discounted return:</p>
-
-<p><span class="math display">\[
-
-G_t = R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3} + \cdots
-
-\]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(G_t\)</span> = discounted return from step <span class="math inline">\(t\)</span>, <span class="math inline">\(\gamma \in [0,1)\)</span> = discount factor.</p>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th><span class="math inline">\(\gamma\)</span></th>
-
-<th>Behavior</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>Close to <span class="math inline">\(0\)</span></td>
-
-<td>Short-sighted; immediate rewards dominate</td>
-
-</tr>
-
-<tr>
-
-<td>Close to <span class="math inline">\(1\)</span></td>
-
-<td>Long-term focused</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<ul>
-
-<li>Use smaller <span class="math inline">\(\gamma\)</span> if immediate
-
-outcome dominates.</li>
-
-<li>Use larger <span class="math inline">\(\gamma\)</span> if delayed
-
-payoff matters.</li>
-
-</ul>
-
+<p>In words: the current state summarizes the past, which lets us store values per state and use dynamic programming.</p>
 <h4 id="policy-search-approaches">Policy search approaches</h4>
-
-<table>
-
-<colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-</colgroup>
-
-<thead>
-
-<tr>
-
-<th>Approach</th>
-
-<th>Idea</th>
-
-<th>Limitation / Note</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td><strong>Brute force</strong></td>
-
-<td>Search all policies</td>
-
-<td>Infeasible quickly</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Policy gradients</strong></td>
-
-<td>Optimize policy directly</td>
-
-<td>Common with neural nets</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Value-function methods</strong></td>
-
-<td>Estimate value of states / actions, act greedily from values</td>
-
-<td>Core RL family</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
+<p>Three ways to search for a good policy: <strong>brute force</strong> (try every policy — quickly infeasible), <strong>policy gradients</strong> (optimize the policy directly; 12.5) and <strong>value-function methods</strong> (estimate the value of states and actions, then act greedily; 12.3–12.4).</p>
 <svg viewBox="0 0 340 140" style="display:block; margin:20px auto; max-width:320px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RL search space: brute force, policy gradient, value function">
 <rect x="105" y="5" width="130" height="30" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
 <text x="170" y="25" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="700" fill="#5b21b6">Search Space</text>
@@ -703,221 +283,51 @@ payoff matters.</li>
 <rect x="235" y="75" width="100" height="30" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
 <text x="285" y="94" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#166534">Value function</text>
 </svg>
-
 <h3 id="example-walkthrough-11">12.1.3 Example / Walkthrough</h3>
-
-<p>Robot navigation task:</p>
-
+<p>Back to the delivery robot from the opening:</p>
+<div class="table-wrap">
 <table>
-
 <thead>
-
 <tr>
-
 <th>Component</th>
-
 <th>Example</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td><strong>State</strong> <span class="math inline">\(S_t\)</span></td>
-
 <td>room, battery level, hallway blocked/open</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Action</strong> <span
-
 class="math inline">\(A_t\)</span></td>
-
 <td>left, right, forward, wait</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Reward</strong> <span
-
 class="math inline">\(R_{t+1}\)</span></td>
-
 <td><span class="math inline">\(+100\)</span> goal, <span
-
 class="math inline">\(-1\)</span> per step, <span
-
 class="math inline">\(-20\)</span> obstacle</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
-<p>Example step:</p>
-
+</div>
+<p>One step looks like this:</p>
 <p><span class="math display">\[
-
-S_t = \text{(room 2, low battery, hallway open)}
-
+\begin{aligned}
+S_t &amp;= \text{(room 2, low battery, hallway open)} \\
+A_t &amp;= \text{move forward} \\
+R_{t+1} &amp;= -1 \\
+S_{t+1} &amp;= \text{(room 3, low battery, hallway open)}
+\end{aligned}
 \]</span></p>
-
-<p><span class="math display">\[
-
-A_t = \text{move forward}
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-R_{t+1} = -1,\quad S_{t+1} = \text{(room 3, low battery, hallway open)}
-
-\]</span></p>
-
-<ul>
-
-<li>Shortcut may look worse immediately.</li>
-
-<li>If it reaches charger faster, it can still have higher
-
-<strong>cumulative reward</strong>.</li>
-
-</ul>
-
-<p>Task types:</p>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Type</th>
-
-<th>Examples</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td><strong>Episodic</strong></td>
-
-<td>chess, reaching a target</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Continuous</strong></td>
-
-<td>trading, music selection</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<h3 id="key-takeaways-16">12.1.4 Key Takeaways</h3>
-
-<ul>
-
-<li>RL learns a <strong>sequence of actions</strong>.</li>
-
-<li>Core loop: <strong>state <span class="math inline">\(\to\)</span>
-
-action <span class="math inline">\(\to\)</span> reward + next
-
-state</strong>.</li>
-
-<li>RL is usually modeled as an <strong>MDP</strong>.</li>
-
-<li><strong>Markov property</strong>: no extra history needed beyond
-
-current state (+ action).</li>
-
-<li>Optimize <strong>cumulative discounted reward</strong>.</li>
-
-<li>Main search styles: <strong>brute force, policy gradient,
-
-value-function</strong>.</li>
-
-</ul>
-
-<h3 id="common-pitfalls-23">12.1.5 Common Pitfalls</h3>
-
-<ul>
-
-<li>Treating RL as one-shot prediction.</li>
-
-<li>Ignoring <strong>exploration</strong>.</li>
-
-<li>Forgetting reward timing: <span
-
-class="math inline">\(R_{t+1}\)</span> follows <span
-
-class="math inline">\((S_t, A_t)\)</span>.</li>
-
-<li>Using a state that violates the intended Markov assumption.</li>
-
-<li>Focusing only on immediate reward.</li>
-
-<li>Underestimating brute-force policy explosion.</li>
-
-</ul>
-
+<p>A shortcut may look worse at first yet earn a higher <strong>cumulative reward</strong> by reaching the charger sooner. The task is <strong>episodic</strong> — it ends at the dock, like a chess game; <strong>continuing</strong> tasks such as trading never end, one reason <span class="math inline">\(\gamma\)</span> stays below 1.</p>
 <hr />
-
 <h2 id="markov-chains-and-mdps">12.2 Markov Chains and MDPs</h2>
-
 <h3 id="what-it-is-12">12.2.1 What It Is</h3>
-
-<p>Imagine you’re modeling how users move between pages on a website, or
-
-how weather evolves day to day. You could track the entire history — but
-
-that gets intractable fast. Markov chains offer a beautiful
-
-simplification: <em>assume the future depends only on where you are now,
-
-not how you got here.</em></p>
-
-<p>This “memoryless” assumption is unrealistic in the real world, but
-
-surprisingly powerful in practice. Markov chains underpin PageRank,
-
-recommendation engines, and reinforcement learning.</p>
-
-<ul>
-
-<li><strong>Markov chain</strong>: next-state distribution depends only
-
-on current state</li>
-
-<li><strong>MDP (Markov Decision Process)</strong>: adds actions and
-
-rewards — the foundation of RL</li>
-
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> A Markov chain models probabilistic state
-
-transitions; an MDP adds decisions.</p>
-
-</blockquote>
-
+<p>Imagine modeling how users move between web pages, or how weather changes day to day. Tracking the whole history quickly becomes intractable, so a Markov chain simplifies: <em>the future depends only on where you are now, not on how you got there.</em> This memoryless assumption is rarely exactly true, yet it underpins PageRank, recommendation engines and RL.</p>
+<p>A <strong>Markov chain</strong> describes random transitions between states; an <strong>MDP</strong> adds actions and rewards — decisions — and is the foundation of RL.</p>
 <svg viewBox="0 0 380 160" style="display:block; margin:20px auto; max-width:360px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Markov chain two-state transition diagram">
 <defs><marker id="mc-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <circle cx="100" cy="55" r="30" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
@@ -933,467 +343,27 @@ transitions; an MDP adds decisions.</p>
 <text x="190" y="115" text-anchor="middle" font-family="system-ui" font-size="9" fill="#334155">Row i of transition matrix P = out-probabilities from state i</text>
 <text x="190" y="132" text-anchor="middle" font-family="system-ui" font-size="9" fill="#334155">∑ⱼ Pᵢⱼ = 1 for every row i</text>
 </svg>
-
 <figure class="rich-figure">
-
 <img src="figures/generated/11_reinforcement_learning/markov_chain_mdp.svg" alt="Markov Chain weather example with transition probabilities, and MDP grid-world with states, actions, rewards and discount factor">
-
 <figcaption>
-
 Left: Markov Chain weather example — transition probabilities between Sunny/Cloudy/Rainy states. Right: MDP grid-world — adding actions, rewards, and a discount factor to a Markov chain creates an MDP.
-
 </figcaption>
-
 </figure>
-
 <h3 id="key-concepts-and-formulas-11">12.2.2 Key Concepts and Formulas</h3>
-
-<h4 id="core-definitions-4">Core definitions</h4>
-
-<table>
-
-<colgroup>
-
-<col style="width: 50%" />
-
-<col style="width: 50%" />
-
-</colgroup>
-
-<thead>
-
-<tr>
-
-<th>Term</th>
-
-<th>Meaning</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td><strong>Markov chain</strong></td>
-
-<td>Next-state distribution depends only on current state</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Markov property</strong></td>
-
-<td>Future <span class="math inline">\(\perp\)</span> past given
-
-present</td>
-
-</tr>
-
-<tr>
-
-<td><strong>1st-order chain</strong></td>
-
-<td>Depends only on current state</td>
-
-</tr>
-
-<tr>
-
-<td><strong>2nd-order chain</strong></td>
-
-<td>Depends on current + previous state</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Transition matrix</strong></td>
-
-<td>Matrix of state-to-state probabilities</td>
-
-</tr>
-
-<tr>
-
-<td><strong>State vector</strong></td>
-
-<td>Current probability distribution over states</td>
-
-</tr>
-
-<tr>
-
-<td><strong>MDP</strong></td>
-
-<td>Markov chain + actions (+ rewards)</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
 <h4 id="formal-view">Formal view</h4>
-
-<p><strong>Notation:</strong> <span class="math inline">\(X_t\)</span> = state at time <span class="math inline">\(t\)</span>, <span class="math inline">\(P_{ij}\)</span> = transition probability from state <span class="math inline">\(i\)</span> to state <span class="math inline">\(j\)</span>, <span class="math inline">\(\pi_t\)</span> = state distribution (row vector) at time <span class="math inline">\(t\)</span>, <span class="math inline">\(P\)</span> = transition matrix.</p>
-
+<p>For a chain of states <span class="math inline">\(X_t\)</span>, the Markov property reads:</p>
 <p><span class="math display">\[
-
-P(X_{t+1}\mid X_t, X_{t-1}, \dots, X_0)=P(X_{t+1}\mid X_t)
-
+P(X_{t+1} \mid X_t, X_{t-1}, \dots, X_0) = P(X_{t+1} \mid X_t)
 \]</span></p>
-
-<p>Transition matrix entry:</p>
-
+<p>The <strong>transition matrix</strong> <span class="math inline">\(P\)</span> holds the one-step probabilities. We use the <em>row convention</em> (row = current state, column = next state), so every row sums to 1:</p>
 <p><span class="math display">\[
-
-P_{ij}=P(X_{t+1}=j\mid X_t=i)
-
+P_{ij} = P(X_{t+1} = j \mid X_t = i), \qquad \sum_j P_{ij} = 1
 \]</span></p>
-
-<p>Row-stochastic convention:</p>
-
+<p>The <strong>state distribution</strong> <span class="math inline">\(\mathbf{x}_t\)</span> is a row vector of state probabilities at time <span class="math inline">\(t\)</span> (often written <span class="math inline">\(\pi\)</span>; we keep <span class="math inline">\(\pi\)</span> for the policy). One step is a vector–matrix product:</p>
 <p><span class="math display">\[
-
-\sum_j P_{ij}=1.
-
+\mathbf{x}_{t+1} = \mathbf{x}_t P, \qquad \mathbf{x}_t = \mathbf{x}_0 P^t
 \]</span></p>
-
-<p>State distribution as row vector:</p>
-
-<p><span class="math display">\[
-
-\pi_t=\begin{bmatrix}
-
-P(X_t=1) &amp; P(X_t=2) &amp; \cdots &amp; P(X_t=n)
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p>Update rules:</p>
-
-<p><span class="math display">\[
-
-\pi_{t+1}=\pi_t P
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-\pi_t=\pi_0 P^t
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-\pi_{t+n}=\pi_t P^n
-
-\]</span></p>
-
-<ul>
-
-<li><span class="math inline">\((P^n)_{ij}\)</span> = probability of
-
-being in state <span class="math inline">\(j\)</span> after <span
-
-class="math inline">\(n\)</span> steps from state <span
-
-class="math inline">\(i\)</span>.</li>
-
-</ul>
-
-<p>RL version:</p>
-
-<p><span class="math display">\[
-
-S_{t+1} \perp \{S_{t-1}, S_{t-2}, \ldots\} \mid (a, S_t)
-
-\]</span></p>
-
-<blockquote>
-
-<p><strong>Key:</strong> In RL, action appears because next state
-
-depends on both current state and chosen action.</p>
-
-</blockquote>
-
-<h4 id="worked-example-2">Worked example</h4>
-
-<p>States: <strong>Mainland, Samui</strong></p>
-
-<p><span class="math display">\[
-
-P=
-
-\begin{bmatrix}
-
-0.6 &amp; 0.4 \\
-
-0.3 &amp; 0.7
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p>Initial distribution:</p>
-
-<p><span class="math display">\[
-
-\pi_0=
-
-\begin{bmatrix}
-
-1 &amp; 0
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p>After one step:</p>
-
-<p><span class="math display">\[
-
-\pi_1=\pi_0 P=
-
-\begin{bmatrix}
-
-0.6 &amp; 0.4
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p>After two steps:</p>
-
-<p><span class="math display">\[
-
-P^2=
-
-\begin{bmatrix}
-
-0.48 &amp; 0.52 \\
-
-0.39 &amp; 0.61
-
-\end{bmatrix}
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-\pi_2=\pi_0 P^2=
-
-\begin{bmatrix}
-
-0.48 &amp; 0.52
-
-\end{bmatrix}
-
-\]</span></p>
-
-<ul>
-
-<li>From Mainland, probability of Samui after 2 steps =</li>
-
-</ul>
-
-<p><span class="math display">\[
-
-(P^2)_{12}=0.52
-
-\]</span></p>
-
-<h4 id="interpreting-the-transition-matrix">Interpreting the transition
-
-matrix</h4>
-
-<p>This section uses <strong>row-stochastic</strong> convention:</p>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Item</th>
-
-<th>Meaning</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td>Row <span class="math inline">\(i\)</span></td>
-
-<td>current state</td>
-
-</tr>
-
-<tr>
-
-<td>Column <span class="math inline">\(j\)</span></td>
-
-<td>next state</td>
-
-</tr>
-
-<tr>
-
-<td><span class="math inline">\(P_{ij}\)</span></td>
-
-<td>probability of <span class="math inline">\(i \to j\)</span></td>
-
-</tr>
-
-<tr>
-
-<td>Row sum</td>
-
-<td>must equal 1</td>
-
-</tr>
-
-<tr>
-
-<td>Update</td>
-
-<td><span class="math inline">\(\pi_{t+1}=\pi_t P\)</span></td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<p>Alternative convention: <strong>column-stochastic</strong></p>
-
-<p><span class="math display">\[
-
-\pi_{t+1}=P\pi_t
-
-\]</span></p>
-
-<ul>
-
-<li>Both are valid; be consistent.</li>
-
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> Most Markov-chain mistakes are row/column
-
-orientation mistakes.</p>
-
-</blockquote>
-
-<h4 id="important-related-ideas">Important related ideas</h4>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Idea</th>
-
-<th>Summary</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td><strong>First-order</strong></td>
-
-<td>Standard Markov assumption</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Second-order</strong></td>
-
-<td>More context, more complexity</td>
-
-</tr>
-
-<tr>
-
-<td><strong>Stationary distribution</strong></td>
-
-<td><span class="math inline">\(\pi=\pi P\)</span></td>
-
-</tr>
-
-<tr>
-
-<td><strong>MDP</strong></td>
-
-<td>Markov chain + actions (+ rewards)</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<h4 id="practical-notes-limitations">Practical notes / limitations</h4>
-
-<ul>
-
-<li>Real processes may be only <strong>approximately
-
-Markov</strong>.</li>
-
-<li>Fixes:
-
-<ul>
-
-<li>use <strong>higher-order</strong> chain</li>
-
-<li>redefine <strong>state</strong> to include needed context</li>
-
-</ul></li>
-
-<li>Plain Markov chain: <strong>no decisions</strong></li>
-
-<li>MDP: <strong>decisions + rewards</strong></li>
-
-</ul>
-
-<h4 id="transition-matrix-and-state-update">Transition matrix and state
-
-update</h4>
-
-<p>General propagation view:</p>
-
-<p><span class="math display">\[
-
-\text{next state} = T \cdot \text{current state}
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-\text{End State}_{N \times 1} = \text{Transition Probabilities}_{N
-
-\times N} \cdot \text{Initial State}_{N \times 1}
-
-\]</span></p>
-
+<p><strong>Where:</strong> <span class="math inline">\(P^t\)</span> = <span class="math inline">\(P\)</span> multiplied by itself <span class="math inline">\(t\)</span> times; <span class="math inline">\((P^n)_{ij}\)</span> = probability of reaching state <span class="math inline">\(j\)</span> in <span class="math inline">\(n\)</span> steps from state <span class="math inline">\(i\)</span>.</p>
 <svg viewBox="0 0 440 50" style="display:block; margin:20px auto; max-width:420px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="State distribution times transition matrix yields next distribution">
 <defs><marker id="sd-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker></defs>
 <rect x="5" y="8" width="110" height="32" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
@@ -1405,477 +375,125 @@ update</h4>
 <rect x="325" y="8" width="110" height="32" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
 <text x="380" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#166534">Next dist</text>
 </svg>
-
-<h4 id="st-order-vs.-2nd-order">1st-order vs. 2nd-order</h4>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Type</th>
-
-<th>Depends on</th>
-
-<th>Tradeoff</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<tr>
-
-<td><strong>1st-order</strong></td>
-
-<td>current state</td>
-
-<td>simple, less context</td>
-
-</tr>
-
-<tr>
-
-<td><strong>2nd-order</strong></td>
-
-<td>current + previous</td>
-
-<td>richer, more parameters</td>
-
-</tr>
-
-</tbody>
-
-</table>
-
-<ul>
-
-<li>Higher order can capture context.</li>
-
-<li>Downsides: <strong>state-space explosion</strong>, <strong>data
-
-sparsity</strong>, overfitting risk.</li>
-
-</ul>
-
+<p>Some texts use column vectors instead (columns sum to 1, <span class="math inline">\(\mathbf{x}_{t+1} = P\mathbf{x}_t\)</span>). Both are valid; mixing them is not.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> Most Markov-chain mistakes are row/column orientation mistakes.</p>
+</blockquote>
+<p>In an MDP the transitions also depend on the action: <span class="math inline">\(P(s' \mid s, a)\)</span>.</p>
+<h4 id="worked-example-2">Worked example</h4>
+<p>Tourists move between Mainland and Samui, starting on the mainland (<span class="math inline">\(\mathbf{x}_0 = [1, 0]\)</span>):</p>
+<p><span class="math display">\[
+P = \begin{bmatrix} 0.6 &amp; 0.4 \\ 0.3 &amp; 0.7 \end{bmatrix}, \qquad P^2 = \begin{bmatrix} 0.48 &amp; 0.52 \\ 0.39 &amp; 0.61 \end{bmatrix}
+\]</span></p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathbf{x}_1 &amp;= \mathbf{x}_0 P = \begin{bmatrix} 0.6 &amp; 0.4 \end{bmatrix} \\
+\mathbf{x}_2 &amp;= \mathbf{x}_0 P^2 = \begin{bmatrix} 0.48 &amp; 0.52 \end{bmatrix}
+\end{aligned}
+\]</span></p>
+<p>After two steps the tourist is on Samui with probability <span class="math inline">\((P^2)_{12} = 0.52\)</span>. Run long enough, the chain settles into its <strong>stationary distribution</strong> <span class="math inline">\(\mathbf{x}^{*} = \mathbf{x}^{*} P\)</span> — here <span class="math inline">\([3/7,\ 4/7] \approx [0.43,\ 0.57]\)</span>, whatever the start.</p>
+<h4 id="st-order-vs.-2nd-order">1st-order vs. 2nd-order</h4>
+<p>A <strong>first-order</strong> chain conditions on the current state only: simple, but it can miss context. A <strong>second-order</strong> chain also uses the previous state: richer, but the state space explodes and estimates get sparse. Since real processes are rarely exactly Markov, the fixes are a higher order or a richer state.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> If a first-order chain fails, try a richer state design before blindly increasing the order.</p>
+</blockquote>
 <h3 id="example-walkthrough-12">12.2.3 Example / Walkthrough</h3>
-
-<h4 id="example-1-sleep-run-ice-cream">Example 1: Sleep, Run, Ice
-
-Cream</h4>
-
-<p>States:</p>
-
-<ul>
-
-<li>Sleep</li>
-
-<li>Run</li>
-
-<li>Ice Cream</li>
-
-</ul>
-
-<p>Transition matrix:</p>
-
+<h4 id="example-1-sleep-run-ice-cream">Example 1: Sleep, Run, Ice Cream</h4>
+<p>Someone’s day moves between three activities; rows (today) and columns (tomorrow) are ordered Sleep, Run, Ice Cream:</p>
 <p><span class="math display">\[
-
-T =
-
-\begin{bmatrix}
-
-0.2 &amp; 0.6 &amp; 0.2 \\
-
-0.1 &amp; 0.6 &amp; 0.3 \\
-
-0.2 &amp; 0.7 &amp; 0.1
-
-\end{bmatrix}
-
+P = \begin{bmatrix} 0.2 &amp; 0.6 &amp; 0.2 \\ 0.1 &amp; 0.6 &amp; 0.3 \\ 0.2 &amp; 0.7 &amp; 0.1 \end{bmatrix}
 \]</span></p>
-
-<ul>
-
-<li>Each row must sum to 1.</li>
-
-<li>If current state is definitely Sleep:</li>
-
-</ul>
-
-<p><span class="math display">\[
-
-x =
-
-\begin{bmatrix}
-
-1 \\
-
-0 \\
-
-0
-
-\end{bmatrix}
-
-\]</span></p>
-
-<ul>
-
-<li>Use either <span class="math inline">\(Tx\)</span> or <span
-
-class="math inline">\(xT\)</span> <strong>consistent with
-
-orientation</strong>.</li>
-
-<li>Sanity check: result must match Sleep row/column transitions.</li>
-
-</ul>
-
-<h4 id="example-2-thailand-tourist-movement">Example 2: Thailand tourist
-
-movement</h4>
-
-<p>States:</p>
-
-<ul>
-
-<li>Mainland</li>
-
-<li>Samui</li>
-
-<li>Phangan</li>
-
-</ul>
-
-<p>Workflow:</p>
-
+<p>If today is Sleep, <span class="math inline">\(\mathbf{x}_0 = [1, 0, 0]\)</span>, so <span class="math inline">\(\mathbf{x}_1 = \mathbf{x}_0 P = [0.2, 0.6, 0.2]\)</span> (the Sleep row) and <span class="math inline">\(\mathbf{x}_2 = \mathbf{x}_1 P = [0.14, 0.62, 0.24]\)</span>. Each sums to 1. Multiplying the other way round returns the Sleep <em>column</em>, <span class="math inline">\([0.2, 0.1, 0.2]\)</span>, which sums to 0.5 — the classic orientation bug.</p>
+<h4 id="example-2-thailand-tourist-movement">Example 2: Thailand tourist movement</h4>
+<p>With three states (Mainland, Samui, Phangan), estimate <span class="math inline">\(P\)</span> by counting observed moves and normalizing each row. The chance of being on the mainland after three days is the Mainland entry of <span class="math inline">\(\mathbf{x}_3 = \mathbf{x}_0 P^3\)</span>.</p>
+<h4 id="example-3-music-notes-and-higher-order-chains">Example 3: Music notes and higher-order chains</h4>
+<p>A first-order melody model predicts the next note from the current one. A second-order model uses note pairs as states — with notes A, D and G, nine states (AA, AD, …, GG): more context, far more probabilities to estimate.</p>
+<h4 id="practical-workflow-transition-model-selection">Practical workflow: transition-model selection</h4>
 <ol type="1">
-
-<li>define states</li>
-
-<li>build transition matrix <span class="math inline">\(T\)</span></li>
-
-<li>choose orientation</li>
-
-<li>propagate with powers of <span class="math inline">\(T\)</span></li>
-
+<li>Split the sequences into training and validation sets.</li>
+<li>Fit first-, second- and third-order models.</li>
+<li>Compare them on validation data (e.g. held-out likelihood) and keep the best — higher order is not automatically better.</li>
+<li>Predict with <span class="math inline">\(\mathbf{x}_{t+1} = \mathbf{x}_t P\)</span>.</li>
 </ol>
-
-<p><span class="math display">\[
-
-x_1 = T x_0
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-x_2 = T^2 x_0
-
-\]</span></p>
-
-<p><span class="math display">\[
-
-x_3 = T^3 x_0
-
-\]</span></p>
-
-<ul>
-
-<li>Mainland probability after 3 days = Mainland entry of <span
-
-class="math inline">\(x_3\)</span>.</li>
-
-</ul>
-
-<h4 id="example-3-music-notes-and-higher-order-chains">Example 3: Music
-
-notes and higher-order chains</h4>
-
-<ul>
-
-<li>1st-order: next note depends only on current note.</li>
-
-<li>2nd-order: use note pairs as states.</li>
-
-</ul>
-
-<p>Examples of expanded states:</p>
-
-<ul>
-
-<li><p>AA, AD, AG</p></li>
-
-<li><p>DD, DA, DG</p></li>
-
-<li><p>GG, GA, GD</p></li>
-
-<li><p>Benefit: more context</p></li>
-
-<li><p>Cost: many more states + sparse estimates</p></li>
-
-</ul>
-
-<blockquote>
-
-<p><strong>Key:</strong> If first-order fails, try richer state design
-
-before blindly increasing order.</p>
-
-</blockquote>
-
-<h4 id="practical-workflow-transition-model-selection">Practical
-
-workflow: transition-model selection</h4>
-
-<ol type="1">
-
-<li>split data into train / validation</li>
-
-<li>build 1st-, 2nd-, 3rd-order models</li>
-
-<li>evaluate on validation</li>
-
-<li>select best</li>
-
-<li>compute next state via transition matrix</li>
-
-</ol>
-
-<p><span class="math display">\[
-
-\text{next state} = T \cdot \text{current state}
-
-\]</span></p>
-
-<ul>
-
-<li>Do not assume higher-order is better.</li>
-
-<li>“Memoryless” does <strong>not</strong> mean independent over
-
-time.</li>
-
-</ul>
-
+<p>“Memoryless” does <strong>not</strong> mean independent over time: tomorrow still depends on today, just not on anything earlier.</p>
 <hr />
-
-<h2 id="value-functions-and-the-bellman-equations">12.3 Value Functions
-
-and the Bellman Equations</h2>
-
-<p>The central question in RL: <em>how good is it to be in a given
-
-state?</em> Value functions answer this by estimating the expected
-
-long-term reward.</p>
-
-<div style="border-left:4px solid #f59e0b; padding:12px 16px; background:#fffbeb; border-radius:6px; margin:16px 0; font-size:0.92rem;">
-<strong style="color:#92400e;">Practical example &mdash; Maze navigation</strong><br>
-Imagine a mouse in a maze. V(s) answers: &ldquo;How close is this cell to the cheese?&rdquo; Q(s, a) answers: &ldquo;If I turn right <em>here</em>, how close does that get me?&rdquo;
-High-value cells are near the cheese; low-value cells are dead ends. The Bellman equation propagates cheese-proximity backward through the maze, one step at a time.
+<h2 id="value-functions-and-the-bellman-equations">12.3 Value Functions and the Bellman Equations</h2>
+<p>The central question in RL is <em>how good is it to be in a given state?</em> Value functions answer it with the expected long-term reward.</p>
+<div class="practical-example">
+<div class="pe-label">Practical example — maze navigation</div>
+<p>For a mouse in a maze, <span class="math inline">\(V(s)\)</span> answers “how close is this cell to the cheese?” and <span class="math inline">\(Q(s, a)\)</span> “if I turn right <em>here</em>, how close does that get me?” The Bellman equation propagates cheese-proximity backward through the maze, one step at a time.</p>
 </div>
-
-<blockquote>
-
-<p><strong>Key:</strong> Value functions let an agent plan ahead without
-
-simulating every future path.</p>
-
+<blockquote class="key-point">
+<p><strong>Key:</strong> Value functions let an agent plan ahead without simulating every future path.</p>
 </blockquote>
-
 <h3 id="state-value-function-vs">12.3.1 State Value Function V(s)</h3>
-
-<p>The <strong>state value function</strong> <span
-
-class="math inline">\(V^\pi(s)\)</span> is the expected return when
-
-starting in state <span class="math inline">\(s\)</span> and following
-
-policy <span class="math inline">\(\pi\)</span>:</p>
-
+<p>The <strong>state value function</strong> <span class="math inline">\(V^\pi(s)\)</span> is the expected return when starting in state <span class="math inline">\(s\)</span> and following policy <span class="math inline">\(\pi\)</span>:</p>
 <p><span class="math display">\[
-
-V^\pi(s) = \mathbb{E}_\pi\left[ G_t \mid S_t = s \right] =
-
-\mathbb{E}_\pi\left[ \sum_{k=0}^{\infty} \gamma^k R_{t+k+1} \mid S_t = s
-
-\right]
-
+V^\pi(s) = \mathbb{E}_\pi\left[ G_t \mid S_t = s \right] = \mathbb{E}_\pi\left[ \sum_{k=0}^{\infty} \gamma^k R_{t+k+1} \,\middle|\, S_t = s \right]
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(G_t\)</span> = discounted return, <span class="math inline">\(\gamma\)</span> = discount factor, <span class="math inline">\(\pi\)</span> = policy being followed, <span class="math inline">\(R_{t+k+1}\)</span> = reward at future step <span class="math inline">\(t+k+1\)</span>.</p>
-
+<p><strong>Where:</strong> <span class="math inline">\(\pi\)</span> = the policy being followed, <span class="math inline">\(\mathbb{E}_\pi\)</span> = expectation over the trajectories it produces; other symbols as in 12.1.2.</p>
 <h3 id="action-value-function-qsa">12.3.2 Action Value Function Q(s,a)</h3>
-
-<p>The <strong>action value function</strong> <span
-
-class="math inline">\(Q^\pi(s, a)\)</span> is the expected return from
-
-state <span class="math inline">\(s\)</span>, taking action <span
-
-class="math inline">\(a\)</span> first, then following policy <span
-
-class="math inline">\(\pi\)</span>:</p>
-
+<p>The <strong>action value function</strong> <span class="math inline">\(Q^\pi(s, a)\)</span> is the expected return from taking action <span class="math inline">\(a\)</span> in state <span class="math inline">\(s\)</span>, then following <span class="math inline">\(\pi\)</span>:</p>
 <p><span class="math display">\[
-
 Q^\pi(s, a) = \mathbb{E}_\pi\left[ G_t \mid S_t = s, A_t = a \right]
-
 \]</span></p>
-
-<table style="border-collapse:collapse; margin:16px 0; font-size:0.92rem; width:100%; max-width:520px;">
-<thead><tr>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Function</th>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Meaning</th>
-</tr></thead>
-<tbody>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600;">V(s)</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">How good is being in state s?</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600;">Q(s, a)</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">How good is taking action a in state s?</td></tr>
-</tbody>
-</table>
-<div style="border-left:4px solid #6366f1; padding:8px 16px; background:#f8fafc; border-radius:6px; margin:8px 0; font-size:0.9em; line-height:1.8;">
-<strong>Relationship:</strong><br>
-V(s) = max<sub>a</sub> Q(s, a) &ensp;<span style="color:#64748b;">(optimal policy)</span><br>
-V(s) = Σ<sub>a</sub> π(a|s) Q(s,a) &ensp;<span style="color:#64748b;">(arbitrary policy π)</span>
-</div>
-
-
+<p>So <span class="math inline">\(V\)</span> rates being in a state and <span class="math inline">\(Q\)</span> rates taking a particular action there. They are linked:</p>
+<p><span class="math display">\[
+V^\pi(s) = \sum_a \pi(a \mid s)\, Q^\pi(s, a), \qquad V^*(s) = \max_a Q^*(s, a)
+\]</span></p>
+<p>In words: a state’s value is the policy-weighted average of its action values; under the optimal policy (marked <span class="math inline">\(^*\)</span>) it is the best action’s value.</p>
 <h3 id="the-bellman-equations">12.3.3 The Bellman Equations</h3>
-
-<p>The Bellman equations express value functions recursively — the value
-
-of a state is the immediate reward plus the discounted value of the next
-
-state:</p>
-
-<p><strong>Bellman equation for V:</strong></p>
-
+<p>The Bellman equations make values recursive: a state’s value is the immediate reward plus the discounted value of where you land next.</p>
+<p><strong>Bellman equation for <span class="math inline">\(V^\pi\)</span>:</strong></p>
 <p><span class="math display">\[
-
-V^\pi(s) = \sum_a \pi(a \mid s) \sum_{s&#39;} P(s&#39; \mid s, a)\left[
-
-R(s, a, s&#39;) + \gamma V^\pi(s&#39;) \right]
-
+V^\pi(s) = \sum_a \pi(a \mid s) \sum_{s'} P(s' \mid s, a) \left[ R(s, a, s') + \gamma V^\pi(s') \right]
 \]</span></p>
-
-<p><strong>Bellman optimality equation:</strong></p>
-
+<p><strong>Where:</strong> <span class="math inline">\(\pi(a \mid s)\)</span> = probability that the policy picks <span class="math inline">\(a\)</span> in <span class="math inline">\(s\)</span>, <span class="math inline">\(P(s' \mid s, a)\)</span> = transition probability, <span class="math inline">\(R(s, a, s')\)</span> = immediate reward.</p>
+<p><strong>Bellman optimality equations:</strong></p>
 <p><span class="math display">\[
-
-V^*(s) = \max_a \sum_{s&#39;} P(s&#39; \mid s, a)\left[ R(s, a, s&#39;)
-
-+ \gamma V^*(s&#39;) \right]
-
+V^*(s) = \max_a \sum_{s'} P(s' \mid s, a) \left[ R(s, a, s') + \gamma V^*(s') \right]
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(\pi(a \mid s)\)</span> = action probability under policy <span class="math inline">\(\pi\)</span>, <span class="math inline">\(P(s' \mid s,a)\)</span> = transition probability, <span class="math inline">\(R(s,a,s')\)</span> = immediate reward.</p>
-
 <p><span class="math display">\[
-
-Q^*(s, a) = \sum_{s&#39;} P(s&#39; \mid s, a)\left[ R(s, a, s&#39;) +
-
-\gamma \max_{a&#39;} Q^*(s&#39;, a&#39;) \right]
-
+Q^*(s, a) = \sum_{s'} P(s' \mid s, a) \left[ R(s, a, s') + \gamma \max_{a'} Q^*(s', a') \right]
 \]</span></p>
-
-<div style="border-left:4px solid #6366f1; padding:12px 16px; background:#f8fafc; border-radius:6px; margin:16px 0; font-family:system-ui, sans-serif;">
-<strong style="color:#4f46e5;">V*(s)</strong><br>
-<span style="color:#334155;">&nbsp;&nbsp;= max over actions <em>a</em> of:</span><br>
-<span style="color:#334155;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;immediate reward R(s, a, s')</span><br>
-<span style="color:#334155;">&nbsp;&nbsp;&nbsp;&nbsp;+ γ × V*(s') &nbsp;<em style="color:#64748b;">(discounted best future)</em></span><br><br>
-<span style="color:#64748b; font-size:0.9em;">This recursive structure is the key to dynamic programming in RL.</span>
-</div>
-
-<p>The optimal policy is simply:</p>
-
+<p>In words: a state’s best value is the best action’s expected reward plus the discounted best value of the next state. Dynamic programming — and, without a model, Q-learning — exploits this recursion. Once <span class="math inline">\(Q^*\)</span> is known, the optimal policy is simply</p>
 <p><span class="math display">\[
-
-\pi^*(s) = \arg\max_a Q^*(s, a)
-
+\pi^*(s) = \argmax_a Q^*(s, a)
 \]</span></p>
-
-<h3 id="temporal-difference-td-learning">12.3.4 Temporal Difference (TD)
-
-Learning</h3>
-
-<p>In model-free RL, we don’t know the transition probabilities <span
-
-class="math inline">\(P(s&#39;\mid s,a)\)</span>. TD methods estimate
-
-value functions from experience:</p>
-
-<p><strong>TD(0) update:</strong></p>
-
+<h3 id="temporal-difference-td-learning">12.3.4 Temporal Difference (TD) Learning</h3>
+<p>In model-free RL we do not know <span class="math inline">\(P(s' \mid s, a)\)</span>. <strong>Temporal-difference (TD)</strong> methods learn from experience instead, nudging each estimate toward a bootstrapped target:</p>
 <p><span class="math display">\[
-
-V(S_t) \leftarrow V(S_t) + \alpha \left[ \underbrace{R_{t+1} + \gamma
-
-V(S_{t+1})}_{\text{TD target}} - V(S_t) \right]
-
+V(S_t) \leftarrow V(S_t) + \alpha \Big[ \underbrace{R_{t+1} + \gamma V(S_{t+1})}_{\text{TD target}} - V(S_t) \Big]
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(\alpha\)</span> = learning rate (step size), the bracketed term is the TD error.</p>
-
-<p>The term in brackets is the <strong>TD error</strong>: how much the
-
-current estimate differs from the bootstrapped estimate.</p>
-
+<p><strong>Where:</strong> <span class="math inline">\(\alpha\)</span> = learning rate (step size); the bracket is the <strong>TD error</strong> <span class="math inline">\(\delta_t\)</span> — the gap between the estimate and a target made of one real reward plus the estimated value of the next state.</p>
 <hr />
-
 <h2 id="q-learning-and-sarsa">12.4 Q-Learning and SARSA</h2>
-
-<p>These are the two most fundamental model-free, value-based RL
-
-algorithms.</p>
-
-<div style="border-left:4px solid #f59e0b; padding:12px 16px; background:#fffbeb; border-radius:6px; margin:16px 0; font-size:0.92rem;">
-<strong style="color:#92400e;">Practical example &mdash; Warehouse robot</strong><br>
-A robot in a warehouse must learn to fetch packages from shelves. Each shelf location is a <strong>state</strong>, movement directions are <strong>actions</strong>, and successfully delivering a package gives +10 reward while bumping into a wall gives &minus;1.
-<strong>Q-Learning:</strong> maintains a lookup table &ldquo;from shelf A3, going left is worth 7.2 on average.&rdquo; Over thousands of trips, this table converges to the optimal route.
-<strong>SARSA:</strong> the robot also factors in the fact that it <em>actually</em> explores randomly sometimes &mdash; so it learns a slightly more cautious route that avoids narrow corridors where a random move could cause a collision.
+<p>These are the two most fundamental model-free, value-based RL algorithms.</p>
+<div class="practical-example">
+<div class="pe-label">Practical example — warehouse robot</div>
+<p>A warehouse robot fetches packages: shelf locations are states, moves are actions, a delivery earns +10 and bumping into a wall −1. <strong>Q-learning</strong> fills in a table — “from shelf A3, going left is worth 7.2” — that converges to the optimal route. <strong>SARSA</strong> also accounts for its own random exploratory moves, so it learns a more cautious route that avoids narrow corridors.</p>
 </div>
-
 <h3 id="q-learning-off-policy">12.4.1 Q-Learning (Off-Policy)</h3>
-
-<p>Q-Learning learns the optimal action-value function <span
-
-class="math inline">\(Q^*\)</span> directly, regardless of the current
-
-policy being followed:</p>
-
+<p>Q-learning learns the optimal action-value function <span class="math inline">\(Q^*\)</span> directly, whatever policy is used to explore:</p>
 <p><span class="math display">\[
-
-Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ R_{t+1} + \gamma
-
-\max_{a&#39;} Q(S_{t+1}, a&#39;) - Q(S_t, A_t) \right]
-
+Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ R_{t+1} + \gamma \max_{a'} Q(S_{t+1}, a') - Q(S_t, A_t) \right]
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(\alpha\)</span> = learning rate, <span class="math inline">\(\gamma\)</span> = discount factor, <span class="math inline">\(\max_{a'} Q(S_{t+1}, a')\)</span> = best action-value in the next state (off-policy).</p>
-
-<div style="border-left:4px solid #8b5cf6; padding:12px 16px; background:#faf5ff; border-radius:6px; margin:16px 0; font-size:0.88rem; line-height:1.8;">
-<strong style="color:#5b21b6;">Algorithm: Q-Learning</strong><br><br>
-Initialize Q(s, a) = 0 for all s, a<br>
-<strong>For each</strong> episode:<br>
-&emsp;Initialize S<br>
-&emsp;<strong>For each</strong> step t:<br>
-&emsp;&emsp;Choose A from S using ε-greedy policy from Q<br>
-&emsp;&emsp;Take action A, observe R, S′<br>
-&emsp;&emsp;<strong style="color:#4f46e5;">Q(S, A) ← Q(S, A) + α[R + γ·max<sub>a</sub> Q(S′, a) − Q(S, A)]</strong><br>
-&emsp;&emsp;S ← S′<br>
-&emsp;&emsp;if S is terminal: break
+<p><strong>Where:</strong> <span class="math inline">\(\alpha\)</span> = learning rate, <span class="math inline">\(\gamma\)</span> = discount factor, <span class="math inline">\(\max_{a'} Q(S_{t+1}, a')\)</span> = the best action value in the next state.</p>
+<div class="callout callout-violet">
+<div class="callout-label">Algorithm: Q-learning</div>
+<ol>
+<li>Initialize <span class="math inline">\(Q(s, a) = 0\)</span> for all <span class="math inline">\(s, a\)</span>.</li>
+<li>For each episode, start in a state <span class="math inline">\(S\)</span> and repeat until <span class="math inline">\(S\)</span> is terminal:
+<ol type="a">
+<li>choose <span class="math inline">\(A\)</span> in <span class="math inline">\(S\)</span> with an <span class="math inline">\(\epsilon\)</span>-greedy policy on <span class="math inline">\(Q\)</span>;</li>
+<li>take <span class="math inline">\(A\)</span>, observe <span class="math inline">\(R\)</span> and <span class="math inline">\(S'\)</span>;</li>
+<li>move <span class="math inline">\(Q(S, A)\)</span> toward the target <span class="math inline">\(R + \gamma \max_a Q(S', a)\)</span> by step size <span class="math inline">\(\alpha\)</span> (the update above);</li>
+<li>set <span class="math inline">\(S \leftarrow S'\)</span>.</li>
+</ol>
+</li>
+</ol>
 </div>
-
-
-<p><strong>Why “off-policy”?</strong> Q-learning uses the
-
-<strong>maximum Q-value</strong> of the next state (greedy), regardless
-
-of what action the agent actually took. It learns the optimal policy
-
-even while exploring.</p>
-
+<p><strong>Why “off-policy”?</strong> The update uses the <strong>maximum</strong> Q-value of the next state, whatever action the agent takes next, so it learns the optimal policy even while exploring.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb385-1"><a href="#cb385-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb385-2"><a href="#cb385-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb385-3"><a href="#cb385-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Q-Learning for a simple grid world</span></span>
@@ -1901,45 +519,26 @@ even while exploring.</p>
 <span id="cb385-23"><a href="#cb385-23" aria-hidden="true" tabindex="-1"></a>        Q[state, action] <span class="op">+=</span> alpha <span class="op">*</span> td_error</span>
 <span id="cb385-24"><a href="#cb385-24" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb385-25"><a href="#cb385-25" aria-hidden="true" tabindex="-1"></a>        state <span class="op">=</span> next_state</span></code></pre></div>
-
 <h3 id="sarsa-on-policy">12.4.2 SARSA (On-Policy)</h3>
-
-<p>SARSA is the on-policy counterpart to Q-learning. It updates Q using
-
-the action <strong>actually taken</strong> in the next step, not the
-
-greedy best action:</p>
-
+<p>SARSA is the on-policy counterpart of Q-learning. It updates <span class="math inline">\(Q\)</span> with the action <strong>actually taken</strong> in the next state, not the greedy one:</p>
 <p><span class="math display">\[
-
-Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ R_{t+1} + \gamma
-
-Q(S_{t+1}, A_{t+1}) - Q(S_t, A_t) \right]
-
+Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \left[ R_{t+1} + \gamma Q(S_{t+1}, A_{t+1}) - Q(S_t, A_t) \right]
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(\alpha\)</span> = learning rate, <span class="math inline">\(\gamma\)</span> = discount factor, <span class="math inline">\(R_{t+1}\)</span> = reward after taking action <span class="math inline">\(A_t\)</span>, <span class="math inline">\(A_{t+1}\)</span> = the action actually taken in the next state (on-policy).</p>
-
-<p>Name: <strong>S</strong>tate, <strong>A</strong>ction,
-
-<strong>R</strong>eward, <strong>S</strong>tate, <strong>A</strong>ction
-
-&mdash; the tuple used in each update.</p>
-
-<div style="border-left:4px solid #8b5cf6; padding:12px 16px; background:#faf5ff; border-radius:6px; margin:16px 0; font-size:0.88rem; line-height:1.8;">
-<strong style="color:#5b21b6;">Algorithm: SARSA</strong><br><br>
-Initialize Q(s, a) = 0 for all s, a<br>
-<strong>For each</strong> episode:<br>
-&emsp;Initialize S<br>
-&emsp;Choose A from S using &epsilon;-greedy policy from Q<br>
-&emsp;<strong>For each</strong> step t:<br>
-&emsp;&emsp;Take action A, observe R, S&prime;<br>
-&emsp;&emsp;Choose A&prime; from S&prime; using &epsilon;-greedy policy from Q<br>
-&emsp;&emsp;<strong style="color:#4f46e5;">Q(S, A) &larr; Q(S, A) + &alpha;[R + &gamma;&middot;Q(S&prime;, A&prime;) &minus; Q(S, A)]</strong><br>
-&emsp;&emsp;S &larr; S&prime;, &ensp;A &larr; A&prime;<br>
-&emsp;&emsp;if S is terminal: break
+<p><strong>Where:</strong> <span class="math inline">\(A_{t+1}\)</span> = the action the current (exploring) policy actually picks in <span class="math inline">\(S_{t+1}\)</span>. The name lists the tuple each update uses: <strong>S</strong>tate, <strong>A</strong>ction, <strong>R</strong>eward, <strong>S</strong>tate, <strong>A</strong>ction.</p>
+<div class="callout callout-violet">
+<div class="callout-label">Algorithm: SARSA</div>
+<ol>
+<li>Initialize <span class="math inline">\(Q(s, a) = 0\)</span> for all <span class="math inline">\(s, a\)</span>.</li>
+<li>For each episode, start in <span class="math inline">\(S\)</span> and choose <span class="math inline">\(A\)</span> with an <span class="math inline">\(\epsilon\)</span>-greedy policy on <span class="math inline">\(Q\)</span>; repeat until <span class="math inline">\(S\)</span> is terminal:
+<ol type="a">
+<li>take <span class="math inline">\(A\)</span>, observe <span class="math inline">\(R\)</span> and <span class="math inline">\(S'\)</span>;</li>
+<li>choose <span class="math inline">\(A'\)</span> in <span class="math inline">\(S'\)</span> with the same <span class="math inline">\(\epsilon\)</span>-greedy policy;</li>
+<li>move <span class="math inline">\(Q(S, A)\)</span> toward the target <span class="math inline">\(R + \gamma Q(S', A')\)</span> by step size <span class="math inline">\(\alpha\)</span> (the update above);</li>
+<li>set <span class="math inline">\(S \leftarrow S'\)</span> and <span class="math inline">\(A \leftarrow A'\)</span>.</li>
+</ol>
+</li>
+</ol>
 </div>
-
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="im">import</span> numpy <span class="im">as</span> np
 
 <span class="co"># SARSA for the same grid world</span>
@@ -1967,121 +566,57 @@ alpha, gamma, epsilon <span class="op">=</span> <span class="fl">0.1</span>, <sp
 
         state  <span class="op">=</span> next_state
         action <span class="op">=</span> next_action            <span class="co"># carry A' forward</span></code></pre></div>
-
-<table style="border-collapse:collapse; margin:16px 0; width:auto;">
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">Q-learning:  Q(S,A) &larr; . + &gamma; &middot; max_a Q(S&#x27;, a)</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">&larr; greedy (off-policy)</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);"></td>
-</tr>
-<tr>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:600;">SARSA:</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">Q(S,A) &larr; . + &gamma; &middot; Q(S&#x27;, A&#x27;)</td>
-  <td style="padding:6px 14px; border-bottom:1px solid rgba(255,255,255,0.08);">&larr; actual action taken (on-policy)</td>
-</tr>
-</table>
-
-
+<p>Both loops use the classic Gym API; in Gymnasium, <code>reset()</code> returns <code>(obs, info)</code> and <code>step()</code> returns five values (<code>terminated</code> and <code>truncated</code> replace <code>done</code>).</p>
 <h3 id="q-learning-vs-sarsa">12.4.3 Q-Learning vs SARSA</h3>
-
+<div class="table-wrap">
 <table>
-
 <colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
+<col style="width: 28%" />
+<col style="width: 36%" />
+<col style="width: 36%" />
 </colgroup>
-
 <thead>
-
 <tr>
-
 <th></th>
-
-<th>Q-Learning</th>
-
+<th>Q-learning</th>
 <th>SARSA</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
 <td>Policy type</td>
-
 <td>Off-policy</td>
-
 <td>On-policy</td>
-
 </tr>
-
 <tr>
-
 <td>Next-state value</td>
-
-<td>max Q(S’, a)</td>
-
-<td>Q(S’, A’) — actual action</td>
-
+<td><span class="math inline">\(\max_a Q(S', a)\)</span> — greedy</td>
+<td><span class="math inline">\(Q(S', A')\)</span> — the action actually taken</td>
 </tr>
-
 <tr>
-
-<td>Risk of exploration</td>
-
+<td>Behavior while exploring</td>
 <td>More aggressive</td>
-
 <td>More conservative</td>
-
 </tr>
-
 <tr>
-
 <td>Best when</td>
-
-<td>Optimal policy is goal</td>
-
+<td>The optimal policy is the goal</td>
 <td>Safe behavior during learning matters</td>
-
 </tr>
-
 <tr>
-
-<td>Cliff walking analogy</td>
-
-<td>Falls off cliff while learning</td>
-
-<td>Stays away from cliff</td>
-
+<td>Cliff-walking example</td>
+<td>Learns the edge path, and falls off while exploring</td>
+<td>Learns a safer path away from the edge</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<h3 id="deep-q-networks-dqn">12.4.4 Deep Q-Networks (DQN)</h3>
-
-<p>For large or continuous state spaces, use a neural network to
-
-approximate Q:</p>
-
-<div style="border-left:4px solid #6366f1; padding:12px 16px; background:#f8fafc; border-radius:6px; margin:16px 0; font-size:0.92rem; line-height:1.8;">
-<strong>Input:</strong> state <em>s</em> (e.g. pixel array, feature vector)<br>
-<strong>Output:</strong> Q(s, a) for all actions a simultaneously<br><br>
-<strong style="color:#4f46e5;">DQN improvements over naive approach:</strong><br>
-<span style="color:#1e40af; font-weight:600;">1.</span> <strong>Experience replay:</strong> store (s, a, r, s′) in buffer, sample randomly<br>
-<span style="color:#1e40af; font-weight:600;">2.</span> <strong>Target network:</strong> separate frozen network for computing TD targets<br>
-&emsp;<span style="color:#64748b;">(updated every N steps to stabilize training)</span>
 </div>
-
-
+<h3 id="deep-q-networks-dqn">12.4.4 Deep Q-Networks (DQN)</h3>
+<p>For large or continuous state spaces, a neural network approximates <span class="math inline">\(Q\)</span>: it takes the state (pixels or a feature vector) and outputs <span class="math inline">\(Q(s, a)\)</span> for every action at once. Two tricks stabilize training:</p>
+<ol>
+<li><strong>Experience replay</strong> — store transitions <span class="math inline">\((s, a, r, s')\)</span> in a buffer and train on random samples, breaking the correlation between consecutive steps.</li>
+<li><strong>Target network</strong> — compute TD targets with a frozen copy of the network, refreshed every <span class="math inline">\(N\)</span> steps.</li>
+</ol>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb388-1"><a href="#cb388-1" aria-hidden="true" tabindex="-1"></a><span class="co"># DQN pseudocode structure</span></span>
 <span id="cb388-2"><a href="#cb388-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> DQN(nn.Module):</span>
 <span id="cb388-3"><a href="#cb388-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, state_dim, n_actions):</span>
@@ -2099,110 +634,41 @@ approximate Q:</p>
 <span id="cb388-15"><a href="#cb388-15" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. target = r + γ · max_a Q_target(s&#39;, a) · (1 - done)</span></span>
 <span id="cb388-16"><a href="#cb388-16" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. loss = MSE(Q_online(s, a), target)</span></span>
 <span id="cb388-17"><a href="#cb388-17" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Update Q_online; periodically copy to Q_target</span></span></code></pre></div>
-
 <hr />
-
 <h2 id="policy-gradient-methods">12.5 Policy Gradient Methods</h2>
-
-<p>Value-based methods (Q-learning) represent the policy indirectly
-
-through Q-values. <strong>Policy gradient</strong> methods directly
-
-parameterize and optimize the policy:</p>
-
+<p>Value-based methods represent the policy indirectly, through Q-values. <strong>Policy gradient</strong> methods parameterize the policy itself and optimize it directly:</p>
 <p><span class="math display">\[
-
-\pi_\theta(a \mid s) = P(\text{take action } a \mid \text{state } s;
-
-\theta)
-
+\pi_\theta(a \mid s) = P(\text{take action } a \mid \text{state } s;\ \theta)
 \]</span></p>
-
-<blockquote>
-
-<p><strong>Key:</strong> Policy gradients optimize the policy directly —
-
-useful when the action space is continuous or high-dimensional.</p>
-
+<p><strong>Where:</strong> <span class="math inline">\(\theta\)</span> = the policy’s parameters, for example neural-network weights.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> Policy gradients optimize the policy directly — useful when the action space is continuous or high-dimensional.</p>
 </blockquote>
-
 <h3 id="the-policy-gradient-theorem">12.5.1 The Policy Gradient Theorem</h3>
-
-<p>We want to maximize expected return <span
-
-class="math inline">\(J(\theta) = \mathbb{E}_{\tau \sim
-
-\pi_\theta}[G(\tau)]\)</span>. The gradient is:</p>
-
+<p>We want to maximize the expected return <span class="math inline">\(J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}[G(\tau)]\)</span> over trajectories <span class="math inline">\(\tau\)</span>. Its gradient is</p>
 <p><span class="math display">\[
-
-\nabla_\theta J(\theta) = \mathbb{E}_{\pi_\theta}\left[ \nabla_\theta
-
-\log \pi_\theta(A_t \mid S_t) \cdot G_t \right]
-
+\nabla_\theta J(\theta) = \mathbb{E}_{\pi_\theta}\left[ \nabla_\theta \log \pi_\theta(A_t \mid S_t) \, G_t \right]
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(\nabla_\theta\)</span> = gradient w.r.t. policy parameters <span class="math inline">\(\theta\)</span>, <span class="math inline">\(\log \pi_\theta(A_t \mid S_t)\)</span> = log-probability of the action taken (score function), <span class="math inline">\(G_t\)</span> = return from step <span class="math inline">\(t\)</span>.</p>
-
-<p><strong>Intuition:</strong> If an action led to high return, increase
-
-its probability. If it led to low return, decrease it. The <span
-
-class="math inline">\(\log \pi\)</span> term is the “score function” —
-
-how sensitive the log-probability is to <span
-
-class="math inline">\(\theta\)</span>.</p>
-
-<h3 id="reinforce-monte-carlo-policy-gradient">12.5.2 REINFORCE (Monte Carlo
-
-Policy Gradient)</h3>
-
-<div style="border-left:4px solid #8b5cf6; padding:12px 16px; background:#faf5ff; border-radius:6px; margin:16px 0; font-size:0.88rem; line-height:1.8;">
-<strong style="color:#5b21b6;">Algorithm: REINFORCE</strong><br><br>
-<strong>For each</strong> episode:<br>
-&emsp;Generate trajectory τ = (s₀, a₀, r₁, s₁, a₁, r₂, …)<br>
-&emsp;<strong>For each</strong> step t:<br>
-&emsp;&emsp;G<sub>t</sub> = Σ<sub>k=t</sub><sup>T</sup> γ<sup>k−t</sup> r<sub>k+1</sub> &ensp;<span style="color:#64748b;">← compute return</span><br>
-&emsp;&emsp;<strong style="color:#4f46e5;">θ ← θ + α · ∇<sub>θ</sub> log π<sub>θ</sub>(a<sub>t</sub>|s<sub>t</sub>) · G<sub>t</sub></strong> &ensp;<span style="color:#64748b;">← update params</span>
+<p><strong>Where:</strong> <span class="math inline">\(\nabla_\theta \log \pi_\theta(A_t \mid S_t)\)</span> = the <em>score function</em>, how the log-probability of the chosen action changes with <span class="math inline">\(\theta\)</span>; <span class="math inline">\(G_t\)</span> = return from step <span class="math inline">\(t\)</span>. <strong>Intuition:</strong> make actions that led to high returns more likely, and those that led to low returns less likely.</p>
+<h3 id="reinforce-monte-carlo-policy-gradient">12.5.2 REINFORCE (Monte Carlo Policy Gradient)</h3>
+<div class="callout callout-violet">
+<div class="callout-label">Algorithm: REINFORCE</div>
+<ol>
+<li>Run an episode with <span class="math inline">\(\pi_\theta\)</span>, producing <span class="math inline">\(\tau = (s_0, a_0, r_1, s_1, a_1, r_2, \dots, s_T)\)</span>.</li>
+<li>For each step <span class="math inline">\(t\)</span>: compute the return <span class="math inline">\(G_t = \sum_{k=t}^{T-1} \gamma^{k-t} r_{k+1}\)</span>, then update <span class="math inline">\(\theta \leftarrow \theta + \alpha\, \nabla_\theta \log \pi_\theta(a_t \mid s_t)\, G_t\)</span>.</li>
+</ol>
 </div>
-
-
-<p><strong>Problem:</strong> High variance because returns are sampled
-
-from full trajectories. <strong>Fix:</strong> Subtract a
-
-<strong>baseline</strong> (often the value function <span
-
-class="math inline">\(V(s)\)</span>):</p>
-
+<p><strong>Problem:</strong> returns sampled from whole episodes are noisy, so the gradient has high variance. <strong>Fix:</strong> subtract a <strong>baseline</strong>, usually the value function:</p>
 <p><span class="math display">\[
-
-\nabla_\theta J(\theta) \approx \nabla_\theta \log \pi_\theta(A_t \mid
-
-S_t) \cdot \underbrace{(G_t - V(S_t))}_{\text{advantage } A_t}
-
+\nabla_\theta J(\theta) \approx \nabla_\theta \log \pi_\theta(A_t \mid S_t) \, \underbrace{\big(G_t - V(S_t)\big)}_{\text{advantage } \hat{A}_t}
 \]</span></p>
-
-<blockquote>
-<p><strong>Key:</strong> REINFORCE proves the concept but suffers from high variance.
-The fix? Combine the policy with a value function &mdash; that&rsquo;s <strong>Actor-Critic</strong>,
-covered in Section 12.6.</p>
+<p>In words: credit an action for beating expectations, not merely for being part of a good episode. (The hat separates the advantage estimate <span class="math inline">\(\hat{A}_t\)</span> from the action <span class="math inline">\(A_t\)</span>.)</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> REINFORCE proves the concept but suffers from high variance; learning the baseline with a second network gives <strong>actor-critic</strong> methods (12.6).</p>
 </blockquote>
-
 <hr />
-
-<!-- ============================================================ -->
-<!-- 11.6 Actor-Critic, PPO, and Modern RL                        -->
-<!-- ============================================================ -->
-
 <h2 id="actor-critic-ppo-and-modern-rl">12.6 Actor-Critic, PPO, and Modern RL</h2>
-
-<p>REINFORCE works in principle, but its gradients are noisy &mdash; one lucky trajectory can mislead the update.
-Modern RL fixes this by splitting the work into two cooperating networks and adding stability tricks.
-This section traces the path from Actor-Critic to PPO and then to the RLHF / DPO pipelines behind today&rsquo;s LLMs.</p>
-
-<!-- Actor-Critic SVG diagram -->
+<p>REINFORCE’s gradients are noisy — one lucky trajectory can mislead an update. Modern RL splits the work between two cooperating networks and adds stability tricks, leading to PPO and the RLHF and DPO pipelines behind today’s LLMs.</p>
 <svg viewBox="0 0 500 210" style="display:block; margin:20px auto; max-width:480px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Actor-Critic architecture diagram">
 <defs>
   <marker id="ac-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker>
@@ -2212,91 +678,53 @@ This section traces the path from Actor-Critic to PPO and then to the RLHF / DPO
   .ac-b { font-family:system-ui,sans-serif; font-size:11px; font-weight:600; }
   .ac-s { font-family:system-ui,sans-serif; font-size:9.5px; fill:#64748b; }
 </style>
-
 <!-- Environment -->
 <rect x="175" y="5" width="150" height="36" rx="8" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.3"/>
 <text x="250" y="28" text-anchor="middle" class="ac-b" fill="#4338ca">Environment</text>
-
 <!-- State arrow down -->
 <line x1="250" y1="41" x2="250" y2="66" stroke="#6366f1" stroke-width="1.3" marker-end="url(#ac-a)"/>
 <text x="265" y="58" class="ac-s">s, r</text>
-
 <!-- State box -->
 <rect x="200" y="68" width="100" height="28" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
 <text x="250" y="87" text-anchor="middle" class="ac-b" fill="#334155">State s</text>
-
 <!-- Split to Actor and Critic -->
 <line x1="210" y1="96" x2="110" y2="130" stroke="#3b82f6" stroke-width="1.2"/>
 <line x1="290" y1="96" x2="390" y2="130" stroke="#22c55e" stroke-width="1.2"/>
-
 <!-- Actor -->
 <rect x="30" y="130" width="160" height="40" rx="8" fill="#3b82f6"/>
 <text x="110" y="148" text-anchor="middle" class="ac-h">Actor (policy &pi;)</text>
 <text x="110" y="163" text-anchor="middle" font-family="system-ui" font-size="9" fill="#bfdbfe">&ldquo;What action should I take?&rdquo;</text>
-
 <!-- Critic -->
 <rect x="310" y="130" width="160" height="40" rx="8" fill="#22c55e"/>
 <text x="390" y="148" text-anchor="middle" class="ac-h">Critic (value V)</text>
 <text x="390" y="163" text-anchor="middle" font-family="system-ui" font-size="9" fill="#bbf7d0">&ldquo;How good is this state?&rdquo;</text>
-
 <!-- Advantage arrow -->
 <line x1="310" y1="155" x2="200" y2="155" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#ac-a)"/>
 <text x="255" y="148" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#92400e">Advantage</text>
-
 <!-- Action arrow up to env -->
 <path d="M110,130 L110,23 L175,23" stroke="#3b82f6" stroke-width="1.2" fill="none" marker-end="url(#ac-a)"/>
 <text x="85" y="80" class="ac-s" fill="#1e40af">action a</text>
-
 <!-- TD error arrow -->
 <path d="M390,170 L390,195" stroke="#22c55e" stroke-width="1.2" fill="none" marker-end="url(#ac-a)"/>
 <text x="310" y="205" class="ac-s">TD error updates critic (minimize prediction error)</text>
-
 <text x="250" y="205" text-anchor="middle" font-family="system-ui" font-size="9" fill="#94a3b8" font-style="italic"></text>
 </svg>
-
 <h3 id="the-actor-critic-idea">12.6.1 The Actor-Critic Idea</h3>
-
-<p>Instead of waiting for a full episode (REINFORCE), use <strong>two networks</strong>:</p>
-
-<table style="border-collapse:collapse; margin:16px 0; font-size:0.92rem; width:100%; max-width:540px;">
-<thead><tr>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Component</th>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">What it does</th>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Analogy</th>
-</tr></thead>
-<tbody>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#1e40af;">Actor &pi;<sub>&theta;</sub></td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Picks actions (the policy)</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">A chef deciding what to cook</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600; color:#166534;">Critic V<sub>&phi;</sub></td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Rates how good the situation is</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">A food critic scoring each dish</td></tr>
-</tbody>
-</table>
-
-<p>The <strong>advantage</strong> tells the actor whether an action was better or worse than expected:</p>
-
+<p>Instead of waiting for a full episode, use two networks: the <strong>actor</strong> <span class="math inline">\(\pi_\theta\)</span> picks actions (a chef deciding what to cook) and the <strong>critic</strong> <span class="math inline">\(V_\phi\)</span> rates the situation (a food critic scoring each dish). The critic’s verdict becomes the <strong>advantage</strong> — was the action better or worse than expected?</p>
 <p><span class="math display">\[
 A(s_t, a_t) = \underbrace{r_{t+1} + \gamma V_\phi(s_{t+1})}_{\text{what actually happened}} - \underbrace{V_\phi(s_t)}_{\text{what was expected}}
 \]</span></p>
-
-<p><strong>Where:</strong> Positive advantage = &ldquo;better than expected&rdquo; &rarr; increase that action&rsquo;s probability. Negative = &ldquo;worse than expected&rdquo; &rarr; decrease it.</p>
-
-<div style="border-left:4px solid #f59e0b; padding:12px 16px; background:#fffbeb; border-radius:6px; margin:16px 0; font-size:0.92rem;">
-<strong style="color:#92400e;">Practical example &mdash; Robot arm grasping</strong><br>
-The <strong>actor</strong> outputs motor commands (joint angles). The <strong>critic</strong> predicts how likely the grasp will succeed from the current arm position.
-If the arm moves and grasps successfully (positive advantage), the actor strengthens that movement pattern.
-If it misses, the negative advantage steers the actor away from that trajectory &mdash; all without waiting for the end of a full episode.
+<p><strong>Where:</strong> <span class="math inline">\(V_\phi\)</span> = the critic’s value estimate (parameters <span class="math inline">\(\phi\)</span>). This one-step advantage is the TD error of 12.3.4: positive means “better than expected”, so the actor raises that action’s probability; negative lowers it.</p>
+<div class="practical-example">
+<div class="pe-label">Practical example — robot arm grasping</div>
+<p>The actor outputs motor commands; the critic predicts how likely the grasp is to succeed from the arm’s position. A good move earns a positive advantage and is reinforced, a miss a negative one — without waiting for the episode to end.</p>
 </div>
-
 <h3 id="ppo-proximal-policy-optimization">12.6.2 PPO: Proximal Policy Optimization</h3>
-
-<p>Vanilla policy gradient can make <em>huge</em> jumps that destroy a good policy.
-PPO&rsquo;s key insight: <strong>clip the update</strong> so the new policy can&rsquo;t stray too far from the old one.</p>
-
+<p>A plain policy-gradient step can be big enough to wreck a good policy. PPO <strong>clips the update</strong> so the new policy cannot stray far from the old one:</p>
 <p><span class="math display">\[
-L^{\text{CLIP}}(\theta) = \mathbb{E}_t\left[\min\left(r_t(\theta) \hat{A}_t,\ \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t\right)\right]
+L^{\text{CLIP}}(\theta) = \mathbb{E}_t\left[\min\left(r_t(\theta)\, \hat{A}_t,\ \operatorname{clip}\big(r_t(\theta), 1-\epsilon, 1+\epsilon\big)\, \hat{A}_t\right)\right]
 \]</span></p>
-
-<p><strong>Where:</strong> <span class="math inline">\(r_t(\theta) = \pi_\theta(a_t|s_t) / \pi_{\theta_\text{old}}(a_t|s_t)\)</span> is the probability ratio (how much the policy changed), <span class="math inline">\(\hat{A}_t\)</span> is the estimated advantage, and <span class="math inline">\(\epsilon \approx 0.1\text{--}0.2\)</span> is the clipping range.</p>
-
-<!-- PPO clipping SVG -->
+<p><strong>Where:</strong> <span class="math inline">\(r_t(\theta) = \pi_\theta(a_t \mid s_t) / \pi_{\theta_\text{old}}(a_t \mid s_t)\)</span> = probability ratio of new to old policy (not a reward), <span class="math inline">\(\hat{A}_t\)</span> = estimated advantage, <span class="math inline">\(\epsilon \approx 0.1\text{–}0.2\)</span> = clipping range. In words: once the ratio leaves <span class="math inline">\([1 - \epsilon, 1 + \epsilon]\)</span>, pushing it further earns nothing.</p>
 <svg viewBox="0 0 460 200" style="display:block; margin:20px auto; max-width:440px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PPO clipping: the objective is clipped to prevent large policy changes">
 <style>
   .ppo-t { font-family:system-ui,sans-serif; font-size:11px; fill:#334155; }
@@ -2308,48 +736,36 @@ L^{\text{CLIP}}(\theta) = \mathbb{E}_t\left[\min\left(r_t(\theta) \hat{A}_t,\ \t
 <line x1="60" y1="170" x2="60" y2="20" stroke="#94a3b8" stroke-width="1"/>
 <text x="245" y="195" text-anchor="middle" class="ppo-t">Probability ratio r(θ) = π_new / π_old</text>
 <text x="30" y="95" text-anchor="middle" class="ppo-t" transform="rotate(-90 30 95)">Objective</text>
-
 <!-- Reference line at r=1 -->
 <line x1="215" y1="170" x2="215" y2="25" stroke="#cbd5e1" stroke-width="0.8" stroke-dasharray="4,3"/>
 <text x="215" y="183" text-anchor="middle" class="ppo-s">1.0</text>
-
 <!-- Clip boundaries -->
 <line x1="145" y1="170" x2="145" y2="30" stroke="#f59e0b" stroke-width="0.8" stroke-dasharray="3,3"/>
 <text x="145" y="183" text-anchor="middle" class="ppo-s">1-ε</text>
 <line x1="285" y1="170" x2="285" y2="30" stroke="#f59e0b" stroke-width="0.8" stroke-dasharray="3,3"/>
 <text x="285" y="183" text-anchor="middle" class="ppo-s">1+ε</text>
-
 <!-- Shaded clip zone -->
 <rect x="145" y="30" width="140" height="140" fill="#fef3c7" opacity="0.3"/>
-
 <!-- Unclipped line (steeper) -->
 <line x1="80" y1="150" x2="400" y2="50" stroke="#3b82f6" stroke-width="1.8" stroke-dasharray="6,3"/>
-
 <!-- Clipped line (flat outside bounds) -->
 <line x1="80" y1="110" x2="145" y2="110" stroke="#ef4444" stroke-width="2"/>
 <line x1="145" y1="110" x2="285" y2="70" stroke="#ef4444" stroke-width="2"/>
 <line x1="285" y1="70" x2="400" y2="70" stroke="#ef4444" stroke-width="2"/>
-
 <!-- Labels -->
 <text x="395" y="45" class="ppo-b" fill="#3b82f6">Unclipped</text>
 <text x="395" y="65" class="ppo-b" fill="#ef4444">Clipped (PPO)</text>
 <text x="215" y="50" text-anchor="middle" class="ppo-s">Safe update zone</text>
 </svg>
-
 <p><strong>Why PPO dominates in practice:</strong></p>
 <ul>
-<li><strong>Stable</strong> &mdash; clipping prevents catastrophic policy collapse</li>
-<li><strong>Simple</strong> &mdash; much easier to implement than TRPO (trust-region)</li>
-<li><strong>Data-efficient</strong> &mdash; reuses collected batches for multiple gradient steps</li>
-<li><strong>Versatile</strong> &mdash; works for games (OpenAI Five), robotics, <em>and</em> language model alignment</li>
+<li><strong>Stable</strong> — clipping prevents catastrophic policy collapse.</li>
+<li><strong>Simple</strong> — far easier to implement than its predecessor, TRPO (trust-region policy optimization).</li>
+<li><strong>Data-efficient</strong> — each batch serves several gradient steps.</li>
+<li><strong>Versatile</strong> — games (OpenAI Five), robotics <em>and</em> LLM alignment.</li>
 </ul>
-
 <h3 id="rlhf-and-dpo">12.6.3 From PPO to RLHF and DPO</h3>
-
-<p>The biggest recent impact of RL on the real world isn&rsquo;t game-playing &mdash;
-it&rsquo;s making language models <em>helpful, harmless, and honest</em>.</p>
-
-<!-- RLHF / DPO pipeline SVG -->
+<p>RL’s biggest recent impact is not game-playing but making language models <em>helpful, harmless and honest</em>.</p>
 <svg viewBox="0 0 560 175" style="display:block; margin:20px auto; max-width:540px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RLHF pipeline: SFT, reward model, PPO; or DPO shortcut">
 <defs>
   <marker id="rlhf-a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker>
@@ -2359,235 +775,132 @@ it&rsquo;s making language models <em>helpful, harmless, and honest</em>.</p>
   .rl-s { font-family:system-ui,sans-serif; font-size:9px; fill:#64748b; }
   .rl-b { font-family:system-ui,sans-serif; font-size:10px; font-weight:600; }
 </style>
-
 <!-- Step 1: SFT -->
 <rect x="5" y="25" width="110" height="45" rx="7" fill="#3b82f6"/>
 <text x="60" y="45" text-anchor="middle" class="rl-h">1. SFT</text>
 <text x="60" y="60" text-anchor="middle" font-family="system-ui" font-size="8" fill="#bfdbfe">Supervised fine-tune</text>
-
 <!-- Arrow -->
 <line x1="115" y1="47" x2="140" y2="47" stroke="#6366f1" stroke-width="1.3" marker-end="url(#rlhf-a)"/>
-
 <!-- Step 2: Reward Model -->
 <rect x="145" y="25" width="130" height="45" rx="7" fill="#8b5cf6"/>
 <text x="210" y="45" text-anchor="middle" class="rl-h">2. Reward Model</text>
 <text x="210" y="60" text-anchor="middle" font-family="system-ui" font-size="8" fill="#ddd6fe">Human preference data</text>
-
 <!-- Arrow -->
 <line x1="275" y1="47" x2="300" y2="47" stroke="#6366f1" stroke-width="1.3" marker-end="url(#rlhf-a)"/>
-
 <!-- Step 3: PPO -->
 <rect x="305" y="25" width="110" height="45" rx="7" fill="#22c55e"/>
 <text x="360" y="45" text-anchor="middle" class="rl-h">3. PPO</text>
 <text x="360" y="60" text-anchor="middle" font-family="system-ui" font-size="8" fill="#bbf7d0">RL fine-tune</text>
-
 <!-- Arrow -->
 <line x1="415" y1="47" x2="440" y2="47" stroke="#6366f1" stroke-width="1.3" marker-end="url(#rlhf-a)"/>
-
 <!-- Result -->
 <rect x="445" y="25" width="105" height="45" rx="7" fill="#f59e0b"/>
 <text x="497" y="45" text-anchor="middle" class="rl-h">Aligned LLM</text>
 <text x="497" y="60" text-anchor="middle" font-family="system-ui" font-size="8" fill="#fef3c7">ChatGPT, Claude</text>
-
 <!-- RLHF label -->
 <text x="250" y="15" text-anchor="middle" class="rl-b" fill="#4f46e5">RLHF Pipeline</text>
-
 <!-- DPO shortcut -->
 <path d="M145,70 L145,115 Q145,125 155,125 L430,125 Q440,125 440,115 L440,70" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6,3" fill="none" marker-end="url(#rlhf-a)"/>
 <rect x="210" y="108" width="140" height="30" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.2"/>
 <text x="280" y="127" text-anchor="middle" class="rl-b" fill="#dc2626">DPO (skip steps 2-3)</text>
-
 <!-- DPO annotation -->
 <text x="280" y="155" text-anchor="middle" class="rl-s">DPO = Direct Preference Optimization</text>
 <text x="280" y="167" text-anchor="middle" class="rl-s">Trains directly on preference pairs, no reward model or PPO needed</text>
 </svg>
-
-<p><strong>RLHF</strong> (Reinforcement Learning from Human Feedback) frames language generation as an RL problem:</p>
-
+<p><strong>RLHF</strong> (reinforcement learning from human feedback) frames text generation as an RL problem:</p>
+<div class="table-wrap">
 <table style="border-collapse:collapse; margin:16px 0; font-size:0.92rem; width:100%; max-width:560px;">
 <thead><tr>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">RL Concept</th>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">RLHF Mapping</th>
+<th style="text-align:left; color:#4f46e5;">RL Concept</th>
+<th style="text-align:left; color:#4f46e5;">RLHF Mapping</th>
 </tr></thead>
 <tbody>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Agent</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">The language model</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Environment</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">The user prompt</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Action</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Generating each token</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Reward</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Score from a learned reward model (trained on human preferences)</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Policy constraint</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">KL penalty keeps the model close to SFT baseline (prevents reward hacking)</td></tr>
+<tr><td>Agent</td><td>The language model</td></tr>
+<tr><td>Environment</td><td>The user prompt</td></tr>
+<tr><td>Action</td><td>Generating each token</td></tr>
+<tr><td>Reward</td><td>Score from a learned reward model (trained on human preferences)</td></tr>
+<tr><td>Policy constraint</td><td>KL penalty keeps the model close to SFT baseline (prevents reward hacking)</td></tr>
 </tbody>
 </table>
-
-<p><strong>DPO</strong> (Direct Preference Optimization) asks: <em>why train a separate reward model and then run PPO, when you can learn from
-preferences directly?</em> DPO reformulates the RLHF objective as a supervised loss on preference pairs &mdash; simpler, more stable, and increasingly popular.</p>
-
-<blockquote>
-<p><strong>Key:</strong> RLHF uses PPO to steer a language model toward human-preferred responses.
-DPO achieves the same goal without the RL loop &mdash; it optimizes preference data directly.
-Both are central to modern AI alignment. (See also Chapter 11.7 for the NLP perspective.)</p>
+</div>
+<p><strong>DPO</strong> (Direct Preference Optimization) asks: <em>why train a reward model and then run PPO, when you can learn from preferences directly?</em> It rewrites the RLHF objective as a supervised loss on preference pairs — simpler, more stable and increasingly popular.</p>
+<blockquote class="key-point">
+<p><strong>Key:</strong> RLHF uses PPO to steer a language model toward human-preferred responses; DPO reaches the same goal without the RL loop. <a href="chapter-11.html#fine-tuning-and-alignment">Section 11.7</a> covers both from the NLP side.</p>
 </blockquote>
-
 <h3 id="when-to-use-what-11-6">12.6.4 When to Use What</h3>
-
+<div class="table-wrap">
 <table style="border-collapse:collapse; margin:16px 0; font-size:0.92rem; width:100%; max-width:580px;">
 <thead><tr>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Method</th>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Best for</th>
-<th style="text-align:left; padding:6px 12px; border-bottom:2px solid #6366f1; color:#4f46e5;">Watch out</th>
+<th style="text-align:left; color:#4f46e5;">Method</th>
+<th style="text-align:left; color:#4f46e5;">Best for</th>
+<th style="text-align:left; color:#4f46e5;">Watch out</th>
 </tr></thead>
 <tbody>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600;">REINFORCE</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Textbook learning, small problems</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">High variance, slow convergence</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600;">A2C / A3C</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Parallel environments, research</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Sensitive to hyperparameters</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600;">PPO</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">General-purpose default, RLHF</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Still on-policy (needs fresh data)</td></tr>
-<tr><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0; font-weight:600;">DPO</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">LLM alignment when you have preference data</td><td style="padding:6px 12px; border-bottom:1px solid #e2e8f0;">Needs good SFT base &amp; quality preference pairs</td></tr>
+<tr><td style="font-weight:600;">REINFORCE</td><td>Textbook learning, small problems</td><td>High variance, slow convergence</td></tr>
+<tr><td style="font-weight:600;">A2C / A3C</td><td>Parallel environments, research</td><td>Sensitive to hyperparameters</td></tr>
+<tr><td style="font-weight:600;">PPO</td><td>General-purpose default, RLHF</td><td>Still on-policy (needs fresh data)</td></tr>
+<tr><td style="font-weight:600;">DPO</td><td>LLM alignment when you have preference data</td><td>Needs good SFT base &amp; quality preference pairs</td></tr>
 </tbody>
 </table>
-
+</div>
 <hr />
-
-<h2 id="exploration-vs-exploitation">12.7 Exploration vs
-
-Exploitation</h2>
-
-<p>A core tension in RL: <strong>exploit</strong> what you know (take
-
-actions with high estimated value) vs <strong>explore</strong> to
-
-discover better options.</p>
-
-<div style="border-left:4px solid #f59e0b; padding:12px 16px; background:#fffbeb; border-radius:6px; margin:16px 0; font-size:0.92rem;">
-<strong style="color:#92400e;">Practical example &mdash; Restaurant choice</strong><br>
-You know a pasta place that&rsquo;s reliably 8/10. A new sushi spot just opened&mdash;it could be a 10/10 or a 4/10.
-<strong>Exploit:</strong> go to the pasta place (safe 8). <strong>Explore:</strong> try the sushi spot (uncertain payoff).
-Over a lifetime of dinners, pure exploitation misses great discoveries; pure exploration wastes too many meals on bad food. This is exactly the dilemma every RL agent faces at every step.
+<h2 id="exploration-vs-exploitation">12.7 Exploration vs Exploitation</h2>
+<p>Should the agent <strong>exploit</strong> what it knows (take the action with the highest estimated value) or <strong>explore</strong> to find something better? Our delivery robot faces this whenever an untried corridor might be a shortcut.</p>
+<div class="practical-example">
+<div class="pe-label">Practical example — restaurant choice</div>
+<p>Your pasta place is reliably an 8/10; a new sushi spot could be a 10 or a 4. Always choosing pasta means never finding a new favorite; always trying somewhere new wastes many dinners.</p>
 </div>
-
-<blockquote>
-
-<p><strong>Key:</strong> Too much exploitation → get stuck in local
-
-optimum. Too much exploration → waste time on known-bad actions.</p>
-
-</blockquote>
-
-<h3 id="the-multi-armed-bandit-problem">12.7.1 The Multi-Armed Bandit
-
-Problem</h3>
-
-<p>A simplified RL setting with no state transitions — just pick which
-
-action (arm) to pull each round to maximize cumulative reward:</p>
-
-<div style="border-left:4px solid #f59e0b; padding:12px 16px; background:#fffbeb; border-radius:6px; margin:16px 0; font-size:0.92rem; line-height:1.8;">
-<strong style="color:#92400e;">Slot machines (arms):</strong> <em>k</em> choices<br>
-Each arm has unknown reward distribution<br>
-<strong>Goal:</strong> maximize total reward over T rounds<br>
-<span style="color:#64748b;">This is pure exploration–exploitation, no states.</span>
-</div>
-
-
+<h3 id="the-multi-armed-bandit-problem">12.7.1 The Multi-Armed Bandit Problem</h3>
+<p>The <strong>multi-armed bandit</strong> is RL without states: <span class="math inline">\(k\)</span> slot machines (arms), each with an unknown reward distribution, and the goal of maximizing total reward over <span class="math inline">\(T\)</span> rounds. It is exploration versus exploitation in its purest form, and the model behind exploration in recommenders (<a href="chapter-09.html#the-explorationexploitation-dilemma">Section 9.7.1</a>).</p>
 <h3 id="exploration-strategies">12.7.2 Exploration Strategies</h3>
-
+<div class="table-wrap">
 <table>
-
 <colgroup>
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
-<col style="width: 33%" />
-
+<col style="width: 26%" />
+<col style="width: 44%" />
+<col style="width: 30%" />
 </colgroup>
-
 <thead>
-
 <tr>
-
 <th>Strategy</th>
-
 <th>How it works</th>
-
 <th>When to use</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
-<td><strong>ε-greedy</strong></td>
-
-<td>With prob ε, explore randomly; otherwise exploit</td>
-
+<td><strong><span class="math inline">\(\epsilon\)</span>-greedy</strong></td>
+<td>With probability <span class="math inline">\(\epsilon\)</span> act randomly; otherwise exploit</td>
 <td>Simple default</td>
-
 </tr>
-
 <tr>
-
-<td><strong>Decaying ε</strong></td>
-
-<td>Start ε=1.0, anneal to 0.01 over time</td>
-
-<td>When you want to shift from explore to exploit</td>
-
+<td><strong>Decaying <span class="math inline">\(\epsilon\)</span></strong></td>
+<td>Start at <span class="math inline">\(\epsilon = 1.0\)</span> and anneal to about 0.01</td>
+<td>To shift from exploring to exploiting over time</td>
 </tr>
-
 <tr>
-
 <td><strong>UCB (Upper Confidence Bound)</strong></td>
-
-<td>Pick arm with highest upper confidence bound</td>
-
+<td>Pick the arm with the highest upper confidence bound</td>
 <td>Principled exploration; good for bandits</td>
-
 </tr>
-
 <tr>
-
-<td><strong>Thompson Sampling</strong></td>
-
-<td>Sample from posterior belief, pick best sample</td>
-
+<td><strong>Thompson sampling</strong></td>
+<td>Sample from the posterior belief about each arm; pick the best sample</td>
 <td>Bayesian; strong in practice</td>
-
 </tr>
-
 <tr>
-
-<td><strong>Boltzmann (Softmax)</strong></td>
-
-<td>Sample proportional to exp(Q/τ)</td>
-
-<td>Smooth probabilistic exploration</td>
-
+<td><strong>Boltzmann (softmax)</strong></td>
+<td>Choose action <span class="math inline">\(a\)</span> with probability <span class="math inline">\(\propto \exp\big(Q(s, a)/\tau\big)\)</span>; temperature <span class="math inline">\(\tau\)</span> sets how random</td>
+<td>Smooth, probabilistic exploration</td>
 </tr>
-
 </tbody>
-
 </table>
-
-<p><strong>UCB1 formula:</strong></p>
-
+</div>
+<p><strong>UCB1</strong> picks</p>
 <p><span class="math display">\[
-
-a^* = \arg\max_a \left[ \hat{\mu}_a + c\sqrt{\frac{\ln t}{n_a}} \right]
-
+a^* = \argmax_a \left[ \hat{\mu}_a + c\sqrt{\frac{\ln t}{n_a}} \right]
 \]</span></p>
-
-<p>where <span class="math inline">\(\hat{\mu}_a\)</span> is the
-
-estimated reward, <span class="math inline">\(n_a\)</span> is how many
-
-times arm <span class="math inline">\(a\)</span> was pulled, and <span
-
-class="math inline">\(t\)</span> is the total pulls so far. The second
-
-term is an exploration bonus for less-tried arms.</p>
-
+<p><strong>Where:</strong> <span class="math inline">\(\hat{\mu}_a\)</span> = estimated mean reward of arm <span class="math inline">\(a\)</span>, <span class="math inline">\(n_a\)</span> = times arm <span class="math inline">\(a\)</span> has been pulled, <span class="math inline">\(t\)</span> = total pulls so far, <span class="math inline">\(c\)</span> = exploration strength; the square-root term is a bonus for less-tried arms.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb392-1"><a href="#cb392-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb392-2"><a href="#cb392-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb392-3"><a href="#cb392-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> UCB1Bandit:</span>
@@ -2612,180 +925,138 @@ term is an exploration bonus for less-tried arms.</p>
 <span id="cb392-22"><a href="#cb392-22" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.counts[arm] <span class="op">+=</span> <span class="dv">1</span></span>
 <span id="cb392-23"><a href="#cb392-23" aria-hidden="true" tabindex="-1"></a>        n <span class="op">=</span> <span class="va">self</span>.counts[arm]</span>
 <span id="cb392-24"><a href="#cb392-24" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.values[arm] <span class="op">+=</span> (reward <span class="op">-</span> <span class="va">self</span>.values[arm]) <span class="op">/</span> n   <span class="co"># running mean</span></span></code></pre></div>
-
 <h3 id="exploration-in-deep-rl">12.7.3 Exploration in Deep RL</h3>
-
-<p>For complex environments with neural network function
-
-approximators:</p>
-
+<p>With neural-network function approximators in complex environments, common techniques are:</p>
+<div class="table-wrap">
 <table>
-
 <colgroup>
-
 <col style="width: 50%" />
-
 <col style="width: 50%" />
-
 </colgroup>
-
 <thead>
-
 <tr>
-
 <th>Technique</th>
-
 <th>Idea</th>
-
 </tr>
-
 </thead>
-
 <tbody>
-
 <tr>
-
-<td><strong>ε-greedy with decay</strong></td>
-
+<td><strong><span class="math inline">\(\epsilon\)</span>-greedy with decay</strong></td>
 <td>Standard baseline</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Entropy regularization</strong></td>
-
 <td>Add bonus to policy loss for high-entropy actions (PPO, SAC)</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Curiosity-driven</strong></td>
-
 <td>Intrinsic reward for visiting novel states (ICM)</td>
-
 </tr>
-
 <tr>
-
 <td><strong>Parameter noise</strong></td>
-
 <td>Add noise to network weights rather than actions</td>
-
 </tr>
-
 </tbody>
-
 </table>
-
+</div>
 <hr />
-
-<h2 id="ch12-interview-qa">Chapter 12 Interview Q&amp;A</h2>
-
-
-
-<h3>Q1. What are the core components of the RL framework?</h3>
-
-<p><strong>A.</strong> Reinforcement learning has five core elements: (1) <strong>Agent</strong> &mdash; the learner and decision-maker. (2) <strong>Environment</strong> &mdash; everything the agent interacts with; returns next state and reward. (3) <strong>State (s)</strong> &mdash; the current situation; ideally Markov (future depends only on current state, not history). (4) <strong>Action (a)</strong> &mdash; what the agent can do (discrete or continuous). (5) <strong>Reward (r)</strong> &mdash; scalar feedback signal. The agent&rsquo;s goal is to learn a <strong>policy</strong> &pi;(a|s) that maximizes expected cumulative (discounted) reward: E[&sum; &gamma;<sup>t</sup>r<sub>t</sub>]. &gamma; &isin; [0,1] is the discount factor &mdash; low &gamma; makes the agent myopic (short-term); high &gamma; makes it far-sighted.</p>
-
-
-
-<h3>Q2. What is the difference between model-based and model-free RL?</h3>
-
-<p><strong>A.</strong> <strong>Model-free</strong> RL learns a policy or value function directly from interactions without knowing the environment dynamics P(s&rsquo;|s,a). Examples: Q-learning, SARSA, PPO, SAC. Advantages: simpler, works when the environment is complex or unknown. Disadvantage: requires many interactions (sample-inefficient). <strong>Model-based</strong> RL learns or uses a model of the environment transitions and uses it to plan (e.g., Dyna-Q, MuZero, AlphaZero). Advantages: vastly more sample-efficient &mdash; the model can generate synthetic rollouts. Disadvantage: model errors compound; a wrong model leads to suboptimal or unsafe policies. Use model-based when interactions are expensive (robotics, drug discovery); model-free when fast simulation is available (game environments).</p>
-
-
-
-<h3>Q3. Explain Q-learning. What is the Bellman equation?</h3>
-
-<p><strong>A.</strong> Q-learning estimates Q(s, a) &mdash; the expected discounted return starting from state s, taking action a, then following the optimal policy. The <strong>Bellman optimality equation</strong> defines the optimal Q-function:</p>
-
-<p>Q*(s, a) = E[r + &gamma; &middot; max<sub>a&rsquo;</sub> Q*(s&rsquo;, a&rsquo;)]</p>
-
-<p>Q-learning iteratively updates using bootstrapped estimates: Q(s,a) &larr; Q(s,a) + &alpha;[r + &gamma;&middot;max<sub>a&rsquo;</sub>Q(s&rsquo;,a&rsquo;) &minus; Q(s,a)]. It is <strong>off-policy</strong> &mdash; the update uses max over actions regardless of the exploration policy used. Convergence to Q* is guaranteed under tabular conditions; DQN uses a neural network approximator for continuous/large state spaces.</p>
-
-
-
-<h3>Q4. What is the policy gradient theorem and how does REINFORCE work?</h3>
-
-<p><strong>A.</strong> Policy gradient methods directly optimise the expected return J(&theta;) = E<sub>&pi;&theta;</sub>[&sum;&gamma;<sup>t</sup>r<sub>t</sub>] w.r.t. policy parameters &theta;. The <strong>policy gradient theorem</strong> gives: &nabla;<sub>&theta;</sub>J(&theta;) = E[&nabla;<sub>&theta;</sub> log &pi;<sub>&theta;</sub>(a|s) &middot; Q(s,a)]. <strong>REINFORCE</strong> (Monte Carlo policy gradient): run a full episode; compute returns G<sub>t</sub>; update: &theta; &larr; &theta; + &alpha;&sum;<sub>t</sub>&nabla; log &pi;<sub>&theta;</sub>(a<sub>t</sub>|s<sub>t</sub>) &middot; G<sub>t</sub>. The gradient pushes up log-probabilities of actions that led to high returns. High variance is the main problem; mitigated by subtracting a baseline (e.g., value function) to get the advantage A(s,a) = Q(s,a) &minus; V(s), giving Actor-Critic methods.</p>
-
-
-
-<h3>Q5. What is PPO and why is it the go-to algorithm for modern RL?</h3>
-
-<p><strong>A.</strong> Proximal Policy Optimization (PPO) is a policy gradient algorithm that constrains how much the policy can change in one update step, preventing destructive large updates that collapse training. The clipped objective is: L<sub>CLIP</sub> = E[min(r<sub>t</sub>&middot;A<sub>t</sub>, clip(r<sub>t</sub>, 1&minus;&epsilon;, 1+&epsilon;)&middot;A<sub>t</sub>)] where r<sub>t</sub> = &pi;<sub>new</sub>/&pi;<sub>old</sub> is the probability ratio and &epsilon;&asymp;0.2. The clip removes incentive to push r<sub>t</sub> outside [1&minus;&epsilon;, 1+&epsilon;]. Why popular: (1) On-policy with data reuse &mdash; multiple gradient steps per collected batch. (2) Simple to implement. (3) Robust hyperparameters. (4) Used in RLHF (ChatGPT, Claude training). Combines actor (policy) and critic (value function) updates.</p>
-
-
-
-<h3>Q6. What is the exploration-exploitation dilemma in RL? Name three strategies.</h3>
-
-<p><strong>A.</strong> The agent must balance exploiting actions known to yield high reward vs. exploring potentially better unknown actions. If it only exploits, it may get stuck in a local optimum; pure exploration wastes reward. Three strategies: (1) <strong>&epsilon;-greedy</strong>: with probability &epsilon; take a random action; otherwise take the greedy action. Simple, effective, but wastes exploration budget on uniformly random actions. (2) <strong>UCB (Upper Confidence Bound)</strong>: select action with highest Q(s,a) + c&radic;(log t / N(s,a)); bonus rewards less-tried actions. Principled exploration. (3) <strong>Intrinsic motivation / curiosity</strong>: add an intrinsic reward for visiting novel or surprising states (e.g., Random Network Distillation); powerful for sparse-reward environments.</p>
-
-
-
-<h3>Q7. What is the credit assignment problem in RL?</h3>
-
-<p><strong>A.</strong> When an agent receives a reward (positive or negative), it must determine which past actions caused it &mdash; especially when rewards are sparse and delayed. Example: in a chess game, the agent only learns it lost after 50 moves; which moves were responsible? Temporal credit assignment is hard because the reward signal is mixed with the effects of many actions. Solutions: (1) <strong>Eligibility traces</strong> (&lambda;-returns, TD(&lambda;)): intermediate between one-step TD (no credit to past) and Monte Carlo (full-episode credit); spread credit exponentially across recent transitions. (2) <strong>Advantage estimation</strong>: focus on whether an action was better or worse than average. (3) <strong>Reward shaping</strong>: add dense intermediate rewards aligned with the goal to reduce sparsity.</p>
-
-
-
-<h3>Q8. When would you use RL vs. supervised learning for a decision-making problem?</h3>
-
-<p><strong>A.</strong></p>
-
-<table>
-
-<thead><tr><th>Use RL when</th><th>Use Supervised Learning when</th></tr></thead>
-
-<tbody>
-
-<tr><td>No labeled (state, optimal action) pairs exist; only reward feedback</td><td>You have expert demonstrations and can label optimal actions</td></tr>
-
-<tr><td>The agent&rsquo;s actions affect future states (sequential decision-making)</td><td>Decisions are independent (i.i.d. inputs)</td></tr>
-
-<tr><td>The environment is interactive (simulation, robotics, game)</td><td>Data is passively collected and fixed</td></tr>
-
-<tr><td>Delayed, sparse rewards are acceptable</td><td>Immediate, dense labels are available</td></tr>
-
-</tbody>
-
-</table>
-
-<p>Imitation learning bridges both: learn from demonstrations (SL) then refine with RL signals.</p>
-
-
-
-<h3>Q9. What is the difference between on-policy and off-policy RL?</h3>
-
-<p><strong>A.</strong> <strong>On-policy</strong>: learn the value of the policy currently being used for decisions. Must collect fresh data with the current policy after every update; data from old policies is discarded. Examples: SARSA, PPO. More stable but sample-inefficient. <strong>Off-policy</strong>: learn the value of a <em>different</em> (typically greedy/optimal) policy than the one used for exploration. Can reuse old transitions from a replay buffer. Examples: Q-learning, DQN, SAC. More sample-efficient but can be unstable (deadly triad of off-policy + function approximation + bootstrapping). DQN mitigates this with a target network (slow-updated copy) and experience replay to decorrelate samples.</p>
-
-
-
-<h3>Q10. How has RL been used to train LLMs (e.g., ChatGPT, Claude)?</h3>
-
-<p><strong>A.</strong> The dominant approach is RLHF (Reinforcement Learning from Human Feedback) with PPO as the RL algorithm. The &ldquo;environment&rdquo; is the user prompt; the &ldquo;action&rdquo; is generating the next token; the &ldquo;reward&rdquo; comes from a learned reward model trained on human preference comparisons. PPO updates the language model to generate responses that score higher on the reward model, while a KL divergence penalty prevents the policy from deviating too far from the SFT baseline (preventing reward hacking). More recently, <strong>DPO</strong> (Direct Preference Optimization) removes the RL training loop entirely, reformulating preference learning as a supervised objective directly on the LLM &mdash; simpler and more stable than PPO for alignment.</p>
-
-<h2 id="further-reading-11">Further Reading</h2>
-
+<h2 id="key-takeaways-16">Key Takeaways</h2>
 <ul>
-
-<li><strong>Reinforcement Learning: An Introduction</strong> (Sutton &amp; Barto, 2nd ed., free PDF) &mdash; the foundational textbook; Chapters 3&ndash;6 cover MDPs, dynamic programming, and Q-learning</li>
-
-<li><strong>Spinning Up in Deep RL</strong> (OpenAI, spinningup.openai.com) &mdash; hands-on deep RL implementations with clear explanations; start here for PPO and SAC</li>
-
-<li><strong>David Silver&rsquo;s RL Course</strong> (UCL / DeepMind, YouTube) &mdash; 10-lecture course from the AlphaGo lead; Lectures 1&ndash;5 are essential</li>
-
-<li><strong>Gymnasium</strong> (gymnasium.farama.org) &mdash; the standard toolkit for RL environments (formerly OpenAI Gym)</li>
-
-<li><strong>Stable Baselines3</strong> &mdash; production-ready implementations of PPO, SAC, TD3, and others; use when you need a reliable RL baseline fast</li>
-
+<li><strong>RL learns by trial and error:</strong> a policy maximizes the discounted return <span class="math inline">\(G_t = \sum_k \gamma^k R_{t+k+1}\)</span> from rewards alone, often delayed.</li>
+<li><strong>The MDP is the standard formalism</strong> — states, actions, rewards, transitions, Markov property; a Markov chain is an MDP without decisions.</li>
+<li><strong>Value functions</strong> <span class="math inline">\(V^\pi\)</span> and <span class="math inline">\(Q^\pi\)</span> measure long-term worth; the Bellman equations make them recursive and TD learning estimates them from experience.</li>
+<li><strong>Q-learning</strong> (off-policy) learns optimal values while exploring; <strong>SARSA</strong> (on-policy) is safer during learning; <strong>DQN</strong> adds experience replay and a target network.</li>
+<li><strong>Policy gradients</strong> optimize the policy directly; baselines and critics cut variance, and PPO’s clipped update is the stable default.</li>
+<li><strong>RLHF</strong> aligns LLMs with a reward model plus PPO; <strong>DPO</strong> uses a supervised loss on preference pairs instead.</li>
+<li><strong>Exploration must be deliberate:</strong> <span class="math inline">\(\epsilon\)</span>-greedy, UCB, Thompson sampling, entropy bonuses or curiosity.</li>
 </ul>
-
+<h2 id="common-pitfalls-23">Common Pitfalls</h2>
+<ul>
+<li><strong>Misaligned reward timing:</strong> <span class="math inline">\(R_{t+1}\)</span> belongs to <span class="math inline">\((S_t, A_t)\)</span>; an off-by-one in logged data silently corrupts every TD target.</li>
+<li><strong>A non-Markov state:</strong> if the state omits needed context (say, velocity in a single video frame), add it to the state.</li>
+<li><strong>Myopic objectives:</strong> a too-small <span class="math inline">\(\gamma\)</span>, or rewarding only immediate outcomes, hides delayed payoffs.</li>
+<li><strong>Badly tuned exploration:</strong> never exploring locks in the first decent policy; never decaying <span class="math inline">\(\epsilon\)</span> keeps the agent random.</li>
+<li><strong>Reward hacking:</strong> the agent optimizes the reward you wrote, not the one you meant — hence RLHF’s KL penalty.</li>
+<li><strong>Brute-force policy search:</strong> there are <span class="math inline">\(|\mathcal{A}|^{|\mathcal{S}|}\)</span> deterministic policies; use value or gradient methods.</li>
+</ul>
 <hr />
-
-
+<h2 id="ch12-interview-qa">Chapter 12 Interview Q&amp;A</h2>
+<details class="qa"><summary><span class="q-num">Q1.</span> What are the core components of the RL framework?</summary>
+<p>The <strong>agent</strong> (decision-maker); the <strong>environment</strong>, which returns the next state and reward; the <strong>state</strong> <span class="math inline">\(s\)</span>, ideally Markov; the <strong>action</strong> <span class="math inline">\(a\)</span>, discrete or continuous; and the scalar <strong>reward</strong> <span class="math inline">\(r\)</span>. The agent learns a <strong>policy</strong> <span class="math inline">\(\pi(a \mid s)\)</span> that maximizes the expected discounted return <span class="math inline">\(\mathbb{E}\big[\sum_t \gamma^t R_{t+1}\big]\)</span>. The discount factor <span class="math inline">\(\gamma \in [0, 1)\)</span> sets the horizon: low <span class="math inline">\(\gamma\)</span> is myopic, high <span class="math inline">\(\gamma\)</span> far-sighted.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q2.</span> What is the difference between model-based and model-free RL?</summary>
+<p><strong>Model-free</strong> RL (Q-learning, SARSA, PPO, SAC) learns a policy or value function straight from interaction, without knowing the dynamics <span class="math inline">\(P(s' \mid s, a)\)</span>: simpler, but hungry for interactions. <strong>Model-based</strong> RL (Dyna-Q, AlphaZero, MuZero) learns or is given a transition model and plans with it: far more sample-efficient, since the model generates synthetic rollouts, but model errors compound. Prefer model-based when real interaction is expensive (robotics), model-free when fast simulation exists (games).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q3.</span> Explain Q-learning. What is the Bellman equation?</summary>
+<p>Q-learning estimates <span class="math inline">\(Q(s, a)\)</span>: the expected discounted return from taking action <span class="math inline">\(a\)</span> in state <span class="math inline">\(s\)</span> and acting optimally afterwards. The <strong>Bellman optimality equation</strong> defines the target:</p>
+<p><span class="math display">\[
+Q^*(s, a) = \mathbb{E}\left[ r + \gamma \max_{a'} Q^*(s', a') \right]
+\]</span></p>
+<p>Each update moves the estimate toward that bootstrapped target:</p>
+<p><span class="math display">\[
+Q(s, a) \leftarrow Q(s, a) + \alpha\left[r + \gamma \max_{a'} Q(s', a') - Q(s, a)\right]
+\]</span></p>
+<p>It is <strong>off-policy</strong> because the max ignores the action the exploring policy takes next. Tabular Q-learning converges to <span class="math inline">\(Q^*\)</span> if every state–action pair keeps being visited and the learning rate decays suitably; DQN swaps the table for a neural network.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q4.</span> What is the policy gradient theorem and how does REINFORCE work?</summary>
+<p>Policy gradient methods directly maximize the expected return <span class="math inline">\(J(\theta)\)</span> of a parameterized policy <span class="math inline">\(\pi_\theta\)</span>. The <strong>policy gradient theorem</strong> gives</p>
+<p><span class="math display">\[
+\nabla_\theta J(\theta) = \mathbb{E}\left[ \nabla_\theta \log \pi_\theta(a \mid s)\, Q^{\pi_\theta}(s, a) \right]
+\]</span></p>
+<p><strong>REINFORCE</strong> estimates it by Monte Carlo: run a full episode, compute the returns <span class="math inline">\(G_t\)</span> and update <span class="math inline">\(\theta \leftarrow \theta + \alpha \sum_t \nabla_\theta \log \pi_\theta(a_t \mid s_t)\, G_t\)</span>, raising the probability of actions that led to high returns. Its weakness is high variance; subtracting a baseline <span class="math inline">\(V(s)\)</span>, i.e. using the advantage <span class="math inline">\(Q(s, a) - V(s)\)</span>, leads to actor-critic methods.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q5.</span> What is PPO and why is it the go-to algorithm for modern RL?</summary>
+<p>Proximal Policy Optimization is an actor-critic method that limits how far the policy moves per update. Its clipped objective</p>
+<p><span class="math display">\[
+L^{\text{CLIP}} = \mathbb{E}\big[\min\big(r_t \hat{A}_t,\ \operatorname{clip}(r_t, 1 - \epsilon, 1 + \epsilon)\, \hat{A}_t\big)\big],
+\]</span></p>
+<p>with probability ratio <span class="math inline">\(r_t = \pi_{\text{new}} / \pi_{\text{old}}\)</span> and <span class="math inline">\(\epsilon \approx 0.2\)</span>, removes any incentive to push <span class="math inline">\(r_t\)</span> outside <span class="math inline">\([1 - \epsilon, 1 + \epsilon]\)</span>. It is popular because it (1) is on-policy yet reuses each batch for several gradient steps, (2) is simple to implement, (3) is robust to hyperparameters and (4) is the standard RL step in RLHF.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q6.</span> What is the exploration-exploitation dilemma in RL? Name three strategies.</summary>
+<p>The agent must balance exploiting actions known to pay well against exploring actions that might pay better. Only exploiting can trap it in a local optimum; only exploring wastes reward. Three strategies:</p>
+<ol>
+<li><strong><span class="math inline">\(\epsilon\)</span>-greedy</strong> — act randomly with probability <span class="math inline">\(\epsilon\)</span>, greedily otherwise; simple, but explores blindly.</li>
+<li><strong>UCB</strong> — pick the action maximizing <span class="math inline">\(Q(s, a) + c\sqrt{\ln t / N(s, a)}\)</span>, so rarely tried actions get a bonus.</li>
+<li><strong>Curiosity / intrinsic motivation</strong> — add a reward for novel or surprising states (e.g. Random Network Distillation); powerful when rewards are sparse.</li>
+</ol>
+</details>
+<details class="qa"><summary><span class="q-num">Q7.</span> What is the credit assignment problem in RL?</summary>
+<p>When a reward arrives, the agent must work out which earlier actions caused it — hard when rewards are sparse and delayed. A chess agent learns it lost only after 50 moves: which moves were to blame? Remedies:</p>
+<ol>
+<li><strong>Eligibility traces</strong> (TD(<span class="math inline">\(\lambda\)</span>), <span class="math inline">\(\lambda\)</span>-returns) — spread credit over recent steps with exponential decay, between one-step TD and full Monte Carlo returns.</li>
+<li><strong>Advantage estimation</strong> — judge each action by whether it beat the average.</li>
+<li><strong>Reward shaping</strong> — add dense intermediate rewards aligned with the goal.</li>
+</ol>
+</details>
+<details class="qa"><summary><span class="q-num">Q8.</span> When would you use RL vs. supervised learning for a decision-making problem?</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Use RL when</th><th>Use Supervised Learning when</th></tr></thead>
+<tbody>
+<tr><td>No labeled (state, optimal action) pairs exist; only reward feedback</td><td>You have expert demonstrations and can label optimal actions</td></tr>
+<tr><td>The agent&rsquo;s actions affect future states (sequential decision-making)</td><td>Decisions are independent (i.i.d. inputs)</td></tr>
+<tr><td>The environment is interactive (simulation, robotics, game)</td><td>Data is passively collected and fixed</td></tr>
+<tr><td>Delayed, sparse rewards are acceptable</td><td>Immediate, dense labels are available</td></tr>
+</tbody>
+</table>
+</div>
+<p>Imitation learning bridges the two: learn from demonstrations with supervised learning, then refine with RL.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q9.</span> What is the difference between on-policy and off-policy RL?</summary>
+<p><strong>On-policy</strong> methods (SARSA, PPO) learn the value of the policy making the decisions, so they need fresh data after each update: more stable, less sample-efficient. <strong>Off-policy</strong> methods (Q-learning, DQN, SAC) learn about a different, usually greedy, policy from the one exploring, so they can reuse old transitions from a replay buffer: more sample-efficient, but unstable when off-policy learning, function approximation and bootstrapping combine (the “deadly triad”). DQN tames this with a slowly updated target network and experience replay.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q10.</span> How has RL been used to train LLMs (e.g., ChatGPT, Claude)?</summary>
+<p>Through RLHF, with PPO as the RL algorithm. The prompt plays the environment, each generated token is an action, and a reward model trained on human preference comparisons supplies the reward. PPO moves the model toward higher-scoring responses while a KL-divergence penalty keeps it close to the supervised fine-tuned (SFT) model, preventing reward hacking. More recently, <strong>DPO</strong> (Direct Preference Optimization) drops the RL loop and turns preference learning into a supervised objective — simpler and more stable.</p>
+</details>
+<h2 id="further-reading-11">Further Reading</h2>
+<ul>
+<li><strong>Reinforcement Learning: An Introduction</strong> (Sutton &amp; Barto, 2nd ed., free PDF) — the foundational textbook; Chapters 3–6 cover MDPs, dynamic programming and Q-learning</li>
+<li><strong>Spinning Up in Deep RL</strong> (OpenAI, spinningup.openai.com) — hands-on deep RL implementations with clear explanations; start here for PPO and SAC</li>
+<li><strong>David Silver’s RL Course</strong> (UCL / DeepMind, YouTube) — a 10-lecture course from the AlphaGo lead; Lectures 1–5 are essential</li>
+<li><strong>Gymnasium</strong> (gymnasium.farama.org) — the standard toolkit for RL environments (formerly OpenAI Gym)</li>
+<li><strong>Stable Baselines3</strong> — production-ready implementations of PPO, SAC, TD3 and others; use it when you need a reliable RL baseline fast</li>
+</ul>
+<hr />
 <div class="chapter-nav">
   <a href="chapter-11.html">&larr; Chapter 11: NLP and LLMs</a>
   <a href="index.html" class="nav-home">Home</a>
