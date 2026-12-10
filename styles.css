@@ -1064,3 +1064,17 @@ body.chapter > .fig-zoom-wrap.fig-bare, details > .fig-zoom-wrap.fig-bare{ max-w
 .reading-paths .rp-steps a{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--ink-strong); background:var(--rp-soft); border:1px solid color-mix(in srgb, var(--rp) 35%, white); border-radius:999px; padding:3px 11px 3px 4px; font-size:.84rem; font-weight:600; line-height:1.5; }
 .reading-paths .rp-steps a:hover{ border-color:var(--rp); }
 .reading-paths .rp-n{ display:inline-flex; align-items:center; justify-content:center; min-width:1.55em; height:1.55em; padding:0 .32em; box-sizing:border-box; border-radius:999px; background:var(--rp); color:#fff; font-size:.75rem; font-weight:700; }
+
+/* ---------- v4 Kaizen polish ---------- */
+/* closing summary card for Key Takeaways (book.js adds .takeaways) */
+ul.takeaways{ list-style:none; padding:1em 1.2em 1em 1.1em; margin:1.1em auto 1.6em; background:linear-gradient(135deg,#f8fbff,#f7f5ff); border:1px solid #dfe6f5; border-radius:14px; }
+ul.takeaways > li{ position:relative; padding-left:1.75em; margin:.45em 0; }
+ul.takeaways > li::before{ content:""; position:absolute; left:.1em; top:.42em; width:1.05em; height:1.05em; border-radius:50%;
+  background:#dbeafe url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.5L12 5.3' fill='none' stroke='%231d4ed8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat; }
+/* phones: floating buttons step aside while the reader scrolls down */
+@media (max-width: 1499px){
+  .toc-fab, .back-to-top{ transition:transform .25s ease, opacity .25s ease; }
+  body.reading-down .toc-fab{ transform:translateY(90px); opacity:0; pointer-events:none; }
+  body.reading-down .back-to-top.show{ transform:translateY(90px); opacity:0; pointer-events:none; }
+}
+@media print{ ul.takeaways{ background:none; border:0; padding:0; } }

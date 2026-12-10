@@ -47,6 +47,16 @@
 
   if (!isChapter) return;
 
+  /* Key Takeaways: present the list under the heading as a closing summary card. */
+  Array.prototype.forEach.call(doc.querySelectorAll('h2'), function (h) {
+    if (!/^\s*Key Takeaways\s*$/i.test(h.textContent.replace(/#/g, ''))) return;
+    var n = h.nextElementSibling;
+    while (n && n.tagName !== 'H2') {
+      if (n.tagName === 'UL' || n.tagName === 'OL') { n.classList.add('takeaways'); break; }
+      n = n.nextElementSibling;
+    }
+  });
+
   /* Figure zoom: any diagram (inline SVG or image) opens full-size in an overlay. */
   (function () {
     function vbWidth(svg) {
@@ -134,10 +144,17 @@
   var topBtn = el('button', { 'class': 'back-to-top', type: 'button', 'aria-label': 'Back to top' }, '\u2191');
   topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
   body.appendChild(topBtn);
+  var lastY = 0;
   function onScroll() {
-    var h = doc.documentElement, max = h.scrollHeight - h.clientHeight;
-    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
-    topBtn.classList.toggle('show', h.scrollTop > 900);
+    var h = doc.documentElement, max = h.scrollHeight - h.clientHeight, y = h.scrollTop;
+    bar.style.width = (max > 0 ? (y / max) * 100 : 0) + '%';
+    topBtn.classList.toggle('show', y > 900);
+    /* On phones the floating buttons sit on top of the text: tuck them away while reading
+       (scrolling down) and bring them back as soon as the reader scrolls up. */
+    if (Math.abs(y - lastY) > 6) {
+      body.classList.toggle('reading-down', y > lastY && y > 300);
+      lastY = y;
+    }
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
