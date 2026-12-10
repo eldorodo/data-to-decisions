@@ -11,7 +11,7 @@
 <style>
 *, *::before, *::after{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
-body{background:#0f1117;color:#e2e8f0;font-family:'Inter', 'Segoe UI', system-ui, sans-serif;min-height:100vh;padding-bottom:80px;line-height:1.5;}
+body{background:#0f1117;color:#e2e8f0;font-family:'Inter', 'Segoe UI', system-ui, sans-serif;min-height:100vh;padding-bottom:40px;line-height:1.5;}
 [hidden]{display:none !important;}
 .page-header{background:linear-gradient(135deg, #1e2130 0%, #0f1117 100%);border-bottom:1px solid #2d3147;padding:32px 40px 24px;}
 .chapter-label{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#7dd3fc;margin-bottom:6px;}
@@ -114,7 +114,7 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .attack{border:1px solid #f87171;background:#1f0f12;border-radius:8px;padding:12px 14px;font-size:13px;color:#fecaca;margin-bottom:16px;}
 .attack strong{color:#f87171;}
 /* Back links */
-.back-pill{position:fixed;right:20px;bottom:20px;z-index:50;display:flex;gap:4px;background:#1e2130;border:1px solid #2d3147;border-radius:999px;padding:4px;box-shadow:0 4px 20px #00000060;}
+.back-pill{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:14px;background:#1e2130;border:1px solid #2d3147;border-radius:999px;padding:4px;}
 .back-pill a{color:#94a3b8;text-decoration:none;font-size:12px;font-weight:500;padding:6px 12px;border-radius:999px;white-space:nowrap;}
 .back-pill a:hover{color:#7dd3fc;background:#0f172a;}
 @media (max-width:900px){.grid-wide{grid-template-columns:1fr;}}
@@ -130,7 +130,6 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 .btn{padding:8px 12px;font-size:12px;}
 .panel{padding:14px;}
 .metric-val{font-size:18px;}
-.back-pill{right:10px;bottom:10px;}
 }
 @media (prefers-reduced-motion:reduce) {
 *, *::before, *::after{transition:none !important;}
@@ -143,6 +142,10 @@ html{scroll-behavior:auto;}
 <div class="chapter-label">Chapter 19</div>
 <h1 class="page-title">AI Agents</h1>
 <div class="page-subtitle">Agent loops, reliability and cost, choosing a pattern, and the lethal trifecta</div>
+<nav class="back-pill" aria-label="Book navigation">
+<a href="../chapter-19.html">Back to Chapter 19</a>
+<a href="../index.html">Home</a>
+</nav>
 </header>
 
 <div class="tab-nav" role="tablist" aria-label="Lab sections">
@@ -352,10 +355,6 @@ html{scroll-behavior:auto;}
 </section>
 </main>
 
-<nav class="back-pill" aria-label="Book navigation">
-<a href="../chapter-19.html">Back to Chapter 19</a>
-<a href="../index.html">Home</a>
-</nav>
 
 <script>
 (function () {
