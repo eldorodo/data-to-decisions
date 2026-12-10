@@ -11,7 +11,7 @@
 </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="description" content="A trained model is a research artifact. A production model is one that can be deployed, monitored and retrained when the world changes. MLOps is the…" />
+  <meta name="description" content="ML usually breaks in the system, not the model: drift, train-serve skew, stale features and broken pipelines cause more failures than weak algorithms." />
   <meta name="author" content="Hariram Subramanian Gopal" />
   <title>Chapter 16: ML Systems and MLOps | Data to Decisions</title>
   <meta name="theme-color" content="#1d4ed8" />
@@ -71,382 +71,201 @@
 </ul></div>
 <h2 id="chapter-scope-14a">16.0 Chapter Scope</h2>
 <p class="story-hook">Imagine a fraud model that looked excellent offline. Three months after launch, chargebacks start to climb, yet every dashboard is green: the service is up, latency is fine and no errors are logged. The model is still answering, just no longer correctly, because shoppers’ behavior has shifted. Nobody notices for six weeks.</p>
-<p>A trained model is a research artifact. A <em>production</em> model is one that can be deployed, monitored and retrained when the world changes. MLOps is the discipline that bridges that gap.</p>
-<p>The core insight: <strong>ML usually breaks in the system, not in the model.</strong> Preprocessing mismatches, stale features, silent drift and broken pipelines cause far more production failures than weak algorithms do.</p>
-<p><strong>What you will learn:</strong></p>
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>Section</th>
-<th>Topic</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>16.1</td>
-<td>Why MLOps? The drift problem</td>
-</tr>
-<tr>
-<td>16.2</td>
-<td>The end-to-end ML pipeline</td>
-</tr>
-<tr>
-<td>16.3</td>
-<td>Experiment tracking and model registry</td>
-</tr>
-<tr>
-<td>16.4</td>
-<td>Deployment patterns</td>
-</tr>
-<tr>
-<td>16.5</td>
-<td>Feature stores and train-serve parity</td>
-</tr>
-<tr>
-<td>16.6</td>
-<td>CI/CD and retraining triggers</td>
-</tr>
-<tr>
-<td>16.7</td>
-<td>Champion/challenger and rollback</td>
-</tr>
-</tbody>
-</table>
-</div>
-<p><strong>Prerequisites:</strong> supervised learning (Chapter 5), model evaluation (Chapter 7) and basic Python (Chapter 3).</p>
+<p>The algorithm was not the problem. The model failed because nothing around it was built to notice that the world had changed, or to act when it did. A trained model is a research artifact; a production model has to be deployed, watched and retrained as the world moves. <strong>MLOps</strong> (machine learning operations) is the set of practices that closes that gap, and this chapter builds it up one safeguard at a time.</p>
+<ol class="roadmap">
+  <li><span class="rm-stage">See how models fail after launch</span>
+      <span class="rm-q">Why does a model that tested well go quietly wrong, and how would you notice?</span>
+      <span class="rm-secs"><a href="#why-mlops-drift">16.1 Why MLOps? The drift problem</a></span></li>
+  <li><span class="rm-stage">Map the whole system</span>
+      <span class="rm-q">What runs around the model, and where does it usually break?</span>
+      <span class="rm-secs"><a href="#the-end-to-end-ml-pipeline">16.2 The end-to-end ML pipeline</a></span></li>
+  <li><span class="rm-stage">Build, ship and feed models safely</span>
+      <span class="rm-q">How do you know what you trained, release it without hurting users, and give it the same features it learned from?</span>
+      <span class="rm-secs"><a href="#experiment-tracking">16.3 Tracking and registry</a> <a href="#deployment-patterns">16.4 Deployment patterns</a> <a href="#feature-stores-mlops">16.5 Feature stores</a></span></li>
+  <li><span class="rm-stage">Close the loop</span>
+      <span class="rm-q">When do you retrain, promote or roll back a model?</span>
+      <span class="rm-secs"><a href="#cicd-and-retraining">16.6 CI/CD and retraining</a> <a href="#champion-challenger">16.7 Champion/challenger and rollback</a></span></li>
+</ol>
+<p>Prerequisites: supervised learning (<a href="chapter-05.html">Chapter 5</a>), model evaluation (<a href="chapter-07.html">Chapter 7</a>) and basic Python (<a href="chapter-03.html">Chapter 3</a>); 16.7 also uses A/B testing (<a href="chapter-01.html#ab-testing-for-data-scientists">1.7</a>).</p>
 <hr />
 <h2 id="why-mlops-drift">16.1 Why MLOps? The Drift Problem</h2>
-<p>A deployed model is frozen, but the world it was trained on keeps changing. This gap is called <strong>drift</strong>, and it is the main reason MLOps exists. It is what sank the fraud model in our opening story: the inputs shifted and nothing was watching them.</p>
-<!-- Drift taxonomy SVG -->
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="340" viewBox="0 0 820 340" style="display:block; margin:16px auto;">
-  <defs>
-    <style>
-
-      .dt { font-family:'Segoe UI',Arial,sans-serif; font-size:14px; font-weight:bold; fill:#0f172a; }
-
-      .dd { font-family:'Segoe UI',Arial,sans-serif; font-size:11.5px; fill:#475569; }
-
-      .dh { font-family:'Segoe UI',Arial,sans-serif; font-size:15px; font-weight:bold; fill:#0f172a; }
-
-    </style>
-  </defs>
-  <text x="410" y="24" text-anchor="middle" class="dh">Types of Drift in Production ML</text>
-  <!-- Data Drift -->
-  <rect x="16" y="44" width="190" height="140" rx="10" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.5"/>
-  <text x="111" y="70" text-anchor="middle" class="dt" fill="#2563eb">Data Drift</text>
-  <line x1="36" y1="78" x2="186" y2="78" stroke="#bfdbfe" stroke-width="1"/>
-  <text x="111" y="96" text-anchor="middle" class="dd">P(X) changes</text>
-  <text x="111" y="112" text-anchor="middle" class="dd">Input features shift</text>
-  <text x="111" y="136" text-anchor="middle" class="dd" font-style="italic" fill="#3b82f6">e.g. user age distribution</text>
-  <text x="111" y="152" text-anchor="middle" class="dd" font-style="italic" fill="#3b82f6">changes as new cohort joins</text>
-  <text x="111" y="174" text-anchor="middle" class="dd" font-weight="bold">Detect: PSI, KS test</text>
-  <!-- Concept Drift -->
-  <rect x="222" y="44" width="190" height="140" rx="10" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>
-  <text x="317" y="70" text-anchor="middle" class="dt" fill="#b45309">Concept Drift</text>
-  <line x1="242" y1="78" x2="392" y2="78" stroke="#fde68a" stroke-width="1"/>
-  <text x="317" y="96" text-anchor="middle" class="dd">P(y|X) changes</text>
-  <text x="317" y="112" text-anchor="middle" class="dd">Same features, different</text>
-  <text x="317" y="128" text-anchor="middle" class="dd">meaning for prediction</text>
-  <text x="317" y="148" text-anchor="middle" class="dd" font-style="italic" fill="#b45309">e.g. user behavior shifts</text>
-  <text x="317" y="162" text-anchor="middle" class="dd" font-style="italic" fill="#b45309">after a competitor launches</text>
-  <text x="317" y="178" text-anchor="middle" class="dd" font-weight="bold">Detect: monitor P(y|X)</text>
-  <!-- Feature Drift -->
-  <rect x="428" y="44" width="190" height="140" rx="10" fill="#f3e8ff" stroke="#c084fc" stroke-width="1.5"/>
-  <text x="523" y="70" text-anchor="middle" class="dt" fill="#7c3aed">Feature Drift</text>
-  <line x1="448" y1="78" x2="598" y2="78" stroke="#e9d5ff" stroke-width="1"/>
-  <text x="523" y="96" text-anchor="middle" class="dd">A specific feature's</text>
-  <text x="523" y="112" text-anchor="middle" class="dd">distribution shifts</text>
-  <text x="523" y="136" text-anchor="middle" class="dd" font-style="italic" fill="#7c3aed">e.g. salary field changes</text>
-  <text x="523" y="152" text-anchor="middle" class="dd" font-style="italic" fill="#7c3aed">from annual to monthly</text>
-  <text x="523" y="174" text-anchor="middle" class="dd" font-weight="bold">Detect: per-feature PSI</text>
-  <!-- Label Drift -->
-  <rect x="634" y="44" width="170" height="140" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
-  <text x="719" y="70" text-anchor="middle" class="dt" fill="#059669">Label Drift</text>
-  <line x1="654" y1="78" x2="784" y2="78" stroke="#a7f3d0" stroke-width="1"/>
-  <text x="719" y="96" text-anchor="middle" class="dd">P(y) changes</text>
-  <text x="719" y="112" text-anchor="middle" class="dd">Outcome rates shift</text>
-  <text x="719" y="136" text-anchor="middle" class="dd" font-style="italic" fill="#059669">e.g. fraud rate doubles</text>
-  <text x="719" y="152" text-anchor="middle" class="dd" font-style="italic" fill="#059669">after a data breach</text>
-  <text x="719" y="174" text-anchor="middle" class="dd" font-weight="bold">Fix: adjust threshold</text>
-  <!-- Bottom: why it matters -->
-  <rect x="100" y="210" width="620" height="110" rx="12" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
-  <text x="410" y="236" text-anchor="middle" class="dt" fill="#991b1b">Why this matters</text>
-  <line x1="160" y1="244" x2="660" y2="244" stroke="#fecaca" stroke-width="1"/>
-  <text x="410" y="265" text-anchor="middle" class="dd">Drift causes silent failures &#8212; the model keeps predicting, but accuracy degrades</text>
-  <text x="410" y="282" text-anchor="middle" class="dd">without any error messages. All system health checks pass. Business metrics drop.</text>
-  <text x="410" y="302" text-anchor="middle" class="dd" font-weight="bold">MLOps exists to detect, alert on, and respond to drift before it causes damage.</text>
-</svg>
-<p><strong>Measuring drift: the Population Stability Index (PSI).</strong> Bin a feature, often into 10 bins at the training data’s deciles. Then compare each bin’s share of rows at training time and in production:</p>
+<p>Why did the fraud model fail without a single error message? A deployed model is frozen at the moment it was trained, but the world it describes keeps moving. The growing gap between the data a model learned from and the data it now sees is called <strong>drift</strong>, and it is the main reason MLOps exists.</p>
+<p>Drift comes in two main forms, and each needs its own alarm. <strong>Data drift</strong>, also called covariate shift, means the inputs change: the distribution <span class="math inline">\(P(X)\)</span> moves, for example because a campaign brings in younger customers or shoppers switch to larger purchases. <strong>Concept drift</strong> means the rule that links inputs to outcomes changes: <span class="math inline">\(P(y \mid X)\)</span> moves, for example because fraudsters change tactics, so a transaction that looked safe last quarter is now suspicious. The figure contrasts the two.</p>
+<figure class="diagram" id="fig-16-1-drift">
+<svg class="d2d-fig" viewBox="0 0 484 346" width="484" height="346" style="max-width:484px" role="img" aria-labelledby="fig-16-1-drift-t fig-16-1-drift-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-16-1-drift-t">Data drift versus concept drift</title><desc id="fig-16-1-drift-d">Two panels. Left, data drift: the live inputs (blue dots) have moved away from the training inputs (grey circles) while the decision boundary stays where it was; checking the inputs with PSI catches it without labels. Right, concept drift: the inputs are unchanged but the decision boundary has turned, so the points between the old and the new boundary (amber) now get the wrong answer; only checking the outcomes, such as accuracy once labels arrive, catches it. A bar at the bottom notes that uptime and latency checks stay green in both cases.</desc><defs><marker id="fig-16-1-drift-arr-2563eb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker></defs><text x="122.0" y="14.0" font-size="15" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Data drift</text><text x="122.0" y="34.0" font-size="13.5" fill="#475569" text-anchor="middle" dominant-baseline="central"><tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">P</tspan>(<tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">X</tspan>) shifts</text><rect x="6.0" y="50.0" width="232.0" height="172.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><line x1="164.3" y1="54.0" x2="83.3" y2="218.0" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4"/><circle cx="54.2" cy="171.5" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="78.7" cy="177.5" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="90.3" cy="156.2" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="71.2" cy="156.5" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="41.7" cy="151.4" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="65.1" cy="148.3" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="60.2" cy="178.8" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="71.6" cy="170.6" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="68.3" cy="159.4" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="35.1" cy="176.9" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="40.5" cy="165.2" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="61.5" cy="164.1" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="66.9" cy="157.0" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="194.4" cy="92.7" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="192.8" cy="86.6" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="198.7" cy="104.4" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="186.5" cy="134.6" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="148.5" cy="107.3" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="189.5" cy="125.5" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="201.3" cy="121.1" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="188.6" cy="113.6" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="184.9" cy="113.1" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="195.8" cy="114.4" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="191.0" cy="136.2" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="198.5" cy="106.8" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><circle cx="179.4" cy="123.0" r="4.6" fill="#2563eb" stroke="#ffffff" stroke-width="1"/><path d="M85.2,146.0 Q114.6,116.0 149.6,116.0" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#fig-16-1-drift-arr-2563eb)"/><text x="22.0" y="202.0" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">training</text><rect x="124.9" y="55.5" width="32.4" height="20.9" rx="4" fill="#ffffff" fill-opacity="0.92"/><text x="153.3" y="66.0" font-size="13" fill="#475569" text-anchor="end" dominant-baseline="central">rule</text><text x="224.0" y="162.0" font-size="13" fill="#1e40af" text-anchor="end" dominant-baseline="central" font-weight="700">live</text><text x="362.0" y="14.0" font-size="15" fill="#92400e" text-anchor="middle" dominant-baseline="central" font-weight="700">Concept drift</text><text x="362.0" y="34.0" font-size="13.5" fill="#475569" text-anchor="middle" dominant-baseline="central"><tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">P</tspan>(<tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">y</tspan>|<tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">X</tspan>) shifts</text><rect x="246.0" y="50.0" width="232.0" height="172.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><clipPath id="fig-16-1-drift-clip"><rect x="246" y="50" width="232" height="172" rx="8"/></clipPath><polygon points="404.3,54.0 446.2,96.3 323.3,218.0 281.4,175.7" fill="#fde68a" fill-opacity="0.28" clip-path="url(#fig-16-1-drift-clip)"/><g clip-path="url(#fig-16-1-drift-clip)"><line x1="404.3" y1="54.0" x2="323.3" y2="218.0" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4"/><line x1="446.2" y1="96.3" x2="281.4" y2="175.7" stroke="#d97706" stroke-width="2.6"/></g><circle cx="265.5" cy="59.2" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="262.9" cy="107.8" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="268.5" cy="133.5" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="275.2" cy="160.6" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="304.5" cy="86.3" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="299.2" cy="100.5" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="306.2" cy="129.3" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="350.5" cy="85.2" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="354.5" cy="89.3" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="340.4" cy="198.5" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="370.7" cy="80.6" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="373.8" cy="145.4" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="384.9" cy="175.4" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="377.5" cy="213.0" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="417.8" cy="118.3" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="412.7" cy="159.4" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="407.4" cy="194.7" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="457.3" cy="105.9" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="448.2" cy="132.6" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="465.7" cy="165.6" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="453.9" cy="195.9" r="4.2" fill="#ffffff" stroke="#475569" stroke-width="1.5"/><circle cx="285.9" cy="200.2" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><circle cx="304.4" cy="172.1" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><circle cx="308.0" cy="199.7" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><circle cx="353.2" cy="141.4" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><circle cx="346.5" cy="161.1" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><circle cx="386.6" cy="103.9" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><circle cx="416.2" cy="85.7" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><circle cx="403.2" cy="106.2" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><circle cx="445.8" cy="74.3" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1"/><rect x="340.4" y="55.5" width="56.9" height="20.9" rx="4" fill="#ffffff" fill-opacity="0.92"/><text x="393.3" y="66.0" font-size="13" fill="#475569" text-anchor="end" dominant-baseline="central">old rule</text><rect x="403.4" y="171.6" width="68.6" height="20.9" rx="4" fill="#ffffff" fill-opacity="0.92"/><text x="468.0" y="182.0" font-size="13" fill="#92400e" text-anchor="end" dominant-baseline="central" font-weight="700">new rule</text><rect x="6.0" y="234.0" width="232.0" height="50.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="122.0" y="248.9" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Check the inputs</text><text x="122.0" y="270.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">PSI, no labels needed</text><rect x="246.0" y="234.0" width="232.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/><text x="362.0" y="248.9" font-size="14" fill="#92400e" text-anchor="middle" dominant-baseline="central" font-weight="700">Check the outcomes</text><text x="362.0" y="270.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">accuracy, once labels arrive</text><rect x="6.0" y="300.0" width="472.0" height="36.0" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><text x="242.0" y="318.0" font-size="13.5" fill="#475569" text-anchor="middle" dominant-baseline="central">Uptime checks stay green for both</text></svg>
+<figcaption><strong>Data drift moves the inputs; concept drift moves the rule.</strong> On the left, the live inputs (blue) have moved but the rule (dashed) has not. On the right, the inputs are where they were, but the rule has turned, so the amber points now get the wrong answer.</figcaption>
+</figure>
+<p>That difference decides how you catch each one. Data drift is visible at once, because you can compare today’s inputs with the training data without waiting for labels. Concept drift is invisible in the inputs by definition. It shows up only in outcomes: in accuracy once labels arrive, and before that in proxies such as the prediction distribution and business metrics.</p>
+<p>Two relatives complete the picture. <em>Label drift</em> is a change in the base rate <span class="math inline">\(P(y)\)</span>, such as the fraud rate doubling after a data breach; adjusting the decision threshold often absorbs it. <em>Feature drift</em> is a shift in one feature, and it can come from upstream rather than from the world. If a salary field switches from annual to monthly figures, the customers have not changed but the input has, and only a per-feature check will notice.</p>
+<h3 id="measuring-drift-psi">16.1.1 Measuring drift with PSI</h3>
+<p>How big a shift is too big? A common yardstick is the <strong>Population Stability Index (PSI)</strong>. Bin a feature, often into 10 bins at the training data’s deciles, then compare each bin’s share of rows at training time with its share in production:</p>
 <p><span class="math display">\[
 \text{PSI}=\sum_i\,(e_i-a_i)\ln\frac{e_i}{a_i}
 \]</span></p>
-<p><strong>Where:</strong> <span class="math inline">\(e_i\)</span> is the expected share of rows in bin <span class="math inline">\(i\)</span> (from the training data) and <span class="math inline">\(a_i\)</span> the actual share in production.</p>
-<p><strong>In words:</strong> every bin whose share has moved adds a penalty, and identical histograms give 0. PSI is the KL divergence of Section 2.3 measured in both directions and added together.</p>
-<div class="table-wrap">
-<table>
-<thead><tr><th>PSI value (rule of thumb)</th><th>Interpretation</th></tr></thead>
-<tbody>
-<tr><td>&lt; 0.1</td><td>Minimal shift: the model should still be reliable</td></tr>
-<tr><td>0.1 &ndash; 0.2</td><td>Moderate shift: investigate</td></tr>
-<tr><td>&gt; 0.2</td><td>Significant shift: likely needs retraining</td></tr>
-</tbody>
-</table>
-</div>
-<p><strong>Worked example:</strong> split transaction amounts into four bins that each hold 25% of the training rows. Three months later, shoppers have moved to larger purchases:</p>
-<div class="table-wrap">
-<table>
-<thead><tr><th>Amount bin</th><th>Training share <span class="math inline">\(e_i\)</span></th><th>Production share <span class="math inline">\(a_i\)</span></th><th>Contribution to PSI</th></tr></thead>
-<tbody>
-<tr><td>1 (smallest)</td><td>0.25</td><td>0.10</td><td>0.137</td></tr>
-<tr><td>2</td><td>0.25</td><td>0.20</td><td>0.011</td></tr>
-<tr><td>3</td><td>0.25</td><td>0.30</td><td>0.009</td></tr>
-<tr><td>4 (largest)</td><td>0.25</td><td>0.40</td><td>0.071</td></tr>
-<tr><td><strong>Total</strong></td><td></td><td></td><td><strong>0.23</strong></td></tr>
-</tbody>
-</table>
-</div>
-<p>A PSI of 0.23 is above 0.2, a significant shift: exactly the alert the fraud team in our story never received.</p>
-<p><strong>What to monitor.</strong> Because drift fails silently, watch three layers, each with its own alerts:</p>
-<ul>
-<li><strong>System:</strong> latency (p50/p99), throughput and error rates.</li>
-<li><strong>Data:</strong> feature distributions (PSI), missing values, schema violations and volume.</li>
-<li><strong>Model:</strong> the prediction distribution, business KPIs and, once labels arrive, accuracy. Tracking SHAP attributions (Section 6.1.10) adds a label-free early warning.</li>
-</ul>
-<h2 id="the-end-to-end-ml-pipeline">16.2 The End-to-End ML Pipeline</h2>
-<p>Every deployed ML system is a pipeline, and the model is just one stage of it.</p>
-<figure class="rich-figure">
-<img src="figures/generated/15_ml_systems_and_mlops/end_to_end_ml_pipeline.svg" alt="End-to-end ML pipeline: data ingestion → feature engineering → training → evaluation → serving → monitoring">
-<figcaption>
-End-to-end ML pipeline: data ingestion → feature engineering → training → evaluation → serving → monitoring
-</figcaption>
+<p class="where"><strong>Where:</strong> <span class="math inline">\(e_i\)</span> is the expected share of rows in bin <span class="math inline">\(i\)</span> (from the training data) and <span class="math inline">\(a_i\)</span> the actual share in production.</p>
+<p>Every bin whose share has moved adds a penalty, and identical histograms give 0. The two factors in each term share a sign, so no term is negative. The logarithm also makes a bin that empties out cost more than one that fills up by the same amount. If you know the KL divergence (<a href="chapter-02.html#entropy-cross-entropy-and-kl-divergence">2.3</a>), PSI is KL measured in both directions and added together.</p>
+<p>A common rule of thumb reads the total in three bands: below 0.1 the shift is minimal and the model should still be reliable, from 0.1 to 0.2 it is worth investigating, and above 0.2 the model likely needs retraining. To see the formula at work, split transaction amounts into four bins that each hold 25% of the training rows. Three months after launch, shoppers have moved to larger purchases.</p>
+<figure class="diagram" id="fig-16-1-psi">
+<svg class="d2d-fig" viewBox="0 0 480 334" width="480" height="334" style="max-width:480px" role="img" aria-labelledby="fig-16-1-psi-t fig-16-1-psi-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-16-1-psi-t">A worked PSI example</title><desc id="fig-16-1-psi-d">Bar chart of the live share of transactions in four amount bins, 10%, 20%, 30% and 40%, against a dashed line at the 25% training share of every bin. Below each bin is its PSI term: 0.137, 0.011, 0.009 and 0.071. A scale at the bottom shows the total, 0.23, just past the 0.2 threshold, in the &quot;act&quot; band; below 0.1 is &quot;minimal&quot; and 0.1 to 0.2 is &quot;investigate&quot;.</desc><line x1="108.0" y1="192.0" x2="472.0" y2="192.0" stroke="#94a3b8" stroke-width="1.2"/><rect x="128.5" y="153.4" width="50.0" height="38.6" rx="3" fill="#2563eb"/><text x="153.5" y="142.4" font-size="13.5" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">10%</text><rect x="219.5" y="114.9" width="50.0" height="77.1" rx="3" fill="#2563eb"/><text x="244.5" y="103.9" font-size="13.5" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">20%</text><rect x="310.5" y="76.3" width="50.0" height="115.7" rx="3" fill="#2563eb"/><text x="335.5" y="65.3" font-size="13.5" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">30%</text><rect x="401.5" y="37.7" width="50.0" height="154.3" rx="3" fill="#2563eb"/><text x="426.5" y="26.7" font-size="13.5" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">40%</text><line x1="108.0" y1="95.6" x2="472.0" y2="95.6" stroke="#475569" stroke-width="1.8" stroke-dasharray="7 4"/><text x="8.0" y="86.6" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">training</text><text x="8.0" y="104.6" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">25% per bin</text><text x="8.0" y="172.7" font-size="13" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">live</text><text x="153.5" y="209.0" font-size="14" fill="#475569" text-anchor="middle" dominant-baseline="central" font-weight="700">1</text><text x="244.5" y="209.0" font-size="14" fill="#475569" text-anchor="middle" dominant-baseline="central" font-weight="700">2</text><text x="335.5" y="209.0" font-size="14" fill="#475569" text-anchor="middle" dominant-baseline="central" font-weight="700">3</text><text x="426.5" y="209.0" font-size="14" fill="#475569" text-anchor="middle" dominant-baseline="central" font-weight="700">4</text><text x="8.0" y="209.0" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">amount bin</text><text x="153.5" y="227.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">smallest</text><text x="426.5" y="227.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">largest</text><text x="8.0" y="252.0" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">adds to PSI</text><text x="153.5" y="252.0" font-size="14" fill="#92400e" text-anchor="middle" dominant-baseline="central" font-weight="700">+0.137</text><text x="244.5" y="252.0" font-size="14" fill="#64748b" text-anchor="middle" dominant-baseline="central">+0.011</text><text x="335.5" y="252.0" font-size="14" fill="#64748b" text-anchor="middle" dominant-baseline="central">+0.009</text><text x="426.5" y="252.0" font-size="14" fill="#92400e" text-anchor="middle" dominant-baseline="central" font-weight="700">+0.071</text><rect x="108.0" y="290.0" width="121.3" height="24.0" rx="0" fill="#f0fdf4" stroke="#16a34a" stroke-width="1"/><rect x="229.3" y="290.0" width="121.3" height="24.0" rx="0" fill="#fffbeb" stroke="#d97706" stroke-width="1"/><rect x="350.7" y="290.0" width="121.3" height="24.0" rx="0" fill="#fef2f2" stroke="#dc2626" stroke-width="1"/><text x="168.7" y="302.0" font-size="12.5" fill="#166534" text-anchor="middle" dominant-baseline="central">minimal</text><text x="290.0" y="302.0" font-size="12.5" fill="#92400e" text-anchor="middle" dominant-baseline="central">investigate</text><text x="453.8" y="302.0" font-size="12.5" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">act</text><text x="229.3" y="327.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">0.1</text><text x="350.7" y="327.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">0.2</text><line x1="384.9" y1="284.0" x2="384.9" y2="318.0" stroke="#0f172a" stroke-width="2.6"/><text x="384.9" y="275.0" font-size="14" fill="#0f172a" text-anchor="middle" dominant-baseline="central" font-weight="700">total 0.23</text><text x="8.0" y="302.0" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">PSI scale</text></svg>
+<figcaption><strong>Shoppers moved to larger purchases, and PSI reached 0.23.</strong> Bars are live shares and the dashed line is the 25% training share, so the further a bar sits from the line, the bigger its term. The total lands just past the 0.2 line.</figcaption>
 </figure>
-<p><strong>Common pipeline failure points:</strong></p>
-<div class="table-wrap">
-<table>
-<thead><tr><th>Failure</th><th>Root cause</th><th>Prevention</th></tr></thead>
-<tbody>
-<tr><td>Training/serving mismatch</td><td>Different preprocessing code paths</td><td>Feature store or shared library</td></tr>
-<tr><td>Data drift</td><td>Input distribution changes</td><td>Statistical monitoring (PSI)</td></tr>
-<tr><td>Concept drift</td><td>Feature-label relationship changes</td><td>Monitor model output + business metrics</td></tr>
-<tr><td>Stale features</td><td>Feature pipeline not refreshing</td><td>Pipeline SLAs and freshness checks</td></tr>
-<tr><td>Schema change</td><td>Upstream data schema evolved</td><td>Schema validation at ingestion</td></tr>
-</tbody>
-</table>
-</div>
+<p>Bin 1 dominates. Its share fell from 0.25 to 0.10, so it adds <span class="math inline">\((0.25-0.10)\ln(0.25/0.10) = 0.15 \times 0.92 \approx 0.137\)</span>; bin 4 moved by the same 15 points the other way and adds only 0.071. The four terms sum to 0.23, above the 0.2 line: exactly the alert the fraud team in our story never received.</p>
+<h3 id="what-to-monitor">16.1.2 What to monitor</h3>
+<p>PSI covers only one layer of a wider watch. Because drift fails silently, monitor three layers, each with its own alerts. The system layer tracks latency (p50 and p99), throughput and error rates: the checks that stayed green in our story. The data layer tracks feature distributions with PSI, plus missing values, schema violations and row volume. The model layer tracks the prediction distribution and business KPIs and, once labels arrive, accuracy itself.</p>
+<p>Labels often arrive late (in fraud, a chargeback can take weeks), so early warnings that need no labels are worth having. A sudden change in the share of transactions the model flags is one. Tracking SHAP attributions over time is another, because it shows when different features start to drive the predictions (<a href="chapter-06.html#explainable-ai-xai-and-model-interpretability">Chapter 6</a>).</p>
+<h2 id="the-end-to-end-ml-pipeline">16.2 The End-to-End ML Pipeline</h2>
+<p>Drift explains why the fraud model went wrong, but not why nobody noticed for six weeks. For that, step back from the model and look at everything that runs around it. Every deployed model sits inside a pipeline, and the model is only one stage of it.</p>
+<p>The pipeline has two halves. The training half turns raw data into an approved model: it ingests and validates data, builds features, trains, evaluates the candidate against the current production model and registers the winner. The serving half deploys that model, answers live requests and monitors what happens. Monitoring then feeds back into training as a retraining trigger, so a production model is a loop rather than a line.</p>
+<figure class="diagram" id="fig-16-2-pipeline">
+<svg class="d2d-fig" viewBox="0 0 470 378" width="470" height="378" style="max-width:470px" role="img" aria-labelledby="fig-16-2-pipeline-t fig-16-2-pipeline-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-16-2-pipeline-t">The end-to-end ML pipeline as a loop</title><desc id="fig-16-2-pipeline-d">Seven stages from top to bottom: ingest and validate data, build features, train the model, evaluate against the champion and register (the training half, blue), then deploy and serve and monitor (the serving half, teal). An arrow labelled retrain runs from monitor back to the first stage. Red notes mark the usual failure points: schema changes at ingestion, stale features, train-serve skew at serving and silent drift at monitoring.</desc><defs><marker id="fig-16-2-pipeline-arr-475569" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs><rect x="66.0" y="8.0" width="226.0" height="38.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="179.0" y="27.0" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Ingest and validate data</text><line x1="296.0" y1="27.0" x2="312.0" y2="27.0" stroke="#dc2626" stroke-width="1.6"/><circle cx="316.0" cy="27.0" r="4.5" fill="#dc2626"/><text x="326.0" y="27.0" font-size="14" fill="#991b1b" text-anchor="start" dominant-baseline="central" font-weight="700">schema changes</text><rect x="66.0" y="62.0" width="226.0" height="38.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="179.0" y="81.0" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Build features</text><line x1="296.0" y1="81.0" x2="312.0" y2="81.0" stroke="#dc2626" stroke-width="1.6"/><circle cx="316.0" cy="81.0" r="4.5" fill="#dc2626"/><text x="326.0" y="81.0" font-size="14" fill="#991b1b" text-anchor="start" dominant-baseline="central" font-weight="700">stale features</text><rect x="66.0" y="116.0" width="226.0" height="38.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="179.0" y="135.0" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Train the model</text><rect x="66.0" y="170.0" width="226.0" height="38.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="179.0" y="189.0" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Evaluate vs champion</text><rect x="66.0" y="224.0" width="226.0" height="38.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="179.0" y="243.0" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Register</text><rect x="66.0" y="278.0" width="226.0" height="38.0" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/><text x="179.0" y="297.0" font-size="14" fill="#115e59" text-anchor="middle" dominant-baseline="central" font-weight="700">Deploy and serve</text><line x1="296.0" y1="297.0" x2="312.0" y2="297.0" stroke="#dc2626" stroke-width="1.6"/><circle cx="316.0" cy="297.0" r="4.5" fill="#dc2626"/><text x="326.0" y="297.0" font-size="14" fill="#991b1b" text-anchor="start" dominant-baseline="central" font-weight="700">train-serve skew</text><rect x="66.0" y="332.0" width="226.0" height="38.0" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/><text x="179.0" y="351.0" font-size="14" fill="#115e59" text-anchor="middle" dominant-baseline="central" font-weight="700">Monitor</text><line x1="296.0" y1="351.0" x2="312.0" y2="351.0" stroke="#dc2626" stroke-width="1.6"/><circle cx="316.0" cy="351.0" r="4.5" fill="#dc2626"/><text x="326.0" y="351.0" font-size="14" fill="#991b1b" text-anchor="start" dominant-baseline="central" font-weight="700">silent drift</text><line x1="179.0" y1="49.0" x2="179.0" y2="59.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-2-pipeline-arr-475569)"/><line x1="179.0" y1="103.0" x2="179.0" y2="113.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-2-pipeline-arr-475569)"/><line x1="179.0" y1="157.0" x2="179.0" y2="167.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-2-pipeline-arr-475569)"/><line x1="179.0" y1="211.0" x2="179.0" y2="221.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-2-pipeline-arr-475569)"/><line x1="179.0" y1="265.0" x2="179.0" y2="275.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-2-pipeline-arr-475569)"/><line x1="179.0" y1="319.0" x2="179.0" y2="329.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-2-pipeline-arr-475569)"/><path d="M62.0,351.0 L30.0,351.0 L30.0,27.0 L61.0,27.0" fill="none" stroke="#475569" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#fig-16-2-pipeline-arr-475569)"/><rect x="3.3" y="178.6" width="53.3" height="20.9" rx="4" fill="#ffffff" fill-opacity="0.92"/><text x="30.0" y="189.0" font-size="13" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">retrain</text></svg>
+<figcaption><strong>The model is one box in a loop.</strong> Blue stages build the model, teal stages run it, and the red notes mark where pipelines usually break: none of them is in the training step.</figcaption>
+</figure>
+<p>Each red note has its own guard. Upstream teams rename columns or change units, so validate the schema where data enters. A feature job can quietly stop refreshing, so give feature pipelines freshness checks and service-level agreements (SLAs) on delivery. Serving code can compute a feature differently from training code, which is train-serve skew (<a href="#feature-stores-mlops">16.5</a>). And drift (<a href="#why-mlops-drift">16.1</a>) shows up only at the end, which is why monitoring must be wired back to retraining (<a href="#cicd-and-retraining">16.6</a>).</p>
 <h2 id="experiment-tracking">16.3 Experiment Tracking and Model Registry</h2>
-<p><strong>Experiment tracking</strong> is version control for model training. For every run, log the hyperparameters, validation metrics, dataset version, git commit and model artifact. Without it, you cannot reproduce your best model or explain why one run beat another. Tools: <strong>MLflow</strong> (the most common), Weights &amp; Biases, Neptune.</p>
-<p>The <strong>model registry</strong> is the handoff point between training and serving: a registered model has been evaluated and approved for deployment. Each version moves through lifecycle stages:</p>
-<!-- Model lifecycle SVG -->
-<svg xmlns="http://www.w3.org/2000/svg" width="680" height="100" viewBox="0 0 680 100" style="display:block; margin:16px auto;">
-  <defs><style>.ml{font-family:'Segoe UI',Arial,sans-serif;font-size:13px;font-weight:bold;}</style></defs>
-  <rect x="10" y="25" width="130" height="50" rx="10" fill="#f3e8ff" stroke="#c084fc" stroke-width="1.5"/>
-  <text x="75" y="45" text-anchor="middle" class="ml" fill="#7c3aed">Candidate</text>
-  <text x="75" y="62" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="10" fill="#7c3aed">newly registered</text>
-  <polygon points="148,50 162,43 162,57" fill="#94a3b8"/>
-  <rect x="170" y="25" width="130" height="50" rx="10" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>
-  <text x="235" y="45" text-anchor="middle" class="ml" fill="#b45309">Staging</text>
-  <text x="235" y="62" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="10" fill="#b45309">shadow / A-B testing</text>
-  <polygon points="308,50 322,43 322,57" fill="#94a3b8"/>
-  <rect x="330" y="25" width="130" height="50" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
-  <text x="395" y="45" text-anchor="middle" class="ml" fill="#059669">Production</text>
-  <text x="395" y="62" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="10" fill="#059669">serving live traffic</text>
-  <polygon points="468,50 482,43 482,57" fill="#94a3b8"/>
-  <rect x="490" y="25" width="130" height="50" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
-  <text x="555" y="45" text-anchor="middle" class="ml" fill="#475569">Archived</text>
-  <text x="555" y="62" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="10" fill="#475569">kept for rollback</text>
-</svg>
-<p>Newer MLflow releases replace these fixed stages with aliases, such as <code>@champion</code>, but the lifecycle is the same. Attach a model card to each version (Section 17.5).</p>
+<p>Before you can compare, promote or roll back a model, you need to know exactly what produced it. Suppose the fraud team retrains in March and the new model beats January’s. Was it the two extra months of data, the deeper trees or a bug fix in a feature?</p>
+<p><strong>Experiment tracking</strong> answers that question: it is version control for model training. For every run, log the hyperparameters, validation metrics, dataset version, git commit and model artifact. Tools such as MLflow (the most common), Weights &amp; Biases and Neptune record this for you. Without tracking, you cannot reproduce your best model or explain why one run beat another.</p>
+<p>The <strong>model registry</strong> is the handoff point between training and serving. A model enters it after offline evaluation, and each registered version then moves through four stages, from candidate to archive.</p>
+<figure class="diagram" id="fig-16-3-registry">
+<svg class="d2d-fig" viewBox="0 0 466 282" width="466" height="282" style="max-width:466px" role="img" aria-labelledby="fig-16-3-registry-t fig-16-3-registry-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-16-3-registry-t">Model registry lifecycle</title><desc id="fig-16-3-registry-d">Four stages from top to bottom: candidate (newly registered), staging (shadow or A/B test), production (serving live traffic) and archived (kept for rollback). Pills mark the MLflow aliases @challenger on staging and @champion on production. A dashed arrow labelled rollback runs from archived back up to production.</desc><defs><marker id="fig-16-3-registry-arr-475569" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="fig-16-3-registry-arr-2563eb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker></defs><rect x="132.0" y="8.0" width="200.0" height="50.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="232.0" y="22.9" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Candidate</text><text x="232.0" y="44.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">newly registered</text><rect x="132.0" y="80.0" width="200.0" height="50.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="232.0" y="94.9" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Staging</text><text x="232.0" y="116.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">shadow or A/B test</text><rect x="22.4" y="93.8" width="95.6" height="22.5" rx="11.25" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/><text x="70.2" y="105.0" font-size="12.5" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">@challenger</text><rect x="132.0" y="152.0" width="200.0" height="50.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="232.0" y="166.9" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Production</text><text x="232.0" y="188.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">serving live traffic</text><rect x="27.5" y="165.8" width="90.5" height="22.5" rx="11.25" fill="#eff6ff" stroke="#2563eb" stroke-width="1.2"/><text x="72.8" y="177.0" font-size="12.5" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">@champion</text><rect x="132.0" y="224.0" width="200.0" height="50.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="232.0" y="238.9" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Archived</text><text x="232.0" y="260.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">kept for rollback</text><line x1="232.0" y1="61.0" x2="232.0" y2="77.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-3-registry-arr-475569)"/><line x1="232.0" y1="133.0" x2="232.0" y2="149.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-3-registry-arr-475569)"/><line x1="232.0" y1="205.0" x2="232.0" y2="221.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-3-registry-arr-475569)"/><path d="M336.0,249.0 C388.0,249.0 388.0,177.0 339.0,177.0" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4" marker-end="url(#fig-16-3-registry-arr-2563eb)"/><text x="386.0" y="213.0" font-size="13.5" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">rollback</text></svg>
+<figcaption><strong>Every version keeps its place, so rollback is one step.</strong> A version is tested in staging before it serves, and the version it replaces moves to the archive. The pills show example MLflow aliases for the same roles.</figcaption>
+</figure>
+<p>The archive is what makes rollback fast: the previous production version is still registered, tested and ready to serve again (<a href="#champion-challenger">16.7</a>). Newer MLflow releases replace fixed stages with aliases such as <code>@champion</code>, which you move from one version to another, but the lifecycle is the same. Attach a model card to each version, so that the next person knows what the model is for and where it falls short (<a href="chapter-17.html#model-cards-documentation">17.5</a>).</p>
 <h2 id="deployment-patterns">16.4 Deployment Patterns</h2>
-<p>Two decisions shape a deployment. The first is how predictions are delivered.</p>
-<ul>
-<li><strong>Batch:</strong> score many rows on a schedule and store the results, such as nightly churn scores. Cheap and simple.</li>
-<li><strong>Online:</strong> a request-response API within a latency budget, such as a fraud check at checkout.</li>
-<li><strong>Streaming:</strong> score events as they arrive from a queue, such as sensor alerts.</li>
-</ul>
-<p>The second is how traffic moves from the old model to the new one, which decides how much risk you take.</p>
-<!-- Deployment strategies SVG -->
-<svg xmlns="http://www.w3.org/2000/svg" width="780" height="280" viewBox="0 0 780 280" style="display:block; margin:16px auto;">
-  <defs><style>.ds{font-family:'Segoe UI',Arial,sans-serif;}.dsn{font-size:14px;font-weight:bold;fill:#0f172a;}.dsd{font-size:11px;fill:#475569;}</style></defs>
-  <text x="390" y="22" text-anchor="middle" class="ds" font-size="15" font-weight="bold" fill="#0f172a">Deployment Strategies Compared</text>
-  <!-- Blue-Green -->
-  <rect x="10" y="40" width="240" height="220" rx="12" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.5"/>
-  <text x="130" y="65" text-anchor="middle" class="ds dsn" fill="#2563eb">Blue-Green</text>
-  <line x1="30" y1="74" x2="230" y2="74" stroke="#bfdbfe" stroke-width="1"/>
-  <text x="130" y="95" text-anchor="middle" class="ds dsd">Two identical environments.</text>
-  <text x="130" y="112" text-anchor="middle" class="ds dsd">Switch 100% traffic atomically.</text>
-  <text x="130" y="135" text-anchor="middle" class="ds dsd" fill="#2563eb" font-weight="bold">Blue (current) ← 100%</text>
-  <text x="130" y="155" text-anchor="middle" class="ds dsd" fill="#2563eb" font-weight="bold">Green (new) ← 0%</text>
-  <text x="130" y="175" text-anchor="middle" class="ds dsd">Then flip:</text>
-  <text x="130" y="195" text-anchor="middle" class="ds dsd" fill="#2563eb" font-weight="bold">Green ← 100%</text>
-  <text x="130" y="220" text-anchor="middle" class="ds dsd" font-style="italic" fill="#059669">Instant rollback</text>
-  <text x="130" y="237" text-anchor="middle" class="ds dsd" font-style="italic" fill="#dc2626">2x infrastructure cost</text>
-  <!-- Canary -->
-  <rect x="270" y="40" width="240" height="220" rx="12" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>
-  <text x="390" y="65" text-anchor="middle" class="ds dsn" fill="#b45309">Canary</text>
-  <line x1="290" y1="74" x2="490" y2="74" stroke="#fde68a" stroke-width="1"/>
-  <text x="390" y="95" text-anchor="middle" class="ds dsd">Route small % to new model.</text>
-  <text x="390" y="112" text-anchor="middle" class="ds dsd">Gradually increase if healthy.</text>
-  <text x="390" y="140" text-anchor="middle" class="ds dsd" fill="#b45309" font-weight="bold">v1 ← 95%   v2 ← 5%</text>
-  <text x="390" y="160" text-anchor="middle" class="ds dsd">Monitor 24h...</text>
-  <text x="390" y="180" text-anchor="middle" class="ds dsd" fill="#b45309" font-weight="bold">v1 ← 50%   v2 ← 50%</text>
-  <text x="390" y="200" text-anchor="middle" class="ds dsd" fill="#b45309" font-weight="bold">v1 ← 0%    v2 ← 100%</text>
-  <text x="390" y="225" text-anchor="middle" class="ds dsd" font-style="italic" fill="#059669">Low risk, real validation</text>
-  <text x="390" y="242" text-anchor="middle" class="ds dsd" font-style="italic" fill="#dc2626">Needs traffic routing logic</text>
-  <!-- Shadow -->
-  <rect x="530" y="40" width="240" height="220" rx="12" fill="#f3e8ff" stroke="#c084fc" stroke-width="1.5"/>
-  <text x="650" y="65" text-anchor="middle" class="ds dsn" fill="#7c3aed">Shadow (Dark Launch)</text>
-  <line x1="550" y1="74" x2="750" y2="74" stroke="#e9d5ff" stroke-width="1"/>
-  <text x="650" y="95" text-anchor="middle" class="ds dsd">Both models run on all traffic.</text>
-  <text x="650" y="112" text-anchor="middle" class="ds dsd">Only v1 responses served.</text>
-  <text x="650" y="132" text-anchor="middle" class="ds dsd">v2 predictions logged only.</text>
-  <text x="650" y="165" text-anchor="middle" class="ds dsd" fill="#7c3aed" font-weight="bold">v1 → serves users</text>
-  <text x="650" y="185" text-anchor="middle" class="ds dsd" fill="#7c3aed" font-weight="bold">v2 → logged, not served</text>
-  <text x="650" y="215" text-anchor="middle" class="ds dsd" font-style="italic" fill="#059669">Zero production risk</text>
-  <text x="650" y="232" text-anchor="middle" class="ds dsd" font-style="italic" fill="#dc2626">Double compute cost</text>
-</svg>
-<p>A common sequence is shadow first (no user impact), then canary (limited impact), then full rollout. Canary checks that a new model is safe; an A/B test, as in champion/challenger (Section 16.7), measures whether it is better.</p>
+<p>A registered model still has to reach users, and two decisions shape how. The first is how predictions are delivered, which depends mostly on how fresh each prediction must be.</p>
+<p>Batch scoring runs on a schedule and stores the results, such as nightly churn scores. It is cheap and simple, but each score is only as fresh as the last run. Online serving answers each request through an API within a latency budget, like the fraud check at checkout. Streaming scores events from a queue as they arrive, such as sensor readings, and pushes alerts downstream instead of answering a caller.</p>
+<p>The second decision is how traffic moves from the old model to the new one, and it sets how much risk you take. The figure shows the three standard rollouts, ordered by how many users the new model can affect.</p>
+<figure class="diagram" id="fig-16-4-rollout">
+<svg class="d2d-fig" viewBox="0 0 480 328" width="480" height="328" style="max-width:480px" role="img" aria-labelledby="fig-16-4-rollout-t fig-16-4-rollout-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-16-4-rollout-t">Three ways to roll out a new model</title><desc id="fig-16-4-rollout-d">Three rows. Shadow: traffic goes to v1, which answers everyone, while v2 receives a copy whose answers are only logged. Canary: v1 answers 95% of traffic and v2 answers 5%, a share that rises step by step. Blue-green: v1 is live now and v2 takes all traffic after a single flip, which can be reversed instantly.</desc><text x="10.0" y="44.0" font-size="15" fill="#0f172a" text-anchor="start" dominant-baseline="central" font-weight="700">Shadow</text><text x="10.0" y="65.0" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">no user risk</text><rect x="121.6" y="42.5" width="60.8" height="23.0" rx="11.5" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/><text x="152.0" y="54.0" font-size="13" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">traffic</text><rect x="232.0" y="12.0" width="240.0" height="36.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="246.0" y="30.0" font-size="14" fill="#1e293b" text-anchor="start" dominant-baseline="central"><tspan font-weight="700">v1</tspan> answers everyone</text><defs><marker id="fig-16-4-rollout-ah-475569" viewBox="0 0 10 10" refX="2" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs><line x1="186.4" y1="50.0" x2="221.0" y2="33.7" stroke="#475569" stroke-width="3.2" marker-end="url(#fig-16-4-rollout-ah-475569)"/><rect x="232.0" y="60.0" width="240.0" height="36.0" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="5 4"/><text x="246.0" y="78.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central"><tspan font-weight="700">v2</tspan> copy, logged only</text><defs><marker id="fig-16-4-rollout-ah-2563eb" viewBox="0 0 10 10" refX="2" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker></defs><line x1="186.4" y1="58.0" x2="221.0" y2="74.3" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#fig-16-4-rollout-ah-2563eb)"/><line x1="8.0" y1="109.0" x2="472.0" y2="109.0" stroke="#e5e9f0" stroke-width="1.2"/><text x="10.0" y="154.0" font-size="15" fill="#0f172a" text-anchor="start" dominant-baseline="central" font-weight="700">Canary</text><text x="10.0" y="175.0" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">limited risk</text><rect x="121.6" y="152.5" width="60.8" height="23.0" rx="11.5" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/><text x="152.0" y="164.0" font-size="13" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">traffic</text><rect x="232.0" y="122.0" width="240.0" height="36.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="246.0" y="140.0" font-size="14" fill="#1e293b" text-anchor="start" dominant-baseline="central"><tspan font-weight="700">v1</tspan> answers 95%</text><line x1="186.4" y1="160.0" x2="221.0" y2="143.7" stroke="#475569" stroke-width="3.2" marker-end="url(#fig-16-4-rollout-ah-475569)"/><rect x="232.0" y="170.0" width="240.0" height="36.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/><text x="246.0" y="188.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central"><tspan font-weight="700">v2</tspan> answers 5%, rising</text><line x1="186.4" y1="168.0" x2="221.0" y2="184.3" stroke="#2563eb" stroke-width="1.6" marker-end="url(#fig-16-4-rollout-ah-2563eb)"/><line x1="8.0" y1="219.0" x2="472.0" y2="219.0" stroke="#e5e9f0" stroke-width="1.2"/><text x="10.0" y="264.0" font-size="15" fill="#0f172a" text-anchor="start" dominant-baseline="central" font-weight="700">Blue-green</text><text x="10.0" y="285.0" font-size="13" fill="#475569" text-anchor="start" dominant-baseline="central">instant rollback</text><rect x="121.6" y="262.5" width="60.8" height="23.0" rx="11.5" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/><text x="152.0" y="274.0" font-size="13" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">traffic</text><rect x="232.0" y="232.0" width="240.0" height="36.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="246.0" y="250.0" font-size="14" fill="#1e293b" text-anchor="start" dominant-baseline="central"><tspan font-weight="700">v1</tspan> live now</text><line x1="186.4" y1="270.0" x2="221.0" y2="253.7" stroke="#475569" stroke-width="3.2" marker-end="url(#fig-16-4-rollout-ah-475569)"/><rect x="232.0" y="280.0" width="240.0" height="36.0" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="5 4"/><text x="246.0" y="298.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central"><tspan font-weight="700">v2</tspan> live after flip</text><line x1="186.4" y1="278.0" x2="221.0" y2="294.3" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#fig-16-4-rollout-ah-2563eb)"/></svg>
+<figcaption><strong>Each rollout trades user exposure for certainty.</strong> Solid arrows carry answers that users see; dashed arrows carry traffic whose answers users do not see yet.</figcaption>
+</figure>
+<p>In a <strong>shadow</strong> deployment, or dark launch, the new model receives a copy of every request, but its answers are only logged. Users never see them; the cost is double compute. A <strong>canary</strong> release sends a small share of traffic, say 5%, to the new model. If monitoring stays healthy, the share rises step by step, perhaps to 50% after a day and then to 100%. Canaries need traffic-routing logic, but they test the model on real users while limiting the harm.</p>
+<p>A <strong>blue-green</strong> deployment keeps two identical environments and switches all traffic at once, so rollback is instant, at the cost of twice the infrastructure. A common sequence is shadow first, then canary, then full rollout. Keep one distinction clear: a canary checks that the new model is safe, while an A/B test, as in champion/challenger (<a href="#champion-challenger">16.7</a>), measures whether it is better.</p>
 <blockquote class="key-point">
-<p><strong>Key:</strong> For high-stakes models (fraud, pricing, medical), always use canary or shadow before full rollout. Never do a direct cutover without a tested rollback plan.</p>
+<p><strong>Key:</strong> For high-stakes models such as fraud, pricing or medical, never cut straight over: go through shadow or canary first, with a tested rollback plan.</p>
 </blockquote>
 <h2 id="feature-stores-mlops">16.5 Feature Stores and Train-Serve Parity</h2>
-<p>The most insidious production failure is <strong>train-serve skew</strong>: the model was trained on features computed one way, but production computes them differently. It is tested on one distribution and deployed on another. A <strong>feature store</strong> solves this by centralizing feature computation, so the same logic serves offline training and online prediction.</p>
-<p><strong>Key principle:</strong> write feature computation once, as a shared library. Use the offline store to build training datasets and the online store (for example Redis) to serve features at prediction time, and check that offline and online values match. Feature stores also build <strong>point-in-time correct</strong> training sets: each training row sees only feature values that existed at its timestamp, which prevents leakage (Section 4.8). Tools: <strong>Feast</strong> (open source), Tecton, Hopsworks.</p>
+<p>Even a carefully released model fails if it receives different features from the ones it learned on. This is <strong>train-serve skew</strong>: the model was trained on features computed one way, but production computes them another way. Imagine the fraud model uses “number of card transactions in the last 24 hours”. In training, a SQL job counts them per calendar day; at checkout, the serving code counts over a rolling 24-hour window. The numbers disagree, and offline evaluation cannot see it, because it only ever saw the SQL version.</p>
+<p>A <strong>feature store</strong> prevents this by making one feature definition the single source for both paths, as the figure shows.</p>
+<figure class="diagram" id="fig-16-5-feature-store">
+<svg class="d2d-fig" viewBox="0 0 512 236" width="512" height="236" style="max-width:512px" role="img" aria-labelledby="fig-16-5-feature-store-t fig-16-5-feature-store-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-16-5-feature-store-t">Train-serve skew and the feature store</title><desc id="fig-16-5-feature-store-d">Two panels. Left, two code paths: a SQL job computes a feature for training and separate serving code computes it for live predictions, so the values differ. Right, one feature store: a single definition feeds an offline store that builds training sets and an online store that serves fast lookups at prediction time.</desc><defs><marker id="fig-16-5-feature-store-arr-475569" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs><line x1="256.0" y1="6.0" x2="256.0" y2="230.0" stroke="#e5e9f0" stroke-width="1.5"/><text x="126.0" y="14.0" font-size="15" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Two code paths</text><rect x="6.0" y="36.0" width="118.0" height="40.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="65.0" y="56.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">SQL job</text><rect x="128.0" y="36.0" width="118.0" height="40.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="187.0" y="56.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">serving code</text><rect x="6.0" y="186.0" width="118.0" height="40.0" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.6"/><text x="65.0" y="206.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">training</text><rect x="128.0" y="186.0" width="118.0" height="40.0" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.6"/><text x="187.0" y="206.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">serving</text><line x1="65.0" y1="79.0" x2="65.0" y2="183.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-5-feature-store-arr-475569)"/><line x1="187.0" y1="79.0" x2="187.0" y2="183.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-5-feature-store-arr-475569)"/><text x="126.0" y="131.0" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">values</text><text x="126.0" y="149.0" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">differ</text><text x="388.0" y="14.0" font-size="15" fill="#115e59" text-anchor="middle" dominant-baseline="central" font-weight="700">One feature store</text><rect x="318.0" y="36.0" width="140.0" height="40.0" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/><text x="388.0" y="56.0" font-size="14" fill="#115e59" text-anchor="middle" dominant-baseline="central" font-weight="700">one definition</text><rect x="266.0" y="108.0" width="118.0" height="50.0" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/><text x="325.0" y="122.9" font-size="14" fill="#115e59" text-anchor="middle" dominant-baseline="central" font-weight="700">offline store</text><text x="325.0" y="144.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">training sets</text><rect x="392.0" y="108.0" width="116.0" height="50.0" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/><text x="450.0" y="122.9" font-size="14" fill="#115e59" text-anchor="middle" dominant-baseline="central" font-weight="700">online store</text><text x="450.0" y="144.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">fast lookups</text><rect x="266.0" y="186.0" width="118.0" height="40.0" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.6"/><text x="325.0" y="206.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">training</text><rect x="392.0" y="186.0" width="116.0" height="40.0" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.6"/><text x="450.0" y="206.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">serving</text><line x1="356.5" y1="79.0" x2="356.5" y2="105.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-5-feature-store-arr-475569)"/><line x1="419.0" y1="79.0" x2="419.0" y2="105.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-5-feature-store-arr-475569)"/><line x1="325.0" y1="161.0" x2="325.0" y2="183.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-5-feature-store-arr-475569)"/><line x1="450.0" y1="161.0" x2="450.0" y2="183.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-16-5-feature-store-arr-475569)"/></svg>
+<figcaption><strong>Compute each feature once, then serve it twice.</strong> On the left, the same feature is implemented twice, so training and serving see different values; on the right, both paths read from one definition.</figcaption>
+</figure>
+<p>You write each feature once, as shared code, and the feature store fills two stores from it. The offline store builds training sets; the online store, such as Redis, serves the same values at prediction time with low latency. A parity check confirms that the two agree. The offline store also builds <strong>point-in-time correct</strong> training sets: each row sees only the feature values that existed at its timestamp, so nothing leaks from the future (<a href="chapter-04.html#data-leakage-prevention">4.8</a>). Feast (open source), Tecton and Hopsworks are common choices.</p>
 <h2 id="cicd-and-retraining">16.6 CI/CD and Retraining Triggers</h2>
-<p>ML CI/CD is like software CI/CD, but “change” means more: new code, new data or a new model can each trigger the pipeline.</p>
-<p><strong>Quality gates</strong> that must pass before any model reaches production:</p>
+<p>Monitoring tells you that something changed; continuous integration and delivery (CI/CD) decides what happens next. ML CI/CD works like its software cousin, except that “change” means more: new code, new data or a new model can each trigger the pipeline. Whatever the trigger, a candidate must pass automated <strong>quality gates</strong> before it reaches production:</p>
 <ul>
-<li>Validation metrics above baseline (e.g., AUC &ge; 0.75)</li>
-<li>Inference latency within SLA (e.g., P99 &lt; 200ms)</li>
-<li>Data validation passes (expected schema, no out-of-range values)</li>
-<li>Predictions on a test fixture match expected outputs</li>
+<li>validation metrics at or above the baseline, for example AUC &ge; 0.75;</li>
+<li>inference latency within the service-level agreement, for example p99 under 200 ms;</li>
+<li>data validation: the expected schema and no out-of-range values;</li>
+<li>predictions on a fixed set of test inputs that match the expected outputs.</li>
 </ul>
-<p><strong>When to retrain:</strong></p>
+<p>The harder question is when to retrain at all. Four kinds of trigger are common, and they trade speed against certainty:</p>
 <div class="table-wrap">
 <table>
-<thead><tr><th>Trigger</th><th>When to use</th></tr></thead>
+<thead><tr><th>Trigger</th><th>Fires when</th><th>Strength</th><th>Weakness</th></tr></thead>
 <tbody>
-<tr><td><strong>Scheduled</strong></td><td>Low-risk models; predictable drift (weekly, monthly)</td></tr>
-<tr><td><strong>Performance-based</strong></td><td>Metric drops below threshold on labeled window</td></tr>
-<tr><td><strong>Distribution-based</strong></td><td>PSI exceeds threshold on key features</td></tr>
-<tr><td><strong>Event-based</strong></td><td>Known external event (market shock, product launch)</td></tr>
+<tr><td>Scheduled</td><td>A fixed interval passes (weekly, monthly)</td><td>Simple and predictable; suits low-risk models with steady drift</td><td>Misses sudden shifts and retrains when nothing has changed</td></tr>
+<tr><td>Performance-based</td><td>A metric on a freshly labeled window drops below a threshold</td><td>Measures what you actually care about</td><td>Waits for labels, which can take weeks</td></tr>
+<tr><td>Distribution-based</td><td>PSI on key features crosses a threshold</td><td>Early, and needs no labels</td><td>Not every input shift hurts accuracy</td></tr>
+<tr><td>Event-based</td><td>A known external event happens (market shock, product launch)</td><td>Acts before the data shows the change</td><td>Someone has to know the event is coming</td></tr>
 </tbody>
 </table>
 </div>
-<p>A distribution-based trigger on the key transaction features would have flagged our fraud model weeks before chargebacks rose.</p>
+<p>The safest policy combines them: a schedule as a floor, plus drift and performance triggers for surprises. In our story, a distribution trigger on transaction amounts would have fired long before the chargebacks did.</p>
 <blockquote class="key-point">
-<p><strong>Key:</strong> Monitoring without action is just logging. Define thresholds, and automate what happens when they are breached.</p>
+<p><strong>Key:</strong> Monitoring without action is just logging: define thresholds, and automate what happens when they are breached.</p>
 </blockquote>
 <h2 id="champion-challenger">16.7 Champion/Challenger and Rollback</h2>
-<p><strong>Champion/challenger</strong> is a controlled comparison of your current production model (the champion) with a candidate replacement (the challenger). Route about 5% of traffic to the challenger, compare metrics over 7&ndash;14 days, and promote it only if the improvement is statistically significant and matters to the business (A/B testing: Section 1.7).</p>
-<p><strong>Rollback checklist</strong> when an alert fires:</p>
-<ol>
-<li><strong>Detect:</strong> automated alert or user report</li>
-<li><strong>Triage:</strong> is it model quality, data pipeline, or infrastructure?</li>
-<li><strong>Contain:</strong> route traffic away from the failing model (rollback to previous registry version)</li>
-<li><strong>Investigate:</strong> check feature distributions, prediction histograms, logs</li>
-<li><strong>Fix:</strong> retrain with corrected data, fix pipeline, or restore previous version</li>
-<li><strong>Post-mortem:</strong> document root cause and prevention measures</li>
-</ol>
-<p>Keep the previous production version warm in the registry, so that “Contain” takes minutes rather than hours.</p>
+<p>A retrained model is only a candidate, which leaves two questions: is it better than the model in production, and what do you do if it turns out worse?</p>
+<p><strong>Champion/challenger</strong> answers the first. It is a controlled comparison of the current production model (the champion) with a candidate replacement (the challenger). Route about 5% of traffic to the challenger and compare metrics over 7&ndash;14 days. Promote it only if the improvement is statistically significant and large enough to matter to the business.</p>
+<p class="recap"><span class="recap-label">Recap</span> An A/B test fixes its metric and sample size in advance and is analyzed once, at the planned end. Stopping early because the result “looks significant” inflates false positives (<a href="chapter-01.html#ab-testing-for-data-scientists">1.7</a>).</p>
+<p>The second question needs a plan written before anything goes wrong: a runbook that whoever is on call can follow the moment an alert fires.</p>
+<figure class="diagram" id="fig-16-7-rollback">
+<svg class="d2d-fig" viewBox="0 0 480 340" width="480" height="340" style="max-width:480px" role="img" aria-labelledby="fig-16-7-rollback-t fig-16-7-rollback-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-16-7-rollback-t">A rollback runbook</title><desc id="fig-16-7-rollback-d">Six numbered steps from top to bottom: detect (alert or report), triage (model, data or system?), contain (roll back), investigate (features, predictions, logs), fix (retrain or repair) and post-mortem (root cause, prevention). A bracket groups steps 1 to 3 as minutes: stop the damage, and steps 4 to 6 as then: fix the cause.</desc><circle cx="28.0" cy="30.0" r="12" fill="#d97706"/><text x="28.0" y="30.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">1</text><rect x="52.0" y="6.0" width="262.0" height="48.0" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/><text x="66.0" y="19.9" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Detect</text><text x="66.0" y="41.1" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">alert or report</text><line x1="28.0" y1="43.0" x2="28.0" y2="73.0" stroke="#fde68a" stroke-width="2"/><circle cx="28.0" cy="86.0" r="12" fill="#d97706"/><text x="28.0" y="86.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">2</text><rect x="52.0" y="62.0" width="262.0" height="48.0" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/><text x="66.0" y="75.9" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Triage</text><text x="66.0" y="97.1" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">model, data or system?</text><line x1="28.0" y1="99.0" x2="28.0" y2="129.0" stroke="#fde68a" stroke-width="2"/><circle cx="28.0" cy="142.0" r="12" fill="#d97706"/><text x="28.0" y="142.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">3</text><rect x="52.0" y="118.0" width="262.0" height="48.0" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/><text x="66.0" y="131.9" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Contain</text><text x="66.0" y="153.1" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">roll back</text><line x1="28.0" y1="155.0" x2="28.0" y2="185.0" stroke="#cbd5e1" stroke-width="2"/><circle cx="28.0" cy="198.0" r="12" fill="#2563eb"/><text x="28.0" y="198.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">4</text><rect x="52.0" y="174.0" width="262.0" height="48.0" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/><text x="66.0" y="187.9" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Investigate</text><text x="66.0" y="209.1" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">features, predictions, logs</text><line x1="28.0" y1="211.0" x2="28.0" y2="241.0" stroke="#bfdbfe" stroke-width="2"/><circle cx="28.0" cy="254.0" r="12" fill="#2563eb"/><text x="28.0" y="254.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">5</text><rect x="52.0" y="230.0" width="262.0" height="48.0" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/><text x="66.0" y="243.9" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Fix</text><text x="66.0" y="265.1" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">retrain or repair</text><line x1="28.0" y1="267.0" x2="28.0" y2="297.0" stroke="#bfdbfe" stroke-width="2"/><circle cx="28.0" cy="310.0" r="12" fill="#2563eb"/><text x="28.0" y="310.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">6</text><rect x="52.0" y="286.0" width="262.0" height="48.0" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/><text x="66.0" y="299.9" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Post-mortem</text><text x="66.0" y="321.1" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">root cause, prevention</text><path d="M332.0,10.0 L340.0,10.0 L340.0,162.0 L332.0,162.0" fill="none" stroke="#d97706" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="352.0" y="76.0" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">minutes:</text><text x="352.0" y="96.0" font-size="13.5" fill="#475569" text-anchor="start" dominant-baseline="central">stop the damage</text><path d="M332.0,178.0 L340.0,178.0 L340.0,330.0 L332.0,330.0" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="352.0" y="244.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">then:</text><text x="352.0" y="264.0" font-size="13.5" fill="#475569" text-anchor="start" dominant-baseline="central">fix the cause</text></svg>
+<figcaption><strong>Contain first, investigate second.</strong> Steps 1 to 3 stop the damage and should take minutes; steps 4 to 6 find and fix the cause without time pressure.</figcaption>
+</figure>
+<p>Containment is fast only if the previous production version is still warm in the registry (<a href="#experiment-tracking">16.3</a>), so that rolling back is a routing change rather than a rebuild. Triage comes first for a reason: if the fault is a broken data pipeline, the previous model receives the same broken features, and rolling back will not help.</p>
 <blockquote class="key-point">
-<p><strong>Key:</strong> A rollback plan must be rehearsed, not improvised. Run game-day simulations before an incident happens in production.</p>
+<p><strong>Key:</strong> A rollback plan must be rehearsed, not improvised: run game-day simulations before an incident happens in production.</p>
 </blockquote>
-<h2 id="chapter-16-summary">Chapter 16 Summary</h2>
-<p><strong>Key takeaways:</strong></p>
+<p>Now replay the opening story with these safeguards in place. A daily PSI check on transaction amounts fires as soon as the shift crosses 0.2, long before the first chargebacks. The distribution trigger starts a retraining run. The new model passes its quality gates, enters the registry and wins its champion/challenger test on 5% of live traffic, while the old champion waits in the archive. The model never needed to be smarter. It needed a system around it.</p>
+<h2 id="chapter-16-summary">Key Takeaways</h2>
 <ul>
-<li>Production ML usually fails in the system: drift, train-serve skew, stale features and broken pipelines.</li>
-<li>Drift is silent. Monitor the system, data and model layers, and measure input shift with PSI.</li>
-<li>Log every run and register every model, so that any version can be reproduced or restored.</li>
-<li>Release gradually (shadow, then canary, then full) and promote a challenger only on a significant, business-relevant gain.</li>
-<li>Compute features once for both training and serving, with point-in-time correct training data.</li>
-<li>Automate the response: quality gates in CI/CD, explicit retraining triggers and a rehearsed rollback.</li>
+<li>Models fail quietly: data drift shifts <span class="math inline">\(P(X)\)</span>, concept drift shifts <span class="math inline">\(P(y \mid X)\)</span>, and uptime and latency checks catch neither (<a href="#why-mlops-drift">16.1</a>).</li>
+<li>Monitor three layers: system, data and model. Score input shift per feature with PSI, where a value above 0.2 means act, and confirm with outcomes as labels arrive (<a href="#measuring-drift-psi">16.1.1</a>).</li>
+<li>The model is one stage of a loop that runs from data to monitoring and back to retraining, and most failures happen in the stages around it (<a href="#the-end-to-end-ml-pipeline">16.2</a>).</li>
+<li>Track every run and register every version, so that any model can be reproduced, compared or restored (<a href="#experiment-tracking">16.3</a>).</li>
+<li>Release gradually (shadow, canary, then full), and compute each feature once for both training and serving, with point-in-time correct training data (<a href="#deployment-patterns">16.4</a>, <a href="#feature-stores-mlops">16.5</a>).</li>
+<li>Automate the response: quality gates, explicit retraining triggers, a champion/challenger test that demands a significant, business-relevant gain, and a rehearsed rollback (<a href="#cicd-and-retraining">16.6</a>, <a href="#champion-challenger">16.7</a>).</li>
 </ul>
-<p><strong>The minimum viable MLOps stack:</strong></p>
+<p>Put together, these pieces form a minimum viable MLOps stack. The table maps each component to its job and to common tools.</p>
 <div class="table-wrap">
 <table>
 <thead><tr><th>Component</th><th>What it does</th><th>Tools</th></tr></thead>
 <tbody>
-<tr><td>Experiment tracking</td><td>Log params, metrics, artifacts per run</td><td>MLflow, W&amp;B, Neptune</td></tr>
-<tr><td>Model registry</td><td>Version models, lifecycle stages, rollback</td><td>MLflow, built-in platform registries</td></tr>
-<tr><td>Feature store</td><td>Shared feature logic for train and serve</td><td>Feast, Tecton, Hopsworks</td></tr>
-<tr><td>CI/CD pipeline</td><td>Automated testing + deployment with quality gates</td><td>GitHub Actions, Jenkins, Argo</td></tr>
-<tr><td>Monitoring</td><td>Drift detection, performance alerts</td><td>Evidently, WhyLabs, custom PSI jobs</td></tr>
+<tr><td>Experiment tracking (<a href="#experiment-tracking">16.3</a>)</td><td>Logs parameters, metrics and artifacts for every run</td><td>MLflow, W&amp;B, Neptune</td></tr>
+<tr><td>Model registry (<a href="#experiment-tracking">16.3</a>)</td><td>Versions models, manages lifecycle stages and rollback</td><td>MLflow, built-in platform registries</td></tr>
+<tr><td>Feature store (<a href="#feature-stores-mlops">16.5</a>)</td><td>Shares feature logic between training and serving</td><td>Feast, Tecton, Hopsworks</td></tr>
+<tr><td>CI/CD pipeline (<a href="#cicd-and-retraining">16.6</a>)</td><td>Tests and deploys automatically, behind quality gates</td><td>GitHub Actions, Jenkins, Argo</td></tr>
+<tr><td>Monitoring (<a href="#why-mlops-drift">16.1</a>)</td><td>Detects drift and alerts on performance</td><td>Evidently, WhyLabs, custom PSI jobs</td></tr>
 </tbody>
 </table>
 </div>
-<h2 id="further-reading-14">Further Reading</h2>
-<ul>
-<li><strong>Designing Machine Learning Systems</strong> (Chip Huyen): a practical, end-to-end guide to production ML</li>
-<li><strong>Hidden Technical Debt in Machine Learning Systems</strong> (Sculley et al., 2015): the classic Google paper on why ML systems are hard to maintain</li>
-<li><strong>MLflow documentation</strong> (mlflow.org): open-source experiment tracking and model registry</li>
-</ul>
-<h2 id="ch16-interview-qa">Chapter 16 Interview Q&amp;A</h2>
-<details class="qa"><summary><span class="q-num">Q1.</span> What is the difference between model deployment and model serving?</summary>
-<p>Deployment packages a trained model and puts it where it can receive requests: containerizing it, creating an endpoint, and configuring infrastructure, health checks and autoscaling. Serving is the runtime act of accepting inputs, running inference and returning predictions. A model can be deployed but not yet serving, for example staged behind a feature flag.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q2.</span> What is data drift vs concept drift? How do you detect each?</summary>
-<p><strong>Data drift</strong> (covariate shift) means the input distribution <span class="math inline">\(P(X)\)</span> changes, for example a campaign brings in younger users. Detect it by comparing feature distributions with training data: PSI, the KS test or Jensen–Shannon divergence.</p>
-<p><strong>Concept drift</strong> means the relationship <span class="math inline">\(P(y\mid X)\)</span> changes, for example fraudsters change tactics. Detect it through performance metrics once labels arrive: if inputs look stable but performance drops, the concept has drifted. While labels are delayed, watch prediction distributions and business KPIs as proxies.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q3.</span> Explain the champion/challenger deployment pattern.</summary>
-<p>The champion is the current production model; the challenger is a candidate that receives a small share of live traffic (say 5–10%). Compare both on the same live data over a fixed period, and promote the challenger only if it wins by a statistically significant, business-relevant margin. This limits the blast radius and evaluates on real rather than historical data. Agree the success criteria and the rollback plan before you start.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q4.</span> What is a feature store and why is it important?</summary>
-<p>A feature store is a central system that computes, stores and serves features. It prevents train-serve skew, because one feature definition feeds both the training pipelines and real-time serving. It also provides point-in-time correct training data (no leakage from the future), feature reuse across teams, and a catalog of documented, versioned features. Examples: Feast (open source), Tecton, and the feature stores built into Vertex AI and SageMaker.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q5.</span> How do you decide when to retrain a model?</summary>
-<ul>
-<li><strong>Performance:</strong> accuracy, F1 or AUC on newly labeled data falls below a threshold.</li>
-<li><strong>Drift:</strong> input shift crosses a threshold, for example PSI above 0.2 on key features.</li>
-<li><strong>Schedule:</strong> a cadence that matches how fast the domain changes.</li>
-<li><strong>Events:</strong> upstream schema changes, market shocks or product launches.</li>
-</ul>
-<p>Combine scheduled checks with drift triggers rather than relying on a schedule alone. On large traffic, KS-test p-values flag even tiny shifts, so threshold on effect sizes such as PSI or the KS statistic. Always validate the new model against the champion before promoting it.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q6.</span> What is train-serve skew and how do you prevent it?</summary>
-<p>Train-serve skew means features computed at training time differ from those computed at inference time. Causes include different code paths or libraries, and timing differences such as training on values that were not yet known at prediction time. Prevent it by writing feature logic once (a shared library or feature store), logging serving-time features and comparing their distributions with training, and running end-to-end tests of feature parity.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q7.</span> Explain canary deployment vs blue-green deployment for ML models.</summary>
-<p><strong>Blue-green</strong> keeps two identical environments and moves all traffic at once by flipping the load balancer; rollback means flipping back. <strong>Canary</strong> sends a small share of traffic (1–5%) to the new model, monitors it, and raises the share step by step. Canary usually suits ML better, because model failures are subtle (lower accuracy, not crashes) and show up only under real traffic.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q8.</span> What metrics would you monitor for a production ML system?</summary>
-<ol>
-<li><strong>Infrastructure:</strong> latency (p50/p99), throughput, error rates, CPU and memory.</li>
-<li><strong>Data quality:</strong> feature distributions (PSI), missing-value rates, schema violations, volume anomalies.</li>
-<li><strong>Model:</strong> prediction distribution, business KPIs (click-through, conversion) and, once labels arrive, accuracy or F1.</li>
-</ol>
-<p>Give each layer its own alerts and urgency levels. The model layer is the easiest to forget, and it matters most: infrastructure checks stay green while predictions quietly degrade.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q9.</span> What is an ML pipeline? What are its key stages?</summary>
-<p>An ML pipeline is an automated, reproducible workflow from raw data to a monitored model. Its stages are data ingestion and validation, feature engineering, training, evaluation against the champion, registration, deployment (canary or blue-green) and monitoring. Orchestrators such as Airflow, Kubeflow Pipelines or Prefect handle dependencies and retries. Make it idempotent: rerunning with the same inputs gives the same outputs.</p>
-</details>
-<details class="qa"><summary><span class="q-num">Q10.</span> How do you version ML models and experiments?</summary>
-<p>Version three things together:</p>
-<ol>
-<li><strong>Code:</strong> the git commit of the training scripts and feature logic.</li>
-<li><strong>Data:</strong> a snapshot or hash of the training data (DVC, Delta Lake time travel or versioned object storage).</li>
-<li><strong>Model artifacts:</strong> registered in a model registry (MLflow, Weights &amp; Biases, SageMaker Model Registry) with hyperparameters, metrics, a training-data reference and the experiment ID.</li>
-</ol>
-<p>Together they let you reproduce any past model exactly.</p>
-</details>
 <h2 id="common-pitfalls-ch15">Common Pitfalls</h2>
+<p>Each of these mistakes can turn a good model into a slow, silent incident.</p>
 <div class="table-wrap">
 <table>
 <thead>
 <tr><th>Pitfall</th><th>Why it matters</th></tr>
 </thead>
 <tbody>
-<tr><td>Deploying without monitoring, or ignoring drift alerts</td><td>The model degrades silently; you find out when business metrics fall weeks later</td></tr>
-<tr><td>Not versioning data alongside models</td><td>You cannot reproduce past results or debug regressions</td></tr>
-<tr><td>Different feature code in training and serving</td><td>Train-serve skew causes errors that offline evaluation cannot see</td></tr>
+<tr><td>Watching only uptime and latency, or ignoring drift alerts</td><td>The model degrades silently; you find out weeks later, when business metrics fall</td></tr>
+<tr><td>Versioning code and models but not data</td><td>You cannot reproduce past results or debug a regression</td></tr>
+<tr><td>Re-implementing feature logic for serving</td><td>Train-serve skew causes errors that offline evaluation cannot see</td></tr>
 <tr><td>Manual deployment with no CI/CD</td><td>Error-prone, slow and unrepeatable, with no audit trail of what was deployed when</td></tr>
-<tr><td>No rollback plan</td><td>A bad model has to be reverted in minutes, not hours</td></tr>
-<tr><td>Retraining on a rigid schedule only</td><td>Misses sudden drift and wastes compute when data is stable</td></tr>
+<tr><td>No rehearsed rollback plan</td><td>A bad model has to be reverted in minutes, not hours</td></tr>
+<tr><td>Retraining on a rigid schedule only</td><td>Misses sudden drift and wastes compute when the data is stable</td></tr>
 <tr><td>Notebooks in production</td><td>No error handling, tests, logging or dependency management: fragile and unauditable</td></tr>
 </tbody>
 </table>
 </div>
+<h2 id="ch16-interview-qa">Chapter 16 Interview Q&amp;A</h2>
+<p>Answer each question aloud before you open it. Strong answers name the failure that each practice prevents.</p>
+<details class="qa"><summary><span class="q-num">Q1.</span> What is the difference between model deployment and model serving?</summary>
+<p>Deployment is the engineering work of putting a trained model where it can receive requests: packaging it in a container, creating an endpoint, and configuring infrastructure, health checks and autoscaling. Serving is the ongoing runtime job of accepting inputs, running inference and returning predictions within a latency budget. The two can be separated in time: a model can be deployed but not yet serving users, for example staged behind a feature flag or running in shadow mode (<a href="#deployment-patterns">16.4</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q2.</span> Your fraud model’s PSI is below 0.1 on every feature, yet its precision has been falling for three weeks. What is going on, and what do you do?</summary>
+<p>Stable inputs with falling performance is the signature of concept drift: <span class="math inline">\(P(X)\)</span> has not moved, but <span class="math inline">\(P(y \mid X)\)</span> has, for example because fraudsters changed tactics. Input monitors cannot see that by design (<a href="#why-mlops-drift">16.1</a>). I would confirm the drop on the freshest labeled window, slice the errors by segment to find where the relationship moved, then retrain on recent data and test the result as a challenger. Had PSI jumped instead, it would be data drift, which input checks such as PSI, the KS test or Jensen–Shannon divergence catch without labels.</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q3.</span> A challenger beats the champion by half a point of AUC offline, and your manager wants to ship it today. What do you propose?</summary>
+<p>An offline win on historical data is a hypothesis, not a result: skew, drift and feedback loops can erase it on live traffic. I would run the challenger in shadow mode first, to check its latency and that its predictions look sane on live requests, then start a champion/challenger test on 5–10% of traffic. Before it starts, we agree the primary business metric, the guardrail metrics, the sample size, the duration and the rollback plan. If the lift is not both significant and big enough to pay for the switch, the proven champion stays (<a href="#champion-challenger">16.7</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q4.</span> Offline, your new model scores 0.91 AUC; in production it behaves like a much weaker model, although no input has drifted. What do you suspect, and how do you prove it?</summary>
+<p>Train-serve skew: the features the model sees at serving time differ from the ones it was trained on. Typical causes are a second implementation of the feature logic, different time windows or time zones, different defaults for missing values, or training features that used information not yet available at prediction time. To prove it, log the serving-time features for a sample of requests, recompute them with the training pipeline for the same entities and timestamps, and compare feature by feature. The fix is one definition for both paths, a shared library or a feature store, plus a parity test in CI (<a href="#feature-stores-mlops">16.5</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q5.</span> Your team retrains the churn model every Monday, whatever happens. Is that a good policy?</summary>
+<p>It is a reasonable floor but a poor policy on its own. It retrains when nothing has changed, which wastes compute and risks a worse model, and it can wait almost a week after something breaks. I would keep a cadence that matches how fast the domain changes and add triggers: drift (PSI above about 0.2 on key features), performance (a metric on freshly labeled data below a threshold) and known events such as a price change. On large traffic I would not threshold KS-test p-values, which flag even trivial shifts; effect sizes such as PSI or the KS statistic work better (<a href="#cicd-and-retraining">16.6</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q6.</span> You are replacing the pricing model of an online shop. Which rollout do you choose, and why?</summary>
+<p>Pricing is high-stakes and its failures are subtle: a bad price crashes nothing, it quietly loses margin or customers. I would start in shadow mode, comparing the new prices with the current ones on live requests and checking latency. Then a canary on 1–5% of traffic, with guardrails such as conversion and margin and an automatic rollback, raising the share step by step. Blue-green alone would move every customer at once; rollback is instant, but a subtle loss would reach everyone before anyone noticed. Once the new model is safe, an A/B test tells us whether it is actually better (<a href="#deployment-patterns">16.4</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q7.</span> Design the monitoring for a fraud model whose labels, the chargebacks, arrive weeks late.</summary>
+<p>I would split it into three layers with different owners. System: p50 and p99 latency, error rate and throughput, paging the on-call engineer. Data: daily per-feature PSI against the training baseline, plus null rates, schema checks and volume, alerting the model owner. Model: because labels lag, label-free signals come first, such as the score distribution, the share of transactions flagged, analyst-confirmed fraud from manual reviews as early labels, and shifts in SHAP attributions. As chargebacks arrive, I would backfill precision and recall per cohort. Every alert maps to an action: investigate, retrain or roll back (<a href="#what-to-monitor">16.1.2</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q8.</span> What makes an ML pipeline reproducible and safe to rerun?</summary>
+<p>Reproducible means you can rebuild the same model from the same inputs: pin the code version, snapshot or hash the data, fix the environment (a container image) and the random seeds, and log all of it with the run. Safe to rerun means idempotent: running a step again with the same inputs gives the same outputs and does not duplicate data, so retries and backfills are harmless. Orchestrators such as Airflow, Kubeflow Pipelines or Prefect manage the dependencies between steps and retry failures, which is exactly when idempotency matters (<a href="#the-end-to-end-ml-pipeline">16.2</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q9.</span> A customer disputes a decision your model made eight months ago. What must you have kept to explain and reproduce it?</summary>
+<p>Three versions that fit together, plus the request itself. The code: the git commit of the training scripts and feature logic. The data: a snapshot or hash of the training set, using DVC, Delta Lake time travel or versioned object storage. The model: the artifact in a registry (MLflow, Weights &amp; Biases, SageMaker Model Registry) with its hyperparameters, metrics, training-data reference and experiment ID. From serving, you need the logged request: the feature values used at prediction time and the model version that answered. With all of that, you can reload the exact model, re-score the logged features and explain the decision (<a href="#experiment-tracking">16.3</a>).</p>
+</details>
+<h2 id="further-reading-14">Further Reading</h2>
+<p>Start with Huyen for breadth, then read the documentation of whichever tools you adopt.</p>
+<ul>
+<li>Chip Huyen, <a href="https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/"><em>Designing Machine Learning Systems</em></a> (O’Reilly, 2022): a practical, end-to-end guide to production ML; its chapters 8–10 expand on distribution shift and monitoring, testing in production (shadow, canary, A/B) and MLOps tooling such as model and feature stores.</li>
+<li>Sculley et al., <a href="https://papers.nips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html">“Hidden Technical Debt in Machine Learning Systems”</a> (NIPS 2015): the classic Google paper on why ML systems are hard to maintain.</li>
+<li><a href="https://mlflow.org/docs/latest/ml/model-registry">MLflow Model Registry documentation</a>: versions, aliases such as <code>@champion</code> and promotion workflows (16.3).</li>
+<li><a href="https://docs.feast.dev/">Feast documentation</a>: an open-source feature store with offline and online stores and point-in-time correct training data (16.5).</li>
+</ul>
 <hr />
 <div class="chapter-nav">
   <a href="chapter-15.html">&larr; Chapter 15: Data and SQL</a>

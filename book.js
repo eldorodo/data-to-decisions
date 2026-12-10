@@ -47,6 +47,66 @@
 
   if (!isChapter) return;
 
+  /* Figure zoom: any diagram (inline SVG or image) opens full-size in an overlay. */
+  (function () {
+    function vbWidth(svg) {
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      return vb && vb.width ? vb.width : (parseFloat(svg.getAttribute('width')) || svg.getBoundingClientRect().width);
+    }
+    var targets = [];
+    Array.prototype.forEach.call(doc.querySelectorAll('figure'), function (f) {
+      if (f.closest('.lab-card, .chapter-nav')) return;
+      if (f.querySelector('svg, img')) targets.push(f);
+    });
+    Array.prototype.forEach.call(doc.querySelectorAll('svg'), function (s) {
+      if (s.closest('figure, mjx-container, .lab-card, .chapter-nav, button, a, .fig-zoom-wrap') || (s.parentElement && s.parentElement.closest('svg'))) return;
+      if (vbWidth(s) < 200) return;
+      var w = el('div', { 'class': 'fig-zoom-wrap fig-bare' });
+      s.parentNode.insertBefore(w, s); w.appendChild(s);
+      targets.push(w);
+    });
+    var lastFocus = null;
+    function close(box) {
+      if (box && box.parentNode) box.parentNode.removeChild(box);
+      doc.removeEventListener('keydown', onKey);
+      if (lastFocus) lastFocus.focus();
+    }
+    function onKey(e) { if (e.key === 'Escape') close(doc.querySelector('.fig-lightbox')); }
+    function open(wrap) {
+      var art = wrap.querySelector('svg, img');
+      if (!art) return;
+      lastFocus = doc.activeElement;
+      var box = el('div', { 'class': 'fig-lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Enlarged figure' });
+      var inner = el('div', { 'class': 'fig-lightbox-inner' });
+      var clone = art.cloneNode(true);
+      clone.removeAttribute('style'); clone.removeAttribute('width'); clone.removeAttribute('height');
+      Array.prototype.forEach.call(clone.querySelectorAll ? clone.querySelectorAll('title[id], desc[id]') : [], function (n) { n.removeAttribute('id'); });
+      clone.removeAttribute('aria-labelledby');
+      var w = art.tagName.toLowerCase() === 'img' ? (art.naturalWidth || 800) : vbWidth(art);
+      inner.style.setProperty('--fig-w', Math.round(Math.max(w * 1.35, 640)) + 'px');
+      inner.appendChild(clone);
+      var cap = wrap.querySelector('figcaption');
+      if (cap) { var c = el('div', { 'class': 'fig-lightbox-cap' }); c.innerHTML = cap.innerHTML; inner.appendChild(c); }
+      var x = el('button', { 'class': 'fig-lightbox-close', type: 'button', 'aria-label': 'Close' }, '\u00D7');
+      box.appendChild(inner); box.appendChild(x);
+      box.addEventListener('click', function (e) { if (e.target === box || e.target === x) close(box); });
+      doc.addEventListener('keydown', onKey);
+      body.appendChild(box);
+      x.focus();
+    }
+    var touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
+    targets.forEach(function (wrap) {
+      wrap.classList.add('fig-zoom-wrap');
+      var b = el('button', { 'class': 'fig-zoom-btn', type: 'button', 'aria-label': 'Enlarge figure', title: 'Enlarge' }, '\u2922');
+      b.addEventListener('click', function (e) { e.stopPropagation(); open(wrap); });
+      wrap.appendChild(b);
+      if (touch) {
+        var art = wrap.querySelector('svg, img');
+        if (art) art.addEventListener('click', function () { open(wrap); });
+      }
+    });
+  })();
+
   /* Reading time under the chapter title (skipped if the page already has one). */
   var h1 = doc.querySelector('h1');
   if (h1 && !doc.querySelector('.chapter-meta')) {

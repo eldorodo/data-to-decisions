@@ -11,7 +11,7 @@
 </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <meta name="description" content="This chapter shows how to catch such failures before they reach people." />
+  <meta name="description" content="Accurate models can still harm people: bias enters through history, labels, proxies and feedback loops." />
   <meta name="author" content="Hariram Subramanian Gopal" />
   <title>Chapter 17: Responsible AI and Ethics | Data to Decisions</title>
   <meta name="theme-color" content="#1d4ed8" />
@@ -71,161 +71,64 @@
 </ul></div>
 <h2 id="chapter-scope-11">17.0 Chapter Scope</h2>
 <p class="story-hook">Imagine a company that trains a résumé-screening model on ten years of its own hiring decisions. Gender is not a feature, and accuracy looks excellent. Months after launch, an analyst splits the results by group: equally qualified women are shortlisted far less often, because the model learned proxies such as career gaps. No alarm ever fired.</p>
-<p>This chapter shows how to catch such failures before they reach people.</p>
-<p><strong>What you will learn:</strong></p>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Section</th><th>Topic</th><th>Core question</th></tr>
-</thead>
-<tbody>
-<tr><td>17.1</td><td>Bias in ML systems</td><td>Who is harmed or under-represented?</td></tr>
-<tr><td>17.2</td><td>Fairness metrics and auditing</td><td>Are outcomes equitable across groups?</td></tr>
-<tr><td>17.3</td><td>Explainability: SHAP, LIME, counterfactuals</td><td>Can humans understand decisions?</td></tr>
-<tr><td>17.4</td><td>Adversarial ML and model security</td><td>Can the system be attacked?</td></tr>
-<tr><td>17.5</td><td>Model cards and documentation</td><td>Are assumptions and limits recorded?</td></tr>
-<tr><td>17.6</td><td>Governance and compliance</td><td>Who reviews, approves and monitors use?</td></tr>
-</tbody>
-</table>
-</div>
-<p><strong>Prerequisites:</strong> model evaluation (Chapter 7) and production deployment (Chapter 16). Chapter 6 introduces SHAP and LIME.</p>
-<figure class="rich-figure">
-<img src="figures/generated/17_responsible_ai_and_ethics/responsible_ai_lifecycle.svg" alt="Responsible AI is a cross-cutting constraint at every lifecycle stage: data, modeling, evaluation, deployment, and monitoring">
-<figcaption>
-Responsible AI is a cross-cutting constraint at every lifecycle stage: data, modeling, evaluation, deployment, and monitoring
-</figcaption>
-</figure>
-<svg viewBox="0 0 380 180" style="display:block; margin:20px auto; max-width:360px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Core risks: Bias, Fairness, Explainability, Security, Documentation">
-<defs><marker id="cr-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="10" y="5" width="140" height="32" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-<text x="80" y="26" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700" fill="#991b1b">Core risks</text>
-<line x1="80" y1="37" x2="80" y2="50" stroke="#6366f1" stroke-width="1.5"/>
-<line x1="80" y1="50" x2="80" y2="170" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="0"/>
-<line x1="80" y1="50" x2="130" y2="50" stroke="#6366f1" stroke-width="1.5" marker-end="url(#cr-a)"/>
-<rect x="140" y="38" width="120" height="24" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-<text x="200" y="54" text-anchor="middle" font-family="system-ui" font-size="11" fill="#92400e">Bias</text>
-<line x1="80" y1="80" x2="130" y2="80" stroke="#6366f1" stroke-width="1.5" marker-end="url(#cr-a)"/>
-<rect x="140" y="68" width="220" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
-<text x="250" y="84" text-anchor="middle" font-family="system-ui" font-size="11" fill="#1e40af">Fairness metrics + auditing</text>
-<line x1="80" y1="110" x2="130" y2="110" stroke="#6366f1" stroke-width="1.5" marker-end="url(#cr-a)"/>
-<rect x="140" y="98" width="150" height="24" rx="6" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1"/>
-<text x="215" y="114" text-anchor="middle" font-family="system-ui" font-size="11" fill="#5b21b6">Explainability</text>
-<line x1="80" y1="140" x2="130" y2="140" stroke="#6366f1" stroke-width="1.5" marker-end="url(#cr-a)"/>
-<rect x="140" y="128" width="120" height="24" rx="6" fill="#fce7f3" stroke="#ec4899" stroke-width="1"/>
-<text x="200" y="144" text-anchor="middle" font-family="system-ui" font-size="11" fill="#9d174d">Security</text>
-<line x1="80" y1="170" x2="130" y2="170" stroke="#6366f1" stroke-width="1.5" marker-end="url(#cr-a)"/>
-<rect x="140" y="158" width="230" height="24" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
-<text x="255" y="174" text-anchor="middle" font-family="system-ui" font-size="11" fill="#166534">Documentation + governance</text>
-</svg>
+<p>Nothing in that story was a bug. The data was real and the accuracy was genuine; the harm only showed up when someone asked whom the errors fell on. Responsible AI is the habit of asking that question at every stage of a model’s life, and this chapter shows how to catch such failures before they reach people.</p>
+<ol class="roadmap">
+<li><span class="rm-stage">Find where bias comes from</span>
+<span class="rm-q">How does an accurate model end up treating groups unequally?</span>
+<span class="rm-secs"><a href="#bias-in-ml-systems">17.1 Bias in ML systems</a></span></li>
+<li><span class="rm-stage">Measure and audit fairness</span>
+<span class="rm-q">Which disparity matters for this decision, and how do you check for it?</span>
+<span class="rm-secs"><a href="#fairness-metrics-auditing">17.2 Fairness metrics and auditing</a></span></li>
+<li><span class="rm-stage">Explain the decisions</span>
+<span class="rm-q">Why does the model decide this way, and what would change the outcome?</span>
+<span class="rm-secs"><a href="#explainability-shap-lime-revisited">17.3 Explainability</a></span></li>
+<li><span class="rm-stage">Defend against misuse</span>
+<span class="rm-q">How could someone fool the model, corrupt it, copy it or mine it for private data?</span>
+<span class="rm-secs"><a href="#adversarial-ml-model-security">17.4 Adversarial ML and security</a></span></li>
+<li><span class="rm-stage">Write it down and govern it</span>
+<span class="rm-q">Who records the limits, approves the launch and responds when something goes wrong?</span>
+<span class="rm-secs"><a href="#model-cards-documentation">17.5 Model cards</a> <a href="#governance-and-compliance">17.6 Governance</a></span></li>
+</ol>
+<p><strong>Prerequisites:</strong> classification metrics and calibration (<a href="chapter-07.html#classification-metrics">7.2</a>, <a href="chapter-07.html#model-calibration-and-uncertainty">7.7</a>), SHAP and LIME (<a href="chapter-06.html#explainable-ai-xai-and-model-interpretability">6.1</a>) and monitoring in production (<a href="chapter-16.html#why-mlops-drift">16.1</a>).</p>
 <hr />
 <h2 id="bias-in-ml-systems">17.1 Bias in ML Systems</h2>
-<p>“Bias” has three meanings in ML: <strong>statistical</strong> (an estimator’s expected value differs from the truth), <strong>inductive</strong> (the assumptions that let a model generalize) and <strong>societal</strong>. This chapter is about the last: systematic errors that disadvantage some people or groups more than others.</p>
-<h3 id="sources-of-bias">17.1.1 Sources of bias</h3>
-<p>Bias usually builds up from many small mismatches, not one bug.</p>
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="58" viewBox="0 0 760 58" style="display:block; margin:16px auto;">
-  <defs>
-    <style>
-      .sb-t { font-family:'Segoe UI',Arial,sans-serif; font-size:10.5px; font-weight:bold; fill:#fff; }
-    </style>
-    <marker id="sba" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto">
-      <polygon points="0 0, 7 2.5, 0 5" fill="#94a3b8"/>
-    </marker>
-  </defs>
-  <rect x="0" y="10" width="82" height="34" rx="8" fill="#991b1b"/>
-  <text x="41" y="32" text-anchor="middle" class="sb-t">Historical</text>
-  <line x1="86" y1="27" x2="98" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#sba)"/>
-  <rect x="102" y="10" width="78" height="34" rx="8" fill="#b45309"/>
-  <text x="141" y="32" text-anchor="middle" class="sb-t">Sampling</text>
-  <line x1="184" y1="27" x2="196" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#sba)"/>
-  <rect x="200" y="10" width="94" height="34" rx="8" fill="#a16207"/>
-  <text x="247" y="32" text-anchor="middle" class="sb-t">Measurement</text>
-  <line x1="298" y1="27" x2="310" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#sba)"/>
-  <rect x="314" y="10" width="64" height="34" rx="8" fill="#4d7c0f"/>
-  <text x="346" y="32" text-anchor="middle" class="sb-t">Labels</text>
-  <line x1="382" y1="27" x2="394" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#sba)"/>
-  <rect x="398" y="10" width="108" height="34" rx="8" fill="#0e7490"/>
-  <text x="452" y="32" text-anchor="middle" class="sb-t">Representation</text>
-  <line x1="510" y1="27" x2="522" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#sba)"/>
-  <rect x="526" y="10" width="92" height="34" rx="8" fill="#6d28d9"/>
-  <text x="572" y="32" text-anchor="middle" class="sb-t">Aggregation</text>
-  <line x1="622" y1="27" x2="634" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#sba)"/>
-  <rect x="638" y="10" width="118" height="34" rx="8" fill="#475569"/>
-  <text x="697" y="32" text-anchor="middle" class="sb-t">Deploy &amp; Feedback</text>
-</svg>
+<p>How does a model that never sees gender end up penalizing women? Start by pinning down the word, because “bias” has three meanings in machine learning. <em>Statistical</em> bias is the gap between an estimator’s expected value and the truth, and <em>inductive</em> bias is the set of assumptions that lets a model generalize at all. This chapter is about the third, <strong>societal bias</strong>: systematic errors that disadvantage some people or groups more than others.</p>
+<h3 id="sources-of-bias">17.1.1 Where bias comes from</h3>
+<p>Bias rarely has a single cause. It builds up from small mismatches between the world, the data and the decision, and every stage of the pipeline can add its own kind.</p>
+<figure class="diagram" id="fig-17-1-sources">
+<svg class="d2d-fig" viewBox="0 0 520 384" width="520" height="384" style="max-width:520px" role="img" aria-labelledby="fig-17-1-sources-t fig-17-1-sources-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-1-sources-t">Where bias enters an ML pipeline</title><desc id="fig-17-1-sources-d">Five pipeline stages from past decisions to deployment, each paired with the bias that can enter there; a red feedback loop runs from deployment back to data collection.</desc><defs><marker id="fig-17-1-sources-arr-475569" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="fig-17-1-sources-arr-dc2626" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs><text x="134.0" y="14.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central" font-weight="700">Pipeline stage</text><text x="252.0" y="14.0" font-size="12.5" fill="#991b1b" text-anchor="start" dominant-baseline="central" font-weight="700">Bias that can enter</text><rect x="44.0" y="34.0" width="180.0" height="48.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="134.0" y="58.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Past decisions</text><line x1="228.0" y1="58.0" x2="246.0" y2="58.0" stroke="#fecaca" stroke-width="1.6" stroke-dasharray="4 4"/><rect x="252.0" y="46.5" width="84.5" height="23.0" rx="11.5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/><text x="294.2" y="58.0" font-size="13" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Historical</text><rect x="44.0" y="106.0" width="180.0" height="48.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="134.0" y="130.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Collect data</text><line x1="228.0" y1="130.0" x2="246.0" y2="130.0" stroke="#fecaca" stroke-width="1.6" stroke-dasharray="4 4"/><rect x="252.0" y="118.5" width="81.7" height="23.0" rx="11.5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/><text x="292.9" y="130.0" font-size="13" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Sampling</text><rect x="44.0" y="178.0" width="180.0" height="48.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="134.0" y="202.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Features and labels</text><line x1="228.0" y1="202.0" x2="246.0" y2="202.0" stroke="#fecaca" stroke-width="1.6" stroke-dasharray="4 4"/><rect x="252.0" y="190.5" width="111.2" height="23.0" rx="11.5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/><text x="307.6" y="202.0" font-size="13" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Measurement</text><rect x="369.2" y="190.5" width="56.4" height="23.0" rx="11.5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/><text x="397.4" y="202.0" font-size="13" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Label</text><rect x="431.6" y="190.5" width="57.5" height="23.0" rx="11.5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/><text x="460.3" y="202.0" font-size="13" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Proxy</text><rect x="44.0" y="250.0" width="180.0" height="48.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="134.0" y="274.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Train one model</text><line x1="228.0" y1="274.0" x2="246.0" y2="274.0" stroke="#fecaca" stroke-width="1.6" stroke-dasharray="4 4"/><rect x="252.0" y="262.5" width="99.8" height="23.0" rx="11.5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/><text x="301.9" y="274.0" font-size="13" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Aggregation</text><rect x="44.0" y="322.0" width="180.0" height="48.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="134.0" y="346.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Deploy and act</text><line x1="228.0" y1="346.0" x2="246.0" y2="346.0" stroke="#fecaca" stroke-width="1.6" stroke-dasharray="4 4"/><rect x="252.0" y="334.5" width="118.4" height="23.0" rx="11.5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/><text x="311.2" y="346.0" font-size="13" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Feedback loop</text><line x1="134.0" y1="86.0" x2="134.0" y2="102.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-1-sources-arr-475569)"/><line x1="134.0" y1="158.0" x2="134.0" y2="174.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-1-sources-arr-475569)"/><line x1="134.0" y1="230.0" x2="134.0" y2="246.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-1-sources-arr-475569)"/><line x1="134.0" y1="302.0" x2="134.0" y2="318.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-1-sources-arr-475569)"/><path d="M40,346.0 L20,346.0 L20,130.0 L38,130.0" fill="none" stroke="#dc2626" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4" marker-end="url(#fig-17-1-sources-arr-dc2626)"/></svg>
+<figcaption><strong>Bias can enter at every stage, and deployment feeds it back into the data.</strong> Each stage on the left can add the kind of bias named on the right. The red loop is the feedback effect: decisions made with the model shape the data that the next version learns from.</figcaption>
+</figure>
+<p>The table gives each source its mechanism and a familiar example. Notice that most of them involve no mistake in the code: data can be perfectly accurate and still unfair, because it faithfully records an unfair past.</p>
 <div class="table-wrap">
 <table>
 <thead>
 <tr><th>Source</th><th>What goes wrong</th><th>Example</th></tr>
 </thead>
 <tbody>
-<tr><td>Historical</td><td>Accurate data still encodes past inequity, so the model <strong>repeats history</strong></td><td>Hiring models that learn a past preference for men</td></tr>
-<tr><td>Sampling</td><td>Training and deployment populations differ; under-represented groups get worse accuracy</td><td>Face recognition failing more often on darker skin</td></tr>
-<tr><td>Measurement</td><td>A proxy target behaves <strong>differently across groups</strong></td><td>Healthcare spending as a proxy for illness under-states need where access is poor</td></tr>
-<tr><td>Label</td><td>Biased human judgements become “ground truth”, and the model <strong>scales them</strong></td><td>Moderation labels that vary by annotator</td></tr>
+<tr><td>Historical</td><td>Accurate data still encodes past inequity, so the model repeats history</td><td>Hiring models that learn a past preference for men</td></tr>
+<tr><td>Sampling</td><td>Training and deployment populations differ, so under-represented groups get worse accuracy</td><td>Face recognition failing more often on darker skin</td></tr>
+<tr><td>Measurement</td><td>A proxy target behaves differently across groups</td><td>Healthcare spending as a proxy for illness under-states need where access is poor</td></tr>
+<tr><td>Label</td><td>Biased human judgments become “ground truth”, and the model scales them</td><td>Moderation labels that vary by annotator</td></tr>
 <tr><td>Proxy features</td><td>Neutral-looking features leak protected traits</td><td>ZIP code, school or purchase history standing in for race or income</td></tr>
 <tr><td>Aggregation</td><td>One global model misses subgroup patterns</td><td>A health-risk model that fails a subgroup with a different risk profile</td></tr>
-<tr><td>Feedback loop</td><td>The deployed model changes the data it later learns from</td><td>More patrols → more recorded arrests → the policing model looks “validated”</td></tr>
+<tr><td>Feedback loop</td><td>The deployed model changes the data it later learns from</td><td>More patrols lead to more recorded arrests, so the policing model looks “validated”</td></tr>
 </tbody>
 </table>
 </div>
+<p>The proxy row is what tripped up the screening model. Its designers left gender out and assumed the problem was solved, but career gaps carried the same signal.</p>
 <blockquote class="key-point">
-<p><strong>Key:</strong> Removing protected attributes rarely removes bias: proxies remain, as the opening story’s screening model showed.</p>
+<p><strong>Key:</strong> Removing a protected attribute rarely removes bias, because proxies still carry it.</p>
 </blockquote>
-<h3 id="protected-attributes-and-sensitive-contexts">17.1.2 Protected attributes and sensitive contexts</h3>
-<p>Commonly protected attributes include race or ethnicity, gender, age, disability, religion, nationality and sexual orientation; socioeconomic status, geography and language can matter too. The legal list varies by jurisdiction.</p>
-<p><strong>Intersectionality:</strong> a model can look fair for women and for older people, yet fail older women. Check intersections, provided the slices are large enough to measure (17.2.5).</p>
-<h3 id="why-bias-matters">17.1.3 Why bias matters</h3>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Harm</th><th>Example</th></tr>
-</thead>
-<tbody>
-<tr><td>Allocative</td><td>Jobs, loans or care withheld unequally</td></tr>
-<tr><td>Quality of service</td><td>The system works worse for some groups</td></tr>
-<tr><td>Representational</td><td>Stereotyping or erasing a group</td></tr>
-<tr><td>Legal and business</td><td>Discrimination claims, lost trust</td></tr>
-</tbody>
-</table>
-</div>
-<p>Stakes are highest in hiring, lending, healthcare, education, insurance and criminal justice.</p>
-<h3 id="diagnosing-bias-in-practice">17.1.4 Diagnosing bias in practice</h3>
-<p>Start with the <strong>decision</strong>, not the metric.</p>
-<svg xmlns="http://www.w3.org/2000/svg" width="740" height="58" viewBox="0 0 740 58" style="display:block; margin:16px auto;">
-  <defs>
-    <style>.db-t{font-family:'Segoe UI',Arial,sans-serif;font-size:10.5px;font-weight:bold;fill:#fff;}</style>
-    <marker id="dba" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#94a3b8"/></marker>
-  </defs>
-  <rect x="0" y="10" width="78" height="34" rx="8" fill="#1e40af"/>
-  <text x="39" y="32" text-anchor="middle" class="db-t">Decision</text>
-  <line x1="82" y1="27" x2="94" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#dba)"/>
-  <rect x="98" y="10" width="98" height="34" rx="8" fill="#7c3aed"/>
-  <text x="147" y="32" text-anchor="middle" class="db-t">Affected people</text>
-  <line x1="200" y1="27" x2="212" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#dba)"/>
-  <rect x="216" y="10" width="100" height="34" rx="8" fill="#0e7490"/>
-  <text x="266" y="32" text-anchor="middle" class="db-t">Groups / slices</text>
-  <line x1="320" y1="27" x2="332" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#dba)"/>
-  <rect x="336" y="10" width="114" height="34" rx="8" fill="#b45309"/>
-  <text x="393" y="32" text-anchor="middle" class="db-t">Data / proxy check</text>
-  <line x1="454" y1="27" x2="466" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#dba)"/>
-  <rect x="470" y="10" width="108" height="34" rx="8" fill="#dc2626"/>
-  <text x="524" y="32" text-anchor="middle" class="db-t">Subgroup eval</text>
-  <line x1="582" y1="27" x2="594" y2="27" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#dba)"/>
-  <rect x="598" y="10" width="110" height="34" rx="8" fill="#475569"/>
-  <text x="653" y="32" text-anchor="middle" class="db-t">Feedback risk</text>
-</svg>
-<ol>
-<li>What decision is influenced?</li>
-<li>Who is affected, directly or indirectly?</li>
-<li>Which protected or vulnerable groups matter?</li>
-<li>Does the training data match deployment?</li>
-<li>Are labels and features valid proxies?</li>
-<li>Are there subgroup performance gaps?</li>
-<li>Could deployment create feedback loops or gaming?</li>
-</ol>
-<p>Then compare errors, confusion matrices and calibration by subgroup (Chapter 7), check slices and missing data, and review data lineage. Never trust a single aggregate number.</p>
-<h3 id="mitigation-strategies">17.1.5 Mitigation strategies</h3>
-<p>Intervene where the bias enters.</p>
+<h3 id="protected-attributes-and-sensitive-contexts">17.1.2 Who gets hurt, and when it matters</h3>
+<p><strong>Protected attributes</strong> are the characteristics that anti-discrimination rules single out: commonly race or ethnicity, gender, age, disability, religion, nationality and sexual orientation. Socioeconomic status, geography and language can matter too, and the legal list varies by jurisdiction.</p>
+<p>Groups also combine. A model can look fair for women and fair for older applicants, yet fail older women. This is the problem of <strong>intersectionality</strong>: harm can concentrate where attributes overlap. So check intersections as well as single attributes, as long as each slice is large enough to measure (17.2.4 returns to small slices).</p>
+<p>When bias gets through, it can hurt people in three ways and the organization in a fourth. <em>Allocative</em> harm withholds jobs, loans or care unequally. <em>Quality-of-service</em> harm means the system works worse for some groups, such as speech recognition that struggles with some accents. <em>Representational</em> harm stereotypes or erases a group. All three then create <em>legal and business</em> harm: discrimination claims and lost trust.</p>
+<p>Whether a given disparity is acceptable depends on the decision, the stakes, whether people can appeal, which error is worse, and the law. A gap you could tolerate in a film recommender can do real damage in lending. The stakes are highest in hiring, lending, healthcare, education, insurance and criminal justice.</p>
+<h3 id="diagnosing-bias-in-practice">17.1.3 Diagnosing and mitigating bias</h3>
+<p>Start with the decision, not the metric. First ask what the model decides, who is affected directly or indirectly, and which protected or vulnerable groups could be hurt. Then question the inputs: does the training data match the people the model will serve, and are the labels and features valid measures of what you care about? Finally, look for performance gaps between subgroups, and ask whether deployment could create feedback loops or invite gaming.</p>
+<p>Answering those questions takes evidence. Compare error rates, confusion matrices and calibration by subgroup (<a href="chapter-07.html#classification-metrics">7.2</a>), inspect slices and missing data, and trace where the data came from. Never trust a single aggregate number, because averages hide exactly the gaps you are looking for. Section 17.2 turns these questions into a repeatable audit.</p>
+<p>Once you find a gap, intervene where the bias entered. The standard fixes fall into three groups, depending on when they act:</p>
 <div class="table-wrap">
 <table>
 <thead>
@@ -233,136 +136,84 @@ Responsible AI is a cross-cutting constraint at every lifecycle stage: data, mod
 </thead>
 <tbody>
 <tr><td>Pre-processing</td><td>Reweighting, resampling, better data or labels, fair representations</td><td>The problem starts in the data</td></tr>
-<tr><td>In-processing</td><td>Fairness constraints, adversarial debiasing, cost-sensitive training</td><td>Fairness must be in the objective</td></tr>
+<tr><td>In-processing</td><td>Fairness constraints, adversarial debiasing, cost-sensitive training</td><td>Fairness must be part of the objective</td></tr>
 <tr><td>Post-processing</td><td>Group thresholds, calibration adjustment, human review</td><td>An existing model must be adapted</td></tr>
 </tbody>
 </table>
 </div>
-<p>Each option costs some accuracy or simplicity, and group-specific thresholds are legally restricted in some domains.</p>
-<h3 id="bias-is-context-dependent">17.1.6 Bias is context-dependent</h3>
-<p>Whether a disparity is acceptable depends on the decision, stakes, recourse, which error is worse, and the law: a gap tolerable in a film recommender can be harmful in lending.</p>
+<p>Reweighting and resampling work like the class-imbalance tools of <a href="chapter-04.html#handling-class-imbalance">4.7</a>, except that they balance groups and outcomes together rather than classes alone. Every fix has a price, though: it can cost some accuracy or simplicity, and group-specific thresholds are legally restricted in some domains.</p>
 <hr />
 <h2 id="fairness-metrics-auditing">17.2 Fairness Metrics &amp; Auditing</h2>
-<p>Bias is the cause; fairness metrics measure the resulting disparities; an audit adds context, trade-offs and actions.</p>
-<h3 id="group-fairness-vs.-individual-fairness">17.2.1 Group fairness vs. individual fairness</h3>
-<ul>
-<li><strong>Group fairness:</strong> are outcomes similar across groups? Easy to measure and monitor, so most audits use it, but it can miss individual harm.</li>
-<li><strong>Individual fairness:</strong> are similar people treated similarly, <span class="math inline">\(|f(\mathbf{x})-f(\mathbf{x}')| \le L\,d(\mathbf{x},\mathbf{x}')\)</span>? Intuitive, but defining a fair distance <span class="math inline">\(d\)</span> is hard.</li>
-</ul>
+<p>Section 17.1 asked where bias comes from; this section asks how large it is. A fairness metric measures one kind of disparity between groups. An audit wraps the metrics in context: which disparity matters for this decision, which trade-offs you accept, and what you will do about the result.</p>
+<h3 id="group-fairness-vs.-individual-fairness">17.2.1 Group and individual fairness</h3>
+<p>There are two ways to ask whether a model is fair. <strong>Group fairness</strong> asks whether outcomes or error rates are similar across groups. It is easy to measure and monitor, so most audits use it, but a model can pass every group test and still treat particular individuals badly.</p>
+<p><strong>Individual fairness</strong> asks whether similar people are treated similarly. Formally, the outputs for two people may differ by no more than the distance between them allows:</p>
+<p><span class="math display">\[|f(\mathbf{x})-f(\mathbf{x}')| \le L\,d(\mathbf{x},\mathbf{x}')\]</span></p>
+<p>Here <span class="math inline">\(d\)</span> measures how different two people are in ways that matter for the decision, and the constant <span class="math inline">\(L\)</span> caps how fast the output may change. The idea is intuitive, but agreeing on a fair distance <span class="math inline">\(d\)</span> is hard, which is why group metrics dominate in practice.</p>
 <h3 id="common-fairness-metrics">17.2.2 Common fairness metrics</h3>
-<p>Take a binary decision <span class="math inline">\(\hat{Y}\)</span> (1 = approve), true outcome <span class="math inline">\(Y\)</span> and protected attribute <span class="math inline">\(A\)</span> with groups <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>. Each metric encodes a different value judgment.</p>
-<p><strong>Demographic parity</strong>: equal selection rates, whoever qualifies.</p>
+<p>Take a binary decision <span class="math inline">\(\hat{Y}\)</span> (1 = approve), the true outcome <span class="math inline">\(Y\)</span> and a protected attribute <span class="math inline">\(A\)</span> with groups <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>. Each metric below equalizes something different between the groups, so each one encodes a different judgment about what “fair” means.</p>
+<p><strong>Demographic parity</strong> asks for equal selection rates, whoever is qualified:</p>
 <p><span class="math display">\[P(\hat{Y}=1 \mid A=a) = P(\hat{Y}=1 \mid A=b)\]</span></p>
-<p>It is often reported as the <strong>disparate impact ratio</strong>:</p>
+<p>Audits usually report it as the <strong>disparate impact ratio</strong>. It divides the selection rate of the group under review, <span class="math inline">\(b\)</span>, by that of the reference group <span class="math inline">\(a\)</span>, which is usually the more-selected one.</p>
 <p><span class="math display">\[\text{DIR} = \frac{P(\hat{Y}=1 \mid A=b)}{P(\hat{Y}=1 \mid A=a)}\]</span></p>
-<p><strong>Where:</strong> <span class="math inline">\(a\)</span> = reference group (usually the more-selected one), <span class="math inline">\(b\)</span> = group under review. 1 means parity; below 0.8 is a common red flag (the US “four-fifths” rule of thumb, not a definitive legal test).</p>
-<p><strong>Equalised odds</strong>: equal error rates among people with the same true outcome.</p>
+<p>A ratio of 1 means parity. A ratio below 0.8 is a common red flag, from the US “four-fifths” rule of thumb, but it is not a definitive legal test.</p>
+<p><strong>Equalized odds</strong> asks instead for equal error rates among people with the same true outcome:</p>
 <p><span class="math display">\[\text{TPR}_a = \text{TPR}_b \quad \text{and} \quad \text{FPR}_a = \text{FPR}_b\]</span></p>
-<p><strong>Where:</strong> <span class="math inline">\(\text{TPR}_g = P(\hat{Y}=1 \mid Y=1, A=g)\)</span> and <span class="math inline">\(\text{FPR}_g = P(\hat{Y}=1 \mid Y=0, A=g)\)</span> are group <span class="math inline">\(g\)</span>’s true and false positive rates (Chapter 7). <strong>Equal opportunity</strong> asks only for equal TPR.</p>
+<p>Here <span class="math inline">\(\text{TPR}_g = P(\hat{Y}=1 \mid Y=1, A=g)\)</span> is the share of group <span class="math inline">\(g\)</span>’s actual positives that the model approves. Likewise, <span class="math inline">\(\text{FPR}_g = P(\hat{Y}=1 \mid Y=0, A=g)\)</span> is the share of its actual negatives that it wrongly approves (<a href="chapter-07.html#classification-metrics">7.2</a>). <strong>Equal opportunity</strong> is the relaxed version that asks only for equal TPR.</p>
+<p>The table adds two more criteria: <strong>predictive parity</strong>, which equalizes precision, and <strong>calibration within groups</strong>, which requires a score to mean the same probability in every group (<a href="chapter-07.html#model-calibration-and-uncertainty">7.7</a>). Read the last column carefully, because every metric is blind to some kind of unfairness.</p>
 <div class="table-wrap">
 <table>
 <thead>
-<tr><th>Metric</th><th>Equalises</th><th>Use it when</th><th>Watch out for</th></tr>
+<tr><th>Metric</th><th>Equalizes</th><th>Use it when</th><th>Watch out for</th></tr>
 </thead>
 <tbody>
-<tr><td>Demographic parity</td><td>Selection rate</td><td>Equal <strong>access</strong> matters (job ads)</td><td>Ignores true labels</td></tr>
-<tr><td>Equalised odds</td><td>TPR and FPR</td><td>Both errors are costly (medical triage)</td><td>Conflicts with calibration; inherits label bias</td></tr>
+<tr><td>Demographic parity</td><td>Selection rate</td><td>Equal access matters (job ads)</td><td>Ignores true labels</td></tr>
+<tr><td>Equalized odds</td><td>TPR and FPR</td><td>Both errors are costly (medical triage)</td><td>Conflicts with calibration; inherits label bias</td></tr>
 <tr><td>Equal opportunity</td><td>TPR</td><td>Missing a qualified person is the main harm (hiring)</td><td>Ignores FPR gaps</td></tr>
-<tr><td>Predictive parity</td><td>Precision (PPV)</td><td>A “yes” triggers costly action (fraud checks)</td><td>Conflicts with equalised odds</td></tr>
+<tr><td>Predictive parity</td><td>Precision (PPV)</td><td>A “yes” triggers costly action (fraud checks)</td><td>Conflicts with equalized odds</td></tr>
 <tr><td>Calibration</td><td><span class="math inline">\(P(Y=1 \mid S=s, A)=s\)</span> for score <span class="math inline">\(S\)</span></td><td>Scores are read as probabilities (credit risk)</td><td>Rarely coexists with equal error rates</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="trade-offs-and-impossibility-results">17.2.3 Trade-offs and impossibility results</h3>
-<p>Groups often differ in <strong>base rate</strong>, the share of actual positives <span class="math inline">\(p_g = P(Y=1 \mid A=g)\)</span>. An imperfect model then cannot satisfy calibration (or predictive parity) and equalised odds together (Kleinberg et al., 2016; Chouldechova, 2017). Bayes’ rule shows why:</p>
+<p>Two patterns stand out. Demographic parity looks only at decisions, so a model can satisfy it while approving the wrong people. The error-rate metrics look at true outcomes, so they inherit any bias in the labels. Which one fits depends on which harm matters most for the decision at hand.</p>
+<h3 id="trade-offs-and-impossibility-results">17.2.3 Why the metrics conflict</h3>
+<p>Why not satisfy all of them at once? Because groups often differ in their <strong>base rate</strong>, the share of actual positives <span class="math inline">\(p_g = P(Y=1 \mid A=g)\)</span>. When base rates differ, an imperfect model cannot satisfy calibration (or predictive parity) and equalized odds together (Kleinberg et al., 2016; Chouldechova, 2017). Bayes’ rule (<a href="chapter-01.html#probability-fundamentals-and-bayes-theorem">1.1</a>) shows why: a group’s precision depends on its base rate as well as on the error rates.</p>
 <p><span class="math display">\[\text{PPV}_g = \frac{\text{TPR}\cdot p_g}{\text{TPR}\cdot p_g + \text{FPR}\cdot(1-p_g)}\]</span></p>
-<p><strong>Where:</strong> PPV = precision for group <span class="math inline">\(g\)</span>; TPR and FPR are shared, as equalised odds requires. In words: with <span class="math inline">\(\text{TPR}=0.8\)</span> and <span class="math inline">\(\text{FPR}=0.1\)</span>, a 50% base rate gives <span class="math inline">\(\text{PPV}\approx 0.89\)</span> but a 20% base rate gives <span class="math inline">\(\text{PPV}\approx 0.67\)</span>.</p>
-<svg viewBox="0 0 400 220" style="display:block; margin:20px auto; max-width:380px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fairness impossibility: differing base rates create conflicts between Calibration, Equalized odds, and Predictive parity">
-<defs>
-<marker id="br-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker>
-<marker id="br-b" markerWidth="8" markerHeight="6" refX="0" refY="3" orient="auto"><polygon points="8 0,0 3,8 6" fill="#ef4444"/></marker>
-</defs>
-<rect x="110" y="5" width="180" height="28" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="200" y="24" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="600" fill="#92400e">differing base rates</text>
-<line x1="200" y1="33" x2="200" y2="55" stroke="#6366f1" stroke-width="1.5" marker-end="url(#br-a)"/>
-<rect x="20" y="60" width="140" height="32" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="90" y="81" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="600" fill="#1e40af">Calibration</text>
-<rect x="240" y="60" width="140" height="32" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
-<text x="310" y="81" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="600" fill="#5b21b6">Equalized odds</text>
-<line x1="163" y1="76" x2="237" y2="76" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3"/>
-<text x="200" y="70" text-anchor="middle" font-family="system-ui" font-size="9" fill="#ef4444" font-weight="600">conflicts</text>
-<rect x="120" y="160" width="160" height="40" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-<text x="200" y="178" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="600" fill="#166534">Predictive</text>
-<text x="200" y="192" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="600" fill="#166534">parity</text>
-<line x1="90" y1="92" x2="170" y2="156" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3"/>
-<line x1="310" y1="92" x2="230" y2="156" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3"/>
-<text x="110" y="132" font-family="system-ui" font-size="9" fill="#ef4444" font-weight="600">conflicts</text>
-<text x="270" y="132" font-family="system-ui" font-size="9" fill="#ef4444" font-weight="600">conflicts</text>
-</svg>
+<p>Equalized odds makes TPR and FPR the same for every group, which leaves the base rate as the only term that differs. With <span class="math inline">\(\text{TPR}=0.8\)</span> and <span class="math inline">\(\text{FPR}=0.1\)</span>, a group with a 50% base rate gets <span class="math inline">\(\text{PPV}\approx 0.89\)</span>, while a group with a 20% base rate gets <span class="math inline">\(\text{PPV}\approx 0.67\)</span>. The chart traces the whole curve.</p>
+<figure class="diagram" id="fig-17-2-ppv">
+<svg class="d2d-fig" viewBox="0 0 540 318" width="540" height="318" style="max-width:540px" role="img" aria-labelledby="fig-17-2-ppv-t fig-17-2-ppv-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-2-ppv-t">Precision versus base rate when error rates are equal</title><desc id="fig-17-2-ppv-d">Curve of precision (PPV) against the base rate for a model with TPR 0.8 and FPR 0.1 in every group. At a 20% base rate precision is 0.67; at 50% it is 0.89.</desc><line x1="72.0" y1="244.0" x2="512.0" y2="244.0" stroke="#e5e9f0" stroke-width="1"/><line x1="72.0" y1="187.5" x2="512.0" y2="187.5" stroke="#e5e9f0" stroke-width="1"/><line x1="72.0" y1="131.0" x2="512.0" y2="131.0" stroke="#e5e9f0" stroke-width="1"/><line x1="72.0" y1="74.5" x2="512.0" y2="74.5" stroke="#e5e9f0" stroke-width="1"/><line x1="72.0" y1="18.0" x2="512.0" y2="18.0" stroke="#e5e9f0" stroke-width="1"/><line x1="72.0" y1="244.0" x2="512.0" y2="244.0" stroke="#94a3b8" stroke-width="1.2"/><line x1="72.0" y1="244.0" x2="72.0" y2="249.0" stroke="#94a3b8" stroke-width="1"/><text x="72.0" y="261.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">0%</text><line x1="160.0" y1="244.0" x2="160.0" y2="249.0" stroke="#94a3b8" stroke-width="1"/><text x="160.0" y="261.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">20%</text><line x1="248.0" y1="244.0" x2="248.0" y2="249.0" stroke="#94a3b8" stroke-width="1"/><text x="248.0" y="261.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">40%</text><line x1="336.0" y1="244.0" x2="336.0" y2="249.0" stroke="#94a3b8" stroke-width="1"/><text x="336.0" y="261.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">60%</text><line x1="424.0" y1="244.0" x2="424.0" y2="249.0" stroke="#94a3b8" stroke-width="1"/><text x="424.0" y="261.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">80%</text><line x1="512.0" y1="244.0" x2="512.0" y2="249.0" stroke="#94a3b8" stroke-width="1"/><text x="512.0" y="261.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">100%</text><text x="64.0" y="244.0" font-size="12.5" fill="#64748b" text-anchor="end" dominant-baseline="central">0</text><text x="64.0" y="187.5" font-size="12.5" fill="#64748b" text-anchor="end" dominant-baseline="central">0.25</text><text x="64.0" y="131.0" font-size="12.5" fill="#64748b" text-anchor="end" dominant-baseline="central">0.5</text><text x="64.0" y="74.5" font-size="12.5" fill="#64748b" text-anchor="end" dominant-baseline="central">0.75</text><text x="64.0" y="18.0" font-size="12.5" fill="#64748b" text-anchor="end" dominant-baseline="central">1</text><text x="292.0" y="284.0" font-size="14" fill="#475569" text-anchor="middle" dominant-baseline="central">base rate (share of actual positives in the group)</text><text x="0" y="0" transform="translate(26.0,131.0) rotate(-90)" font-size="14" fill="#475569" text-anchor="middle" dominant-baseline="central">precision (PPV)</text><path d="M72.0,244.0 L74.2,235.3 L76.4,227.1 L78.6,219.5 L80.8,212.3 L83.0,205.5 L85.2,199.2 L87.4,193.2 L89.6,187.5 L91.8,182.1 L94.0,177.0 L96.2,172.2 L98.4,167.6 L100.6,163.2 L102.8,159.1 L105.0,155.1 L107.2,151.3 L109.4,147.6 L111.6,144.2 L113.8,140.8 L116.0,137.6 L118.2,134.6 L120.4,131.6 L122.6,128.8 L124.8,126.1 L127.0,123.5 L129.2,120.9 L131.4,118.5 L133.6,116.2 L135.8,113.9 L138.0,111.7 L140.2,109.6 L142.4,107.5 L144.6,105.6 L146.8,103.7 L149.0,101.8 L151.2,100.0 L153.4,98.3 L155.6,96.6 L157.8,94.9 L160.0,93.3 L162.2,91.8 L164.4,90.3 L166.6,88.8 L168.8,87.4 L171.0,86.0 L173.2,84.7 L175.4,83.4 L177.6,82.1 L179.8,80.8 L182.0,79.6 L184.2,78.5 L186.4,77.3 L188.6,76.2 L190.8,75.1 L193.0,74.0 L195.2,73.0 L197.4,72.0 L199.6,71.0 L201.8,70.0 L204.0,69.0 L206.2,68.1 L208.4,67.2 L210.6,66.3 L212.8,65.4 L215.0,64.6 L217.2,63.7 L219.4,62.9 L221.6,62.1 L223.8,61.3 L226.0,60.6 L228.2,59.8 L230.4,59.1 L232.6,58.4 L234.8,57.7 L237.0,57.0 L239.2,56.3 L241.4,55.6 L243.6,55.0 L245.8,54.3 L248.0,53.7 L250.2,53.1 L252.4,52.5 L254.6,51.9 L256.8,51.3 L259.0,50.7 L261.2,50.1 L263.4,49.6 L265.6,49.0 L267.8,48.5 L270.0,48.0 L272.2,47.4 L274.4,46.9 L276.6,46.4 L278.8,45.9 L281.0,45.4 L283.2,45.0 L285.4,44.5 L287.6,44.0 L289.8,43.6 L292.0,43.1 L294.2,42.7 L296.4,42.2 L298.6,41.8 L300.8,41.4 L303.0,41.0 L305.2,40.6 L307.4,40.1 L309.6,39.7 L311.8,39.4 L314.0,39.0 L316.2,38.6 L318.4,38.2 L320.6,37.8 L322.8,37.5 L325.0,37.1 L327.2,36.8 L329.4,36.4 L331.6,36.1 L333.8,35.7 L336.0,35.4 L338.2,35.1 L340.4,34.7 L342.6,34.4 L344.8,34.1 L347.0,33.8 L349.2,33.5 L351.4,33.1 L353.6,32.8 L355.8,32.5 L358.0,32.3 L360.2,32.0 L362.4,31.7 L364.6,31.4 L366.8,31.1 L369.0,30.8 L371.2,30.6 L373.4,30.3 L375.6,30.0 L377.8,29.8 L380.0,29.5 L382.2,29.2 L384.4,29.0 L386.6,28.7 L388.8,28.5 L391.0,28.2 L393.2,28.0 L395.4,27.7 L397.6,27.5 L399.8,27.3 L402.0,27.0 L404.2,26.8 L406.4,26.6 L408.6,26.4 L410.8,26.1 L413.0,25.9 L415.2,25.7 L417.4,25.5 L419.6,25.3 L421.8,25.1 L424.0,24.8 L426.2,24.6 L428.4,24.4 L430.6,24.2 L432.8,24.0 L435.0,23.8 L437.2,23.6 L439.4,23.4 L441.6,23.3 L443.8,23.1 L446.0,22.9 L448.2,22.7 L450.4,22.5 L452.6,22.3 L454.8,22.1 L457.0,22.0 L459.2,21.8 L461.4,21.6 L463.6,21.4 L465.8,21.3 L468.0,21.1 L470.2,20.9 L472.4,20.8 L474.6,20.6 L476.8,20.4 L479.0,20.3 L481.2,20.1 L483.4,19.9 L485.6,19.8 L487.8,19.6 L490.0,19.5 L492.2,19.3 L494.4,19.2 L496.6,19.0 L498.8,18.9 L501.0,18.7 L503.2,18.6 L505.4,18.4 L507.6,18.3 L509.8,18.1 L512.0,18.0" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><line x1="160.0" y1="244.0" x2="160.0" y2="93.3" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/><line x1="72.0" y1="93.3" x2="160.0" y2="93.3" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/><circle cx="160.0" cy="93.3" r="6" fill="#d97706" stroke="#ffffff" stroke-width="2"/><text x="176.0" y="115.3" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">base rate 20%: PPV 0.67</text><line x1="292.0" y1="244.0" x2="292.0" y2="43.1" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/><line x1="72.0" y1="43.1" x2="292.0" y2="43.1" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/><circle cx="292.0" cy="43.1" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="2"/><text x="308.0" y="65.1" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">base rate 50%: PPV 0.89</text><text x="498.8" y="168.1" font-size="12.5" fill="#475569" text-anchor="end" dominant-baseline="central">TPR 0.8 and FPR 0.1</text><text x="498.8" y="184.3" font-size="12.5" fill="#475569" text-anchor="end" dominant-baseline="central">in every group</text></svg>
+<figcaption><strong>Equal error rates force unequal precision when base rates differ.</strong> Both groups share TPR&nbsp;=&nbsp;0.8 and FPR&nbsp;=&nbsp;0.1, so equalized odds holds. Yet a positive prediction is right 89% of the time in the group with a 50% base rate and only 67% of the time at 20%, so predictive parity fails.</figcaption>
+</figure>
+<p>The conflict is arithmetic, not a flaw that better engineering can remove. Only a perfect classifier or equal base rates escape it.</p>
 <blockquote class="key-point">
-<p><strong>Key:</strong> No model satisfies every fairness metric at once. Choosing one is a policy decision: make it with domain and legal input, and document why.</p>
+<p><strong>Key:</strong> When base rates differ, no imperfect model satisfies every fairness metric. Choosing one is a policy decision: make it with domain and legal input, and document why.</p>
 </blockquote>
-<h3 id="auditing-workflow">17.2.4 Auditing workflow</h3>
-<p>An audit is more than one metric:</p>
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="48" viewBox="0 0 760 48" style="display:block; margin:16px auto;">
-  <defs>
-    <style>.aw-t{font-family:'Segoe UI',Arial,sans-serif;font-size:10.5px;font-weight:bold;fill:#fff;}</style>
-    <marker id="awa" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#94a3b8"/></marker>
-  </defs>
-  <rect x="0" y="7" width="100" height="34" rx="8" fill="#1e40af"/>
-  <text x="50" y="29" text-anchor="middle" class="aw-t">Define context</text>
-  <line x1="104" y1="24" x2="112" y2="24" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#awa)"/>
-  <rect x="116" y="7" width="100" height="34" rx="8" fill="#7c3aed"/>
-  <text x="166" y="29" text-anchor="middle" class="aw-t">Identify groups</text>
-  <line x1="220" y1="24" x2="228" y2="24" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#awa)"/>
-  <rect x="232" y="7" width="86" height="34" rx="8" fill="#0e7490"/>
-  <text x="275" y="29" text-anchor="middle" class="aw-t">Review data</text>
-  <line x1="322" y1="24" x2="330" y2="24" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#awa)"/>
-  <rect x="334" y="7" width="98" height="34" rx="8" fill="#059669"/>
-  <text x="383" y="29" text-anchor="middle" class="aw-t">Subgroup eval</text>
-  <line x1="436" y1="24" x2="444" y2="24" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#awa)"/>
-  <rect x="448" y="7" width="98" height="34" rx="8" fill="#b45309"/>
-  <text x="497" y="29" text-anchor="middle" class="aw-t">Fairness stats</text>
-  <line x1="550" y1="24" x2="558" y2="24" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#awa)"/>
-  <rect x="562" y="7" width="86" height="34" rx="8" fill="#dc2626"/>
-  <text x="605" y="29" text-anchor="middle" class="aw-t">Stress-test</text>
-  <line x1="652" y1="24" x2="660" y2="24" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#awa)"/>
-  <rect x="664" y="7" width="86" height="34" rx="8" fill="#475569"/>
-  <text x="707" y="29" text-anchor="middle" class="aw-t">Document</text>
-</svg>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Step</th><th>What to check</th></tr>
-</thead>
-<tbody>
-<tr><td>Define context</td><td>Decision; automated or assistive; cost of FP vs FN</td></tr>
-<tr><td>Identify groups</td><td>Protected and vulnerable groups, intersections</td></tr>
-<tr><td>Review data</td><td>Coverage, label validity, missingness, shift</td></tr>
-<tr><td>Subgroup evaluation</td><td>Precision, recall, AUC, confusion matrix, calibration</td></tr>
-<tr><td>Fairness statistics</td><td>Selection-rate ratio, TPR and FPR gaps, calibration gaps</td></tr>
-<tr><td>Stress-test</td><td>Counterfactuals, threshold robustness, edge cases</td></tr>
-<tr><td>Document</td><td>Metric rationale, trade-offs, mitigations, residual risk</td></tr>
-</tbody>
-</table>
-</div>
-<h3 id="practical-challenges-in-fairness-auditing">17.2.5 Practical challenges in fairness auditing</h3>
+<h3 id="auditing-workflow">17.2.4 Running a fairness audit</h3>
+<p>Metrics answer narrow questions; an audit decides which questions to ask. It turns the diagnostic questions of 17.1.3 into a procedure you can repeat on every model, in seven steps.</p>
+<figure class="diagram" id="fig-17-2-audit">
+<svg class="d2d-fig" viewBox="0 0 480 402" width="480" height="402" style="max-width:480px" role="img" aria-labelledby="fig-17-2-audit-t fig-17-2-audit-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-2-audit-t">Seven steps of a fairness audit</title><desc id="fig-17-2-audit-d">Numbered steps: define context, identify groups, review data, evaluate subgroups, measure gaps, stress-test, document.</desc><circle cx="26.0" cy="27.0" r="12" fill="#2563eb"/><text x="26.0" y="27.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">1</text><rect x="52.0" y="4.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/><text x="66.0" y="27.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Define context</text><text x="228.2" y="27.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">decision, error costs</text><line x1="26.0" y1="40.0" x2="26.0" y2="72.0" stroke="#bfdbfe" stroke-width="2"/><circle cx="26.0" cy="85.0" r="12" fill="#2563eb"/><text x="26.0" y="85.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">2</text><rect x="52.0" y="62.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/><text x="66.0" y="85.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Identify groups</text><text x="228.2" y="85.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">including intersections</text><line x1="26.0" y1="98.0" x2="26.0" y2="130.0" stroke="#bfdbfe" stroke-width="2"/><circle cx="26.0" cy="143.0" r="12" fill="#2563eb"/><text x="26.0" y="143.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">3</text><rect x="52.0" y="120.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/><text x="66.0" y="143.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Review data</text><text x="228.2" y="143.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">coverage, labels, shift</text><line x1="26.0" y1="156.0" x2="26.0" y2="188.0" stroke="#bfdbfe" stroke-width="2"/><circle cx="26.0" cy="201.0" r="12" fill="#2563eb"/><text x="26.0" y="201.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">4</text><rect x="52.0" y="178.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/><text x="66.0" y="201.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Evaluate subgroups</text><text x="228.2" y="201.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">recall, precision, calibration</text><line x1="26.0" y1="214.0" x2="26.0" y2="246.0" stroke="#bfdbfe" stroke-width="2"/><circle cx="26.0" cy="259.0" r="12" fill="#2563eb"/><text x="26.0" y="259.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">5</text><rect x="52.0" y="236.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/><text x="66.0" y="259.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Measure gaps</text><text x="228.2" y="259.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">selection ratio, TPR, FPR</text><line x1="26.0" y1="272.0" x2="26.0" y2="304.0" stroke="#bfdbfe" stroke-width="2"/><circle cx="26.0" cy="317.0" r="12" fill="#2563eb"/><text x="26.0" y="317.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">6</text><rect x="52.0" y="294.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/><text x="66.0" y="317.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Stress-test</text><text x="228.2" y="317.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">counterfactuals, edge cases</text><line x1="26.0" y1="330.0" x2="26.0" y2="362.0" stroke="#bfdbfe" stroke-width="2"/><circle cx="26.0" cy="375.0" r="12" fill="#2563eb"/><text x="26.0" y="375.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">7</text><rect x="52.0" y="352.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.4"/><text x="66.0" y="375.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">Document</text><text x="228.2" y="375.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">choices, residual risk</text></svg>
+<figcaption><strong>An audit is a procedure, not a single number.</strong> Steps 1 to 3 decide what fairness means for this decision and whether the data can answer the question; only then do the metrics in steps 4 and 5 mean anything.</figcaption>
+</figure>
+<p>Walk through it with the screening model. Defining the context means naming the decision (who gets an interview) and whether the model decides alone or assists a recruiter. It also means asking which error costs more: rejecting a qualified person or interviewing an unqualified one. Identifying groups means listing the protected and vulnerable groups, here gender and age, and their intersections. Reviewing the data means checking coverage, missingness, shift and label validity, and here past hiring decisions are not a neutral measure of talent.</p>
+<p>Only then do the numbers start. You compute precision, recall, AUC, confusion matrices and calibration for each subgroup, then the fairness gaps: the selection-rate ratio and the TPR, FPR and calibration gaps. Stress-testing probes counterfactuals, alternative thresholds and edge cases. The final document records which metric you chose and why, the trade-offs, the mitigations and the risk that remains.</p>
+<p>Real audits run into the same obstacles again and again. The table lists the five most common ones and the usual response.</p>
 <div class="table-wrap">
 <table>
 <thead>
 <tr><th>Challenge</th><th>Why it matters</th><th>Typical response</th></tr>
 </thead>
 <tbody>
-<tr><td>Missing protected attributes</td><td>You cannot compare unseen groups</td><td>Privacy-aware collection, governance</td></tr>
-<tr><td>Small subgroups</td><td>Unstable estimates</td><td>Confidence intervals, Bayesian methods, more data</td></tr>
-<tr><td>Label bias</td><td>Fair on biased labels is still unfair</td><td>Audit how labels are made</td></tr>
-<tr><td>Distribution shift</td><td>Offline fairness may not hold</td><td>Ongoing monitoring (Chapter 16)</td></tr>
+<tr><td>Missing protected attributes</td><td>You cannot compare groups you never recorded</td><td>Privacy-aware collection, under governance</td></tr>
+<tr><td>Small subgroups</td><td>Estimates are unstable</td><td>Confidence intervals, Bayesian methods, more data</td></tr>
+<tr><td>Label bias</td><td>Fair on biased labels is still unfair</td><td>Audit how the labels are made</td></tr>
+<tr><td>Distribution shift</td><td>Offline fairness may not hold in production</td><td>Ongoing monitoring (<a href="chapter-16.html#why-mlops-drift">16.1</a>)</td></tr>
 <tr><td>Many stakeholders</td><td>“Fair” depends on perspective</td><td>Multidisciplinary review</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="a-compact-example">17.2.6 A compact example</h3>
-<p>An audit of a loan-approval model finds:</p>
+<p>The first two deserve a closer look. You cannot audit a group you never recorded, yet collecting sensitive attributes raises privacy questions of its own. And in a small subgroup a gap of a few points may be pure noise, so put a confidence interval on it before you act.</p>
+<h3 id="a-compact-example">17.2.5 A worked audit: the loan model</h3>
+<p>Here is the arithmetic on a concrete case. An audit of a loan-approval model finds these rates for two groups:</p>
 <div class="table-wrap">
 <table>
 <thead>
@@ -374,218 +225,90 @@ Responsible AI is a cross-cutting constraint at every lifecycle stage: data, mod
 </tbody>
 </table>
 </div>
-<ul>
-<li><strong>Equal opportunity</strong> fails: the TPR gap is <span class="math inline">\(0.82-0.68=0.14\)</span>, so qualified group B applicants are approved less often.</li>
-<li><strong>Equalised odds</strong>: FPRs are close (0.10 vs 0.09); the gap is in TPR.</li>
-<li><strong>Disparate impact ratio</strong>: <span class="math inline">\(0.25/0.35 \approx 0.71\)</span>, below the 0.8 rule of thumb.</li>
-</ul>
-<p>Next, find out <em>why</em> (17.3) before choosing a mitigation (17.1.5).</p>
-<h3 id="tooling-and-process">17.2.7 Tooling and process</h3>
-<p>Build fairness into the lifecycle: checks in the evaluation pipeline, subgroup dashboards, post-launch audits, escalation paths and expert review. Libraries such as Fairlearn compute group metrics.</p>
-<svg viewBox="0 0 500 60" style="display:block; margin:20px auto; max-width:480px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fairness tooling: eval pipeline, monitoring dashboards, escalation/expert review">
-<defs><marker id="ep-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="10" width="145" height="40" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="77" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1e40af">Eval pipeline</text>
-<text x="77" y="42" text-anchor="middle" font-family="system-ui" font-size="10" fill="#3b82f6">fairness chk</text>
-<line x1="150" y1="30" x2="170" y2="30" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ep-a)"/>
-<rect x="180" y="10" width="145" height="40" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
-<text x="252" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#5b21b6">Monitoring</text>
-<text x="252" y="42" text-anchor="middle" font-family="system-ui" font-size="10" fill="#8b5cf6">dashboards</text>
-<line x1="325" y1="30" x2="345" y2="30" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ep-a)"/>
-<rect x="355" y="10" width="140" height="40" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-<text x="425" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#166534">Escalation /</text>
-<text x="425" y="42" text-anchor="middle" font-family="system-ui" font-size="10" fill="#22c55e">expert review</text>
-</svg>
+<p>Read it one metric at a time. Equal opportunity fails: the TPR gap is <span class="math inline">\(0.82-0.68=0.14\)</span>, so applicants in group B who would repay are approved noticeably less often than their counterparts in group A. The false positive rates are close (0.10 against 0.09), so equalized odds fails only through that TPR gap. The disparate impact ratio is <span class="math inline">\(0.25/0.35 \approx 0.71\)</span>, below the 0.8 rule of thumb.</p>
+<p>The numbers say <em>that</em> group B is disadvantaged, not <em>why</em>. Explain the model’s behavior first (17.3), then choose a mitigation (17.1.3).</p>
+<p>One audit is a snapshot, and data drifts. So make fairness part of the lifecycle. Run the same checks in the evaluation pipeline on every retrain, show subgroup metrics on the monitoring dashboards and repeat the audit after launch. Agree in advance which experts review a gap and how it is escalated. Open-source libraries such as Fairlearn compute the group metrics for you.</p>
 <hr />
 <h2 id="explainability-shap-lime-revisited">17.3 Explainability (SHAP &amp; LIME Revisited)</h2>
-<p>Once an audit finds a disparity, ask <strong>why</strong>. SHAP and LIME (Chapter 6) help with debugging, validation, communication and case review, but they are <strong>not</strong> proof of fairness, causality or justification.</p>
-<h3 id="why-explainability-matters-1">17.3.1 Why explainability matters</h3>
-<ul>
-<li><strong>Debugging</strong>: spurious features, leakage</li>
-<li><strong>Validation</strong>: plausible vs. implausible signals</li>
-<li><strong>Communication</strong>: users, reviewers, regulators</li>
-<li><strong>Error analysis</strong>: subgroup failures</li>
-<li><strong>Recourse</strong>: what influenced an outcome</li>
-</ul>
-<h3 id="global-vs.-local-explanations">17.3.2 Global vs. local explanations</h3>
-<ul>
-<li><strong>Global</strong>: how the whole model behaves (feature importance, partial dependence, surrogates); for audits.</li>
-<li><strong>Local</strong>: why one prediction came out as it did (instance SHAP, LIME, counterfactuals); for complaints and edge cases.</li>
-</ul>
-<figure class="rich-figure">
-<img src="figures/generated/17_responsible_ai_and_ethics/global_vs_local_explainability.svg" alt="Global explainability (what features matter overall) vs local explainability (why this specific prediction)">
-<figcaption>
-Global explainability (what features matter overall) vs local explainability (why this specific prediction)
-</figcaption>
+<p>Once an audit finds a disparity, the next question is <em>why</em>. Explanations help you debug the model (spurious features, leakage), check that its signals are plausible and analyze errors by subgroup. They also help you communicate with users, reviewers and regulators, and tell affected people what influenced their outcome. They are not proof that a model is fair, causal or justified, so this section is as much about their limits as about the tools.</p>
+<h3 id="global-vs.-local-explanations">17.3.1 SHAP and LIME in a fairness review</h3>
+<p>You met both tools in Chapter 6, so a short reminder is enough here.</p>
+<p class="recap"><span class="recap-label">Recap</span> Global explanations describe the whole model (feature importance, partial dependence); local ones explain a single prediction. SHAP splits one prediction into additive contributions from its <span class="math inline">\(d\)</span> features, <span class="math inline">\(f(\mathbf{x}) = \phi_0 + \sum_{i=1}^{d} \phi_i(\mathbf{x})\)</span>, where <span class="math inline">\(\phi_0\)</span> is the average prediction over a background dataset. LIME fits a simple surrogate model to perturbed samples around one input, weighted by how close they are to it (<a href="chapter-06.html#explainable-ai-xai-and-model-interpretability">6.1</a>).</p>
+<p>A fairness review uses both views. The global view shows which signals drive the model overall, which is what an audit needs; the local view explains a specific complaint or edge case. SHAP has two strengths that matter here. Its values are additive and consistent, so they roll up into averages over any slice of the data, and it is fast for tree models. LIME’s strengths are reach and simplicity: it works with any model, its output is intuitive, and it handles text, tables and images alike.</p>
+<p>Their weaknesses matter more in an audit than in everyday debugging. SHAP divides credit among correlated features in ways that are hard to interpret, so a proxy’s influence can be smeared across the features it correlates with. Its values also depend on the background data you choose, and for some models it is slow. LIME depends on how you design the perturbations, can change from run to run, and its simple surrogate may fit the model poorly.</p>
+<h3 id="explainability-in-fairness-analysis">17.3.2 Finding proxies with explanations</h3>
+<p>Explanations become audit evidence when you compare them across groups. If the model relies on different features for different groups, or leans hard on a feature that should not matter, a proxy may be hiding there. In the opening story, comparing SHAP values for male and female applicants would have surfaced the career-gap feature.</p>
+<figure class="diagram" id="fig-17-3-proxy">
+<svg class="d2d-fig" viewBox="0 0 520 250" width="520" height="250" style="max-width:520px" role="img" aria-labelledby="fig-17-3-proxy-t fig-17-3-proxy-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-3-proxy-t">Average SHAP magnitude per feature, men versus women (illustrative)</title><desc id="fig-17-3-proxy-d">Two small bar charts share feature labels. Skills, experience and education matter about equally for both groups; the career-gap bar is 0.02 for men and 0.09 for women.</desc><text x="160.0" y="16.0" font-size="14" fill="#1e293b" text-anchor="start" dominant-baseline="central" font-weight="700">Men</text><text x="348.0" y="16.0" font-size="14" fill="#1e293b" text-anchor="start" dominant-baseline="central" font-weight="700">Women</text><text x="150.0" y="61.0" font-size="14" fill="#1f2937" text-anchor="end" dominant-baseline="central">Skills match</text><rect x="160.0" y="51.0" width="137.5" height="20.0" rx="3" fill="#cbd5e1"/><text x="303.5" y="61.0" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">0.11</text><rect x="348.0" y="51.0" width="137.5" height="20.0" rx="3" fill="#cbd5e1"/><text x="491.5" y="61.0" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">0.11</text><text x="150.0" y="103.0" font-size="14" fill="#1f2937" text-anchor="end" dominant-baseline="central">Years of experience</text><rect x="160.0" y="93.0" width="100.0" height="20.0" rx="3" fill="#cbd5e1"/><text x="266.0" y="103.0" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">0.08</text><rect x="348.0" y="93.0" width="87.5" height="20.0" rx="3" fill="#cbd5e1"/><text x="441.5" y="103.0" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">0.07</text><rect x="4.0" y="126.0" width="512.0" height="38.0" rx="6" fill="#fffbeb"/><text x="150.0" y="145.0" font-size="14" fill="#92400e" text-anchor="end" dominant-baseline="central" font-weight="700">Career gap</text><rect x="160.0" y="135.0" width="25.0" height="20.0" rx="3" fill="#d97706"/><text x="191.0" y="145.0" font-size="12.5" fill="#92400e" text-anchor="start" dominant-baseline="central">0.02</text><rect x="348.0" y="135.0" width="112.5" height="20.0" rx="3" fill="#d97706"/><text x="466.5" y="145.0" font-size="12.5" fill="#92400e" text-anchor="start" dominant-baseline="central">0.09</text><text x="150.0" y="187.0" font-size="14" fill="#1f2937" text-anchor="end" dominant-baseline="central">Education</text><rect x="160.0" y="177.0" width="50.0" height="20.0" rx="3" fill="#cbd5e1"/><text x="216.0" y="187.0" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">0.04</text><rect x="348.0" y="177.0" width="50.0" height="20.0" rx="3" fill="#cbd5e1"/><text x="404.0" y="187.0" font-size="12.5" fill="#475569" text-anchor="start" dominant-baseline="central">0.04</text><line x1="160.0" y1="36.0" x2="160.0" y2="210.0" stroke="#94a3b8" stroke-width="1.2"/><line x1="348.0" y1="36.0" x2="348.0" y2="210.0" stroke="#94a3b8" stroke-width="1.2"/><text x="260.0" y="232.0" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">average |SHAP| on the shortlist score</text></svg>
+<figcaption><strong>Comparing explanations across groups exposes the proxy.</strong> In these illustrative numbers for the résumé screener, skills, experience and education carry the same weight for both groups, but the career-gap feature moves women&rsquo;s scores more than four times as much as men&rsquo;s.</figcaption>
 </figure>
-<h3 id="shap-revisited">17.3.3 SHAP revisited</h3>
-<p>SHAP (<strong>SHapley Additive exPlanations</strong>) splits one prediction into additive feature contributions:</p>
-<p><span class="math display">\[f(\mathbf{x}) = \phi_0 + \sum_{i=1}^{d} \phi_i(\mathbf{x})\]</span></p>
-<p><strong>Where:</strong> <span class="math inline">\(\phi_0\)</span> = baseline (average prediction over a background dataset), <span class="math inline">\(\phi_i(\mathbf{x})\)</span> = contribution of feature <span class="math inline">\(i\)</span>, <span class="math inline">\(d\)</span> = number of features.</p>
-<h3 id="lime-revisited">17.3.4 LIME revisited</h3>
-<p>LIME (<strong>Local Interpretable Model-agnostic Explanations</strong>) perturbs the input, queries the model, weights samples by closeness and fits a simple surrogate that explains that one prediction.</p>
-<figure class="rich-figure">
-<img src="figures/generated/17_responsible_ai_and_ethics/lime_local_surrogate.svg" alt="LIME (Local Interpretable Model-agnostic Explanations): fit a simple linear surrogate around one prediction to explain it">
-<figcaption>
-LIME (Local Interpretable Model-agnostic Explanations): fit a simple linear surrogate around one prediction to explain it
-</figcaption>
-</figure>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th></th><th>SHAP</th><th>LIME</th></tr>
-</thead>
-<tbody>
-<tr><td>Strengths</td><td>Additive and consistent; local values roll up into global views; fast for trees</td><td>Model-agnostic; intuitive; works for text, tables and images</td></tr>
-<tr><td>Limitations</td><td>Correlated features blur credit; depends on background data; slow for some models</td><td>Sensitive to perturbation design; unstable across runs; surrogate may fit poorly</td></tr>
-</tbody>
-</table>
-</div>
-<h3 id="counterfactual-explanations">17.3.5 Counterfactual explanations</h3>
-<p>A counterfactual says what would have to change for a different outcome: <em>“The loan would be approved if income were $8,000 higher and credit utilization 12% lower.”</em> Finding one is a small search:</p>
-<p><span class="math display">\[\begin{aligned} \mathbf{x}^{\text{cf}} = {} &amp; \argmin_{\mathbf{x}'} d(\mathbf{x}, \mathbf{x}')\\ &amp; \text{subject to } f(\mathbf{x}') = y' \end{aligned}\]</span></p>
-<p><strong>Where:</strong> <span class="math inline">\(\mathbf{x}\)</span> = current features, <span class="math inline">\(\mathbf{x}'\)</span> = a changed version, <span class="math inline">\(d\)</span> = distance penalising large or many changes, <span class="math inline">\(y'\)</span> = desired outcome.</p>
-<p>Good counterfactuals are <strong>actionable</strong>, <strong>feasible</strong>, <strong>sparse</strong> (few changes) and <strong>plausible</strong>; never suggest changing age or other things people cannot control.</p>
-<h3 id="explainability-in-fairness-analysis">17.3.6 Explainability in fairness analysis</h3>
-<p>Explanations can expose proxies, subgroups whose predictions rely on different features, and inappropriate feature reliance. In the opening story, comparing SHAP values for male and female applicants would surface the career-gap proxy.</p>
+<p>Even this finding needs care. Attributions describe associations the model learned, not causes: a large SHAP value does not mean that changing the feature would change the real-world outcome, or that using it is justified. Deciding whether a career gap is a legitimate signal or a stand-in for gender takes causal reasoning and domain expertise, not a plot.</p>
 <blockquote class="key-point">
 <p><strong>Key:</strong> A clean SHAP plot is not evidence that a model is fair.</p>
 </blockquote>
-<h3 id="correlation-is-not-causation">17.3.7 Correlation is not causation</h3>
-<p>Attributions describe <strong>associations</strong> the model learned, not causes. A high SHAP value does not mean that changing the feature changes the outcome, or that using it is justified. High-stakes decisions also need causal reasoning and domain expertise.</p>
-<h3 id="explanation-pitfalls">17.3.8 Explanation pitfalls</h3>
-<ul>
-<li><strong>Overtrust</strong>: an explanation treated as proof</li>
-<li><strong>Instability</strong>: small input changes flip local explanations</li>
-<li><strong>Proxy blindness</strong>: a benign feature stands in for a sensitive one</li>
-<li><strong>Audience mismatch</strong>: regulators, data scientists and customers need different formats</li>
-<li><strong>Faithfulness vs. simplicity</strong>: simpler is not truer</li>
-</ul>
-<h3 id="practical-guidance-1">17.3.9 Practical guidance</h3>
-<p>Use a toolkit, not one method:</p>
-<svg viewBox="0 0 500 72" style="display:block; margin:20px auto; max-width:480px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Explainability toolkit: Global SHAP/PDP, Local SHAP/LIME, Counterfactual recourse, all leading to domain expert review">
-<defs><marker id="xt-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="5" width="130" height="40" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="70" y="22" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1e40af">Global</text>
-<text x="70" y="36" text-anchor="middle" font-family="system-ui" font-size="10" fill="#3b82f6">SHAP / PDP</text>
-<line x1="135" y1="25" x2="152" y2="25" stroke="#6366f1" stroke-width="1.2" marker-end="url(#xt-a)"/>
-<rect x="162" y="5" width="130" height="40" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
-<text x="227" y="22" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#5b21b6">Local cases</text>
-<text x="227" y="36" text-anchor="middle" font-family="system-ui" font-size="10" fill="#8b5cf6">SHAP / LIME</text>
-<line x1="292" y1="25" x2="309" y2="25" stroke="#6366f1" stroke-width="1.2" marker-end="url(#xt-a)"/>
-<rect x="319" y="5" width="140" height="40" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-<text x="389" y="22" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#166534">Counterfactual</text>
-<text x="389" y="36" text-anchor="middle" font-family="system-ui" font-size="10" fill="#22c55e">recourse</text>
-<line x1="70" y1="45" x2="70" y2="54" stroke="#6366f1" stroke-width="1"/>
-<line x1="227" y1="45" x2="227" y2="54" stroke="#6366f1" stroke-width="1"/>
-<line x1="389" y1="45" x2="389" y2="54" stroke="#6366f1" stroke-width="1"/>
-<line x1="70" y1="54" x2="389" y2="54" stroke="#6366f1" stroke-width="1"/>
-<text x="230" y="67" text-anchor="middle" font-family="system-ui" font-size="10" fill="#6366f1" font-weight="600">domain expert review</text>
-</svg>
-<ul>
-<li>Global SHAP or PDPs → overall drivers</li>
-<li>Local SHAP or LIME → specific errors and complaints</li>
-<li>Subgroup comparisons → hidden proxies</li>
-<li>Counterfactuals → actionable recourse</li>
-<li>Domain experts → sanity check, with limits documented</li>
-</ul>
-<p>Detailed explanations can also leak model information to attackers (17.4.6).</p>
-<hr />
-<h2 id="adversarial-ml-model-security">17.4 Adversarial ML &amp; Model Security</h2>
-<p>A fair, well-documented model can still be exploited, so responsible AI includes <strong>misuse resistance</strong>.</p>
-<h3 id="why-ml-security-is-different">17.4.1 Why ML security is different</h3>
-<p>Classic security still applies, but ML adds attack surfaces in the data and the learned behavior:</p>
-<ul>
-<li><strong>Training time:</strong> poisoning, backdoors</li>
-<li><strong>Inference time:</strong> evasion, extraction, privacy leakage</li>
-<li><strong>Policy manipulation:</strong> steering learned behavior</li>
-</ul>
-<svg viewBox="0 0 420 100" style="display:block; margin:20px auto; max-width:400px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ML attack surfaces: training time leads to poisoning/backdoors; inference time leads to evasion/extraction/leak">
-<defs><marker id="as-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="10" width="130" height="30" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="70" y="30" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#92400e">Training time</text>
-<line x1="135" y1="25" x2="165" y2="25" stroke="#6366f1" stroke-width="1.5" marker-end="url(#as-a)"/>
-<rect x="175" y="10" width="240" height="30" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-<text x="295" y="30" text-anchor="middle" font-family="system-ui" font-size="11" fill="#991b1b">poisoning / backdoors</text>
-<rect x="5" y="60" width="130" height="30" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="70" y="80" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1e40af">Inference time</text>
-<line x1="135" y1="75" x2="165" y2="75" stroke="#6366f1" stroke-width="1.5" marker-end="url(#as-a)"/>
-<rect x="175" y="60" width="240" height="30" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-<text x="295" y="80" text-anchor="middle" font-family="system-ui" font-size="11" fill="#991b1b">evasion / extraction / leak</text>
-</svg>
-<h3 id="threat-models">17.4.2 Threat models</h3>
-<p>Define the attacker first; without a threat model, defences stay vague.</p>
-<ul>
-<li><strong>Goal:</strong> what do they want?</li>
-<li><strong>Access:</strong> data, weights, API, confidence scores?</li>
-<li><strong>Targeting:</strong> a specific wrong output, or any error?</li>
-<li><strong>Stage:</strong> training or inference?</li>
-<li><strong>Constraints:</strong> query budget, perturbation limits, realism</li>
-</ul>
-<h3 id="evasion-attacks">17.4.3 Evasion attacks</h3>
-<p>Evasion changes inputs at <strong>inference time</strong> to force a wrong prediction: tiny image perturbations, reworded spam, fraud crafted to slip past detection. Formally:</p>
-<p><span class="math display">\[\begin{aligned} &amp;\text{find } \boldsymbol{\delta} \text{ such that } f(\mathbf{x}+\boldsymbol{\delta}) \neq f(\mathbf{x})\\ &amp;\text{with } \|\boldsymbol{\delta}\|_p \le \epsilon \end{aligned}\]</span></p>
-<p><strong>Where:</strong> <span class="math inline">\(\mathbf{x}\)</span> = clean input, <span class="math inline">\(\boldsymbol{\delta}\)</span> = perturbation (so <span class="math inline">\(\mathbf{x}+\boldsymbol{\delta}\)</span> is the adversarial example), <span class="math inline">\(\epsilon\)</span> = perturbation budget, <span class="math inline">\(\|\cdot\|_p\)</span> = <span class="math inline">\(L_p\)</span> norm (usually <span class="math inline">\(L_2\)</span> or <span class="math inline">\(L_\infty\)</span>).</p>
-<details class="deep-dive"><summary>How attackers find the perturbation: FGSM</summary>
-<p>The classic one-step recipe, the <strong>fast gradient sign method</strong>, nudges every input feature by <span class="math inline">\(\epsilon\)</span> in the direction that increases the loss:</p>
-<p><span class="math display">\[\mathbf{x}' = \mathbf{x} + \epsilon \cdot \operatorname{sign}\big(\nabla_{\mathbf{x}} L(f(\mathbf{x}), y)\big)\]</span></p>
-<p><strong>Where:</strong> <span class="math inline">\(L\)</span> = training loss, <span class="math inline">\(y\)</span> = true label, <span class="math inline">\(\nabla_{\mathbf{x}} L\)</span> = gradient of the loss with respect to the input. Adding such examples to training is <strong>adversarial training</strong> (17.4.8).</p>
-</details>
-<svg viewBox="0 0 440 80" style="display:block; margin:20px auto; max-width:420px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Adversarial evasion: clean x plus small delta produces wrong label">
-<defs><marker id="ev-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="15" width="100" height="40" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="55" y="40" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="600" fill="#1e40af">clean x</text>
-<text x="140" y="40" text-anchor="middle" font-family="system-ui" font-size="14" font-weight="700" fill="#f59e0b">+ δ</text>
-<line x1="160" y1="35" x2="180" y2="35" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ev-a)"/>
-<rect x="190" y="15" width="140" height="40" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="260" y="40" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#92400e">x' = x + δ</text>
-<line x1="330" y1="35" x2="350" y2="35" stroke="#ef4444" stroke-width="1.5" marker-end="url(#ev-a)"/>
-<rect x="360" y="15" width="75" height="40" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-<text x="397" y="35" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#991b1b">wrong</text>
-<text x="397" y="48" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#991b1b">label</text>
-<text x="220" y="72" text-anchor="middle" font-family="system-ui" font-size="10" fill="#64748b">‖δ‖ small, prediction changes</text>
-</svg>
-<h3 id="poisoning-attacks">17.4.4 Poisoning attacks</h3>
-<p>Poisoning corrupts the <strong>training data</strong>: malicious labels in online learning, fake recommender feedback, contaminated retraining data.</p>
+<h3 id="counterfactual-explanations">17.3.3 Counterfactual explanations</h3>
+<p>A rejected loan applicant does not want a list of SHAP values; they want to know what would change the decision. A <strong>counterfactual explanation</strong> answers exactly that: <em>“The loan would be approved if income were $8,000 higher and credit utilization 12% lower.”</em> Finding one is a small search for the closest input that gets the desired outcome:</p>
+<p><span class="math display">\[\begin{aligned} \mathbf{x}^{\text{cf}} = {} &amp; \argmin_{\mathbf{x}'} d(\mathbf{x}, \mathbf{x}')\\ &amp; \text{subject to } f(\mathbf{x}') = y' \end{aligned}\]</span></p>
+<p>Here <span class="math inline">\(\mathbf{x}\)</span> is the applicant’s current features, <span class="math inline">\(\mathbf{x}'\)</span> a changed version, <span class="math inline">\(d\)</span> a distance that penalizes large or many changes, and <span class="math inline">\(y'\)</span> the desired outcome.</p>
+<p>A useful counterfactual is actionable and feasible, so the person can make the change. It is also sparse, changing only a few features, and plausible, describing a profile that could exist. Never suggest changing age or anything else a person cannot control. That offers no recourse, and a counterfactual that changes age exposes a model leaning on a protected trait.</p>
+<h3 id="explanation-pitfalls">17.3.4 Using explanations responsibly</h3>
+<p>Explanations fail in predictable ways. People overtrust them and treat an explanation as proof. Local explanations can be unstable, flipping when the input changes slightly. A benign-looking feature can stand in for a sensitive one without anyone noticing. Regulators, data scientists and customers need different formats, and a simpler explanation is not a truer one, because faithfulness and simplicity pull in opposite directions.</p>
+<p>The defense is a toolkit rather than a single method, with each tool matched to the question it answers:</p>
 <div class="table-wrap">
 <table>
 <thead>
-<tr><th>Type</th><th>Effect</th></tr>
+<tr><th>Question</th><th>Tool</th><th>What it gives you</th></tr>
 </thead>
 <tbody>
-<tr><td>Availability</td><td>Degrades overall performance</td></tr>
-<tr><td>Targeted poisoning</td><td>Breaks specific cases</td></tr>
-<tr><td>Backdoor</td><td>A hidden trigger causes an attacker-chosen output</td></tr>
+<tr><td>What drives the model overall?</td><td>Global SHAP or partial dependence</td><td>The main drivers</td></tr>
+<tr><td>Why did this case come out this way?</td><td>Local SHAP or LIME</td><td>Reasons for a specific error or complaint</td></tr>
+<tr><td>Do groups get different reasons?</td><td>SHAP compared across subgroups</td><td>Hidden proxies</td></tr>
+<tr><td>What would change the outcome?</td><td>Counterfactuals</td><td>Actionable recourse</td></tr>
+<tr><td>Does any of this make sense?</td><td>Domain expert review</td><td>A sanity check, with limits documented</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="backdoor-attacks">17.4.5 Backdoor attacks</h3>
-<p>A backdoor plants a hidden <strong>if-trigger-then-behavior</strong> rule during training: a vision model works normally until a specific patch appears, then outputs the attacker’s class. Standard tests rarely catch it. Risky sources: third-party data, pretrained models, outsourced labeling.</p>
-<svg viewBox="0 0 420 120" style="display:block; margin:20px auto; max-width:400px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Data poisoning: clean training pipeline plus poisoned data produces backdoored model with attacker-triggered output">
-<defs><marker id="dp-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="10" width="140" height="40" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="75" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1e40af">clean train</text>
-<text x="75" y="42" text-anchor="middle" font-family="system-ui" font-size="10" fill="#3b82f6">pipeline</text>
-<text x="210" y="20" text-anchor="middle" font-family="system-ui" font-size="10" fill="#ef4444" font-weight="600">poisoned data</text>
-<line x1="145" y1="30" x2="260" y2="30" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#dp-a)"/>
-<rect x="270" y="10" width="140" height="40" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-<text x="340" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#991b1b">backdoored</text>
-<text x="340" y="42" text-anchor="middle" font-family="system-ui" font-size="10" fill="#ef4444">model</text>
-<line x1="340" y1="50" x2="340" y2="75" stroke="#ef4444" stroke-width="1.5" marker-end="url(#dp-a)"/>
-<text x="355" y="66" font-family="system-ui" font-size="9" fill="#ef4444">trigger</text>
-<rect x="280" y="80" width="120" height="28" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-<text x="340" y="98" text-anchor="middle" font-family="system-ui" font-size="10" fill="#92400e">attacker output</text>
-</svg>
-<h3 id="model-extraction-and-model-stealing">17.4.6 Model extraction and model stealing</h3>
-<p>Repeated API queries can approximate a model well enough to copy it, costing intellectual property and easing evasion. Exact probabilities, unlimited queries and rich feedback help the attacker.</p>
-<h3 id="membership-inference-and-privacy-leakage">17.4.7 Membership inference and privacy leakage</h3>
-<p><strong>Membership inference</strong> reveals whether a record was in the training data, a serious leak for medical or financial data. Overfitting, memorisation, verbose outputs and generative models that reproduce training content raise the risk.</p>
-<h3 id="defenses">17.4.8 Defenses</h3>
-<p>No single defense suffices, so layer controls.</p>
+<p>Be careful how much you publish, too. Detailed explanations can leak information about the model to attackers (17.4.4), which is where the next section picks up.</p>
+<hr />
+<h2 id="adversarial-ml-model-security">17.4 Adversarial ML &amp; Model Security</h2>
+<p>So far the danger has come from the model’s own behavior. But a fair, well-documented model can still be exploited by someone who wants it to fail. Responsible AI therefore also requires <strong>misuse resistance</strong>: making the system hard to fool, corrupt, copy or mine for private data.</p>
+<h3 id="why-ml-security-is-different">17.4.1 Attack surfaces and threat models</h3>
+<p>Classic security still applies: authentication, access control and patching. ML adds attack surfaces of its own, because a model’s behavior is learned from data rather than written in code. An attacker can corrupt what the model learns at training time or exploit what it reveals at inference time. A system that keeps learning from live data can also be steered gradually.</p>
+<figure class="diagram" id="fig-17-4-surface">
+<svg class="d2d-fig" viewBox="0 0 520 384" width="520" height="384" style="max-width:520px" role="img" aria-labelledby="fig-17-4-surface-t fig-17-4-surface-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-4-surface-t">Where attacks hit an ML system</title><desc id="fig-17-4-surface-d">Training data, model and prediction API on the left; poisoning and backdoor attacks hit at training time, evasion, extraction and membership inference hit the prediction API at inference time.</desc><defs><marker id="fig-17-4-surface-arr-475569" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="fig-17-4-surface-arr-dc2626" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs><text x="8.0" y="14.0" font-size="12.5" fill="#64748b" text-anchor="start" dominant-baseline="central" font-weight="700">Training time</text><rect x="124.0" y="36.0" width="140.0" height="48.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="194.0" y="60.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Training data</text><rect x="124.0" y="120.0" width="140.0" height="48.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="194.0" y="144.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Model</text><rect x="124.0" y="262.0" width="140.0" height="48.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="194.0" y="286.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Prediction API</text><line x1="194.0" y1="88.0" x2="194.0" y2="116.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-4-surface-arr-475569)"/><line x1="194.0" y1="172.0" x2="194.0" y2="258.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-4-surface-arr-475569)"/><line x1="8.0" y1="192.0" x2="512.0" y2="192.0" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6 5"/><text x="8.0" y="210.0" font-size="12.5" fill="#64748b" text-anchor="start" dominant-baseline="central" font-weight="700">Inference time</text><rect x="306.0" y="35.0" width="206.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/><text x="409.0" y="49.9" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Poisoning</text><text x="409.0" y="71.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">tainted training data</text><line x1="302.0" y1="60.0" x2="268.0" y2="60.0" stroke="#dc2626" stroke-width="1.6" marker-end="url(#fig-17-4-surface-arr-dc2626)"/><rect x="306.0" y="119.0" width="206.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/><text x="409.0" y="133.9" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Backdoor</text><text x="409.0" y="155.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">hidden trigger rule</text><line x1="302.0" y1="144.0" x2="268.0" y2="144.0" stroke="#dc2626" stroke-width="1.6" marker-end="url(#fig-17-4-surface-arr-dc2626)"/><rect x="306.0" y="204.0" width="206.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/><text x="409.0" y="218.9" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Evasion</text><text x="409.0" y="240.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">crafted inputs</text><line x1="302.0" y1="246.0" x2="268.0" y2="270.0" stroke="#dc2626" stroke-width="1.6" marker-end="url(#fig-17-4-surface-arr-dc2626)"/><rect x="306.0" y="261.0" width="206.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/><text x="409.0" y="275.9" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Extraction</text><text x="409.0" y="297.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">copies the model</text><line x1="302.0" y1="286.0" x2="268.0" y2="286.0" stroke="#dc2626" stroke-width="1.6" marker-end="url(#fig-17-4-surface-arr-dc2626)"/><rect x="306.0" y="318.0" width="206.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/><text x="409.0" y="332.9" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Membership inference</text><text x="409.0" y="354.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">leaks training records</text><line x1="302.0" y1="326.0" x2="268.0" y2="302.0" stroke="#dc2626" stroke-width="1.6" marker-end="url(#fig-17-4-surface-arr-dc2626)"/></svg>
+<figcaption><strong>ML adds attack surfaces in the training data and in the model&rsquo;s outputs.</strong> Training-time attacks corrupt what the model learns; inference-time attacks need nothing more than access to the prediction API.</figcaption>
+</figure>
+<p>Before you choose defenses, describe the attacker with a <strong>threat model</strong>; without one, defenses stay vague. A threat model answers five questions. What does the attacker want? What can they reach: the training data, the weights, the API, the confidence scores? Do they need one specific wrong output, or will any error do? Do they strike at training or at inference time? And what limits them, such as a query budget, a cap on how much they can change an input, or the need to look realistic?</p>
+<h3 id="evasion-attacks">17.4.2 Evasion attacks</h3>
+<p>An <strong>evasion attack</strong> changes inputs at inference time to force a wrong prediction: a few altered pixels in an image, reworded spam, or a fraudulent transaction crafted to slip past detection. The altered input is called an <strong>adversarial example</strong>. Formally, the attacker looks for a small perturbation that flips the output:</p>
+<p><span class="math display">\[\begin{aligned} &amp;\text{find } \boldsymbol{\delta} \text{ such that } f(\mathbf{x}+\boldsymbol{\delta}) \neq f(\mathbf{x})\\ &amp;\text{with } \|\boldsymbol{\delta}\|_p \le \epsilon \end{aligned}\]</span></p>
+<p>Here <span class="math inline">\(\mathbf{x}\)</span> is the clean input, <span class="math inline">\(\boldsymbol{\delta}\)</span> the perturbation, <span class="math inline">\(\epsilon\)</span> the perturbation budget and <span class="math inline">\(\|\cdot\|_p\)</span> an <span class="math inline">\(L_p\)</span> norm, usually <span class="math inline">\(L_2\)</span> or <span class="math inline">\(L_\infty\)</span>. The picture shows why a small budget can be enough.</p>
+<figure class="diagram" id="fig-17-4-evasion">
+<svg class="d2d-fig" viewBox="0 0 520 300" width="520" height="300" style="max-width:520px" role="img" aria-labelledby="fig-17-4-evasion-t fig-17-4-evasion-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-4-evasion-t">An adversarial example crosses the decision boundary</title><desc id="fig-17-4-evasion-d">Two regions separated by a curved decision boundary. A clean input near the boundary has a small perturbation circle that crosses into the other region; an input far from the boundary does not.</desc><defs><marker id="fig-17-4-evasion-arr-dc2626" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs><path d="M8,8 L317.0,8.0 L319.2,11.6 L321.4,15.2 L323.6,18.8 L325.7,22.4 L327.8,26.0 L329.8,29.6 L331.8,33.2 L333.7,36.8 L335.6,40.4 L337.3,43.9 L338.9,47.5 L340.5,51.1 L341.9,54.7 L343.2,58.3 L344.4,61.9 L345.5,65.5 L346.4,69.1 L347.2,72.7 L347.8,76.3 L348.3,79.9 L348.6,83.5 L348.7,87.1 L348.7,90.7 L348.6,94.3 L348.3,97.9 L347.8,101.5 L347.1,105.1 L346.3,108.7 L345.3,112.3 L344.2,115.8 L342.9,119.4 L341.4,123.0 L339.8,126.6 L338.1,130.2 L336.2,133.8 L334.2,137.4 L332.1,141.0 L329.8,144.6 L327.4,148.2 L324.9,151.8 L322.4,155.4 L319.7,159.0 L316.9,162.6 L314.1,166.2 L311.2,169.8 L308.3,173.4 L305.3,177.0 L302.3,180.6 L299.2,184.2 L296.2,187.7 L293.1,191.3 L290.1,194.9 L287.1,198.5 L284.1,202.1 L281.1,205.7 L278.2,209.3 L275.3,212.9 L272.5,216.5 L269.8,220.1 L267.2,223.7 L264.6,227.3 L262.2,230.9 L259.9,234.5 L257.7,238.1 L255.6,241.7 L253.6,245.3 L251.8,248.9 L250.1,252.5 L248.6,256.1 L247.2,259.6 L246.0,263.2 L244.9,266.8 L244.0,270.4 L243.3,274.0 L242.7,277.6 L242.3,281.2 L242.0,284.8 L241.9,288.4 L242.0,292.0 L8,292 Z" fill="#eff6ff" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/><path d="M512,8 L317.0,8.0 L319.2,11.6 L321.4,15.2 L323.6,18.8 L325.7,22.4 L327.8,26.0 L329.8,29.6 L331.8,33.2 L333.7,36.8 L335.6,40.4 L337.3,43.9 L338.9,47.5 L340.5,51.1 L341.9,54.7 L343.2,58.3 L344.4,61.9 L345.5,65.5 L346.4,69.1 L347.2,72.7 L347.8,76.3 L348.3,79.9 L348.6,83.5 L348.7,87.1 L348.7,90.7 L348.6,94.3 L348.3,97.9 L347.8,101.5 L347.1,105.1 L346.3,108.7 L345.3,112.3 L344.2,115.8 L342.9,119.4 L341.4,123.0 L339.8,126.6 L338.1,130.2 L336.2,133.8 L334.2,137.4 L332.1,141.0 L329.8,144.6 L327.4,148.2 L324.9,151.8 L322.4,155.4 L319.7,159.0 L316.9,162.6 L314.1,166.2 L311.2,169.8 L308.3,173.4 L305.3,177.0 L302.3,180.6 L299.2,184.2 L296.2,187.7 L293.1,191.3 L290.1,194.9 L287.1,198.5 L284.1,202.1 L281.1,205.7 L278.2,209.3 L275.3,212.9 L272.5,216.5 L269.8,220.1 L267.2,223.7 L264.6,227.3 L262.2,230.9 L259.9,234.5 L257.7,238.1 L255.6,241.7 L253.6,245.3 L251.8,248.9 L250.1,252.5 L248.6,256.1 L247.2,259.6 L246.0,263.2 L244.9,266.8 L244.0,270.4 L243.3,274.0 L242.7,277.6 L242.3,281.2 L242.0,284.8 L241.9,288.4 L242.0,292.0 L512,292 Z" fill="#fffbeb" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/><path d="M317.0,8.0 L319.2,11.6 L321.4,15.2 L323.6,18.8 L325.7,22.4 L327.8,26.0 L329.8,29.6 L331.8,33.2 L333.7,36.8 L335.6,40.4 L337.3,43.9 L338.9,47.5 L340.5,51.1 L341.9,54.7 L343.2,58.3 L344.4,61.9 L345.5,65.5 L346.4,69.1 L347.2,72.7 L347.8,76.3 L348.3,79.9 L348.6,83.5 L348.7,87.1 L348.7,90.7 L348.6,94.3 L348.3,97.9 L347.8,101.5 L347.1,105.1 L346.3,108.7 L345.3,112.3 L344.2,115.8 L342.9,119.4 L341.4,123.0 L339.8,126.6 L338.1,130.2 L336.2,133.8 L334.2,137.4 L332.1,141.0 L329.8,144.6 L327.4,148.2 L324.9,151.8 L322.4,155.4 L319.7,159.0 L316.9,162.6 L314.1,166.2 L311.2,169.8 L308.3,173.4 L305.3,177.0 L302.3,180.6 L299.2,184.2 L296.2,187.7 L293.1,191.3 L290.1,194.9 L287.1,198.5 L284.1,202.1 L281.1,205.7 L278.2,209.3 L275.3,212.9 L272.5,216.5 L269.8,220.1 L267.2,223.7 L264.6,227.3 L262.2,230.9 L259.9,234.5 L257.7,238.1 L255.6,241.7 L253.6,245.3 L251.8,248.9 L250.1,252.5 L248.6,256.1 L247.2,259.6 L246.0,263.2 L244.9,266.8 L244.0,270.4 L243.3,274.0 L242.7,277.6 L242.3,281.2 L242.0,284.8 L241.9,288.4 L242.0,292.0" fill="none" stroke="#475569" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="227.0" cy="198.4" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="33.2" cy="107.6" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="37.9" cy="135.3" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="40.1" cy="117.9" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="68.5" cy="122.3" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="33.0" cy="131.6" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="136.1" cy="111.8" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="266.3" cy="72.3" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="282.5" cy="88.8" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="222.4" cy="209.0" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="220.8" cy="211.9" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="418.7" cy="103.8" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="412.9" cy="77.7" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="453.1" cy="241.1" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="333.0" cy="208.6" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="365.9" cy="200.5" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="317.7" cy="259.8" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="358.4" cy="266.5" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="432.2" cy="102.8" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="404.1" cy="98.1" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="403.4" cy="103.8" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><circle cx="425.1" cy="217.4" r="5" fill="#d97706" stroke="#ffffff" stroke-width="1" fill-opacity="0.55"/><text x="24.0" y="26.0" font-size="14" fill="#1e40af" text-anchor="start" dominant-baseline="central" font-weight="700">model says A</text><text x="496.0" y="26.0" font-size="14" fill="#92400e" text-anchor="end" dominant-baseline="central" font-weight="700">model says B</text><circle cx="302.2" cy="150.0" r="40" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5 4"/><line x1="307.2" y1="152.0" x2="330.2" y2="161.5" stroke="#dc2626" stroke-width="2" marker-end="url(#fig-17-4-evasion-arr-dc2626)"/><circle cx="302.2" cy="150.0" r="6.5" fill="#2563eb" stroke="#ffffff" stroke-width="2"/><circle cx="336.2" cy="164.0" r="6.5" fill="#dc2626" stroke="#ffffff" stroke-width="2"/><text x="290.2" y="148.0" font-size="16" fill="#1e40af" text-anchor="end" dominant-baseline="central"><tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">x</tspan></text><rect x="344.2" y="174.9" width="145.8" height="22.2" rx="4" fill="#ffffff" fill-opacity="0.92"/><text x="348.2" y="186.0" font-size="14" fill="#991b1b" text-anchor="start" dominant-baseline="central" font-weight="700"><tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">x</tspan> + <tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">δ</tspan> is labelled B</text><rect x="262.7" y="86.9" width="66.9" height="22.2" rx="4" fill="#ffffff" fill-opacity="0.92"/><text x="296.2" y="98.0" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central">‖<tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">δ</tspan>‖ ≤ <tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">ε</tspan></text><circle cx="112.0" cy="186.0" r="40" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="5 4"/><circle cx="112.0" cy="186.0" r="6.5" fill="#2563eb" stroke="#ffffff" stroke-width="2"/><text x="112.0" y="239.9" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">far from the boundary:</text><text x="112.0" y="256.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">no flip within <tspan font-style="italic" font-family="Georgia, 'Times New Roman', serif">ε</tspan></text></svg>
+<figcaption><strong>A tiny nudge is enough when an input sits near the decision boundary.</strong> The attacker searches the ball of radius <em>&epsilon;</em> around a clean input <em>x</em> for a point the model labels differently; an input deep inside its region has no such point.</figcaption>
+</figure>
+<details class="deep-dive"><summary>How attackers find the perturbation: FGSM</summary>
+<p>The classic one-step recipe, the <strong>fast gradient sign method</strong>, nudges every input feature by <span class="math inline">\(\epsilon\)</span> in the direction that increases the loss:</p>
+<p><span class="math display">\[\mathbf{x}' = \mathbf{x} + \epsilon \cdot \operatorname{sign}\big(\nabla_{\mathbf{x}} L(f(\mathbf{x}), y)\big)\]</span></p>
+<p>Here <span class="math inline">\(L\)</span> is the training loss, <span class="math inline">\(y\)</span> the true label and <span class="math inline">\(\nabla_{\mathbf{x}} L\)</span> the gradient of the loss with respect to the input. Adding such examples to training is <strong>adversarial training</strong> (17.4.5).</p>
+</details>
+<h3 id="poisoning-attacks">17.4.3 Poisoning and backdoor attacks</h3>
+<p><strong>Poisoning</strong> attacks the training data instead: malicious labels fed to an online learner, fake feedback in a recommender, contaminated data in a retraining pipeline. An availability attack degrades performance across the board, a targeted attack breaks specific cases, and the most insidious kind plants a backdoor.</p>
+<p>A <strong>backdoor</strong> is a hidden if-trigger-then-behavior rule learned during training. A vision model works normally until a specific patch appears in the image, and then it outputs the attacker’s chosen class.</p>
+<figure class="diagram" id="fig-17-4-backdoor">
+<svg class="d2d-fig" viewBox="0 0 520 214" width="520" height="214" style="max-width:520px" role="img" aria-labelledby="fig-17-4-backdoor-t fig-17-4-backdoor-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-4-backdoor-t">A backdoored model behaves normally until the trigger appears</title><desc id="fig-17-4-backdoor-d">A clean input goes through the backdoored model to the correct label; the same input with a trigger goes through the same model to the attacker&#x27;s chosen class.</desc><defs><marker id="fig-17-4-backdoor-arr-475569" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="fig-17-4-backdoor-arr-dc2626" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs><rect x="8.0" y="24.0" width="140.0" height="52.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="78.0" y="50.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Clean input</text><rect x="8.0" y="138.0" width="140.0" height="52.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/><text x="78.0" y="164.0" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Input + trigger</text><rect x="188.0" y="24.0" width="150.0" height="166.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="263.0" y="79.6" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Backdoored</text><text x="263.0" y="97.8" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">model</text><text x="263.0" y="119.1" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">learned from</text><text x="263.0" y="135.3" font-size="12.5" fill="#475569" text-anchor="middle" dominant-baseline="central">poisoned data</text><rect x="366.0" y="24.0" width="148.0" height="52.0" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/><text x="440.0" y="50.0" font-size="14" fill="#166534" text-anchor="middle" dominant-baseline="central" font-weight="700">Correct label</text><rect x="366.0" y="138.0" width="148.0" height="52.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/><text x="440.0" y="164.0" font-size="14" fill="#991b1b" text-anchor="middle" dominant-baseline="central" font-weight="700">Attacker’s class</text><line x1="152.0" y1="50.0" x2="184.0" y2="50.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-4-backdoor-arr-475569)"/><line x1="342.0" y1="50.0" x2="362.0" y2="50.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-4-backdoor-arr-475569)"/><line x1="152.0" y1="164.0" x2="184.0" y2="164.0" stroke="#dc2626" stroke-width="1.8" marker-end="url(#fig-17-4-backdoor-arr-dc2626)"/><line x1="342.0" y1="164.0" x2="362.0" y2="164.0" stroke="#dc2626" stroke-width="1.8" marker-end="url(#fig-17-4-backdoor-arr-dc2626)"/><text x="263.0" y="206.0" font-size="12.5" fill="#64748b" text-anchor="middle" dominant-baseline="central">normal tests only see the top path</text></svg>
+<figcaption><strong>A backdoored model can pass every clean test.</strong> The hidden rule fires only when the trigger appears, so accuracy on a normal test set looks fine.</figcaption>
+</figure>
+<p>The risky sources are the ones you do not control: third-party data, pretrained models and outsourced labeling. Treat them like third-party code, with provenance checks and review.</p>
+<h3 id="model-extraction-and-model-stealing">17.4.4 Model extraction and membership inference</h3>
+<p>Two more attacks need nothing but the prediction API. In <strong>model extraction</strong>, or model stealing, the attacker sends many queries and approximates the model well enough to copy it. The copy costs you intellectual property, and it gives the attacker a private sandbox for designing evasion attacks. Exact probabilities, unlimited queries and rich feedback all make the job easier.</p>
+<p><strong>Membership inference</strong> reveals whether a particular record was in the training data. That is a serious leak when the data is medical or financial, because merely being in a hospital’s training set says something about a person. Overfitting, memorization, verbose outputs and generative models that reproduce training content all raise the risk.</p>
+<h3 id="defenses">17.4.5 Defenses and security testing</h3>
+<p>No single defense suffices, so layer them. The table pairs each risk with the usual controls.</p>
 <div class="table-wrap">
 <table>
 <thead>
-<tr><th>Risk</th><th>Common defences</th></tr>
+<tr><th>Risk</th><th>Common defenses</th></tr>
 </thead>
 <tbody>
 <tr><td>Evasion</td><td>Adversarial training, input preprocessing, anomaly detection, ensembles, abstention</td></tr>
@@ -594,161 +317,43 @@ LIME (Local Interpretable Model-agnostic Explanations): fit a simple linear surr
 </tbody>
 </table>
 </div>
-<p>Cheap wins: return labels rather than exact probabilities, limit queries, and secure the retraining pipeline.</p>
-<h3 id="security-evaluation">17.4.9 Security evaluation</h3>
-<p>Test security <strong>explicitly</strong>: red teaming, robustness benchmarks, attack simulations, anomaly monitoring and an incident-response plan. LLM apps and agents (Chapter 11) also need tests for prompt injection, jailbreaks, tool abuse and data exfiltration.</p>
-<svg viewBox="0 0 460 70" style="display:block; margin:20px auto; max-width:440px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Security evaluation pipeline: threat model, attack tests, monitoring, with incident response feedback loop">
-<defs><marker id="se-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="8" width="120" height="36" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="65" y="30" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#92400e">Threat model</text>
-<line x1="125" y1="26" x2="145" y2="26" stroke="#6366f1" stroke-width="1.5" marker-end="url(#se-a)"/>
-<rect x="155" y="8" width="120" height="36" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-<text x="215" y="30" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#991b1b">Attack tests</text>
-<line x1="275" y1="26" x2="295" y2="26" stroke="#6366f1" stroke-width="1.5" marker-end="url(#se-a)"/>
-<rect x="305" y="8" width="120" height="36" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="365" y="30" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1e40af">Monitoring</text>
-<path d="M65 44 L65 56 Q65 62 71 62 L359 62 Q365 62 365 56 L365 44" stroke="#22c55e" stroke-width="1.2" fill="none" stroke-dasharray="4,3"/>
-<text x="215" y="59" text-anchor="middle" font-family="system-ui" font-size="9" fill="#22c55e" font-weight="600">Incident response</text>
-</svg>
-<h3 id="security-safety-and-responsible-deployment">17.4.10 Security, safety, and responsible deployment</h3>
-<p>Security, safety and fairness are distinct but overlapping, so deployment reviews should cover all three, plus explainability and governance.</p>
+<p>Start with the cheap wins: return labels rather than exact probabilities, limit queries, and secure the retraining pipeline. Then test security as deliberately as you test accuracy. Use red teaming (people who attack your own system on purpose), robustness benchmarks, attack simulations, anomaly monitoring and a written incident-response plan (17.6.2). LLM applications and agents (<a href="chapter-11.html#agentic-ai-and-tool-use">11.10</a>) also need tests for prompt injection, jailbreaks, tool abuse and data exfiltration.</p>
 <blockquote class="key-point">
-<p><strong>Key:</strong> A secure system can still be unfair; a fair system can still be exploitable.</p>
+<p><strong>Key:</strong> A secure system can still be unfair, and a fair system can still be exploitable.</p>
 </blockquote>
+<p>Security, safety and fairness overlap but are not the same property, so a deployment review should cover all three, along with explainability and governance.</p>
 <hr />
 <h2 id="model-cards-documentation">17.5 Model Cards &amp; Documentation</h2>
-<p>Documentation makes assumptions, metrics, risks and limits reviewable.</p>
-<blockquote class="key-point">
-<p><strong>Key:</strong> Unwritten assumptions get forgotten, then misused.</p>
-</blockquote>
-<h3 id="why-documentation-matters">17.5.1 Why documentation matters</h3>
-<p>It records intended use, data limits, subgroup results and known risks, so the model stays auditable across team hand-offs.</p>
-<svg viewBox="0 0 440 120" style="display:block; margin:20px auto; max-width:420px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Documentation flow: Assumptions to Documentation to Review/Audit, with branches to safer deployment and better handoffs">
-<defs><marker id="dd-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="10" width="110" height="36" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="60" y="32" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#92400e">Assumptions</text>
-<line x1="115" y1="28" x2="142" y2="28" stroke="#6366f1" stroke-width="1.5" marker-end="url(#dd-a)"/>
-<rect x="152" y="10" width="130" height="36" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="217" y="32" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1e40af">Documentation</text>
-<line x1="282" y1="28" x2="309" y2="28" stroke="#6366f1" stroke-width="1.5" marker-end="url(#dd-a)"/>
-<rect x="319" y="10" width="120" height="36" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-<text x="379" y="32" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#166534">Review / Audit</text>
-<line x1="217" y1="46" x2="217" y2="60" stroke="#6366f1" stroke-width="1.2"/>
-<line x1="217" y1="60" x2="140" y2="80" stroke="#6366f1" stroke-width="1.2" marker-end="url(#dd-a)"/>
-<line x1="217" y1="60" x2="294" y2="80" stroke="#6366f1" stroke-width="1.2" marker-end="url(#dd-a)"/>
-<rect x="60" y="82" width="150" height="26" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
-<text x="135" y="99" text-anchor="middle" font-family="system-ui" font-size="10" fill="#166534">safer deployment</text>
-<rect x="230" y="82" width="150" height="26" rx="6" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1"/>
-<text x="305" y="99" text-anchor="middle" font-family="system-ui" font-size="10" fill="#5b21b6">better handoffs</text>
-</svg>
-<h3 id="model-cards">17.5.2 Model cards</h3>
-<p>A <strong>model card</strong> is a short, structured summary: what the model is, who it is for, and where it must not be used.</p>
+<p>Everything so far produces knowledge: which groups the model fails, which metric you chose and why, which attacks you tested. Knowledge that is never written down gets forgotten, and then the model gets misused. Documentation keeps it with the model, so the model stays auditable when the team that built it moves on.</p>
+<h3 id="model-cards">17.5.1 Model cards</h3>
+<p>A <strong>model card</strong> is a short, structured summary of a model: what it is, who it is for, how well it works for whom, and where it must not be used. The table lists the standard sections, next to a filled-in card for the loan model from 17.2.5.</p>
 <div class="table-wrap">
 <table>
 <thead>
-<tr><th>Section</th><th>Include</th></tr>
+<tr><th>Section</th><th>What it records</th><th>Example: Loan Approval Classifier v3.2</th></tr>
 </thead>
 <tbody>
-<tr><td>Model details</td><td>Name, version, owner, date, model family, objective</td></tr>
-<tr><td>Intended use</td><td>Use cases, users, setting, supported populations</td></tr>
-<tr><td>Out-of-scope use</td><td>Discouraged uses, unvalidated settings</td></tr>
-<tr><td>Data</td><td>Sources, collection, labeling, known gaps</td></tr>
-<tr><td>Evaluation</td><td>Overall and subgroup metrics, calibration, robustness</td></tr>
-<tr><td>Ethical considerations and risks</td><td>Fairness, privacy, security, failure modes, human oversight</td></tr>
-<tr><td>Caveats and recommendations</td><td>Thresholds, monitoring, retraining assumptions, open issues</td></tr>
+<tr><td>Model details</td><td>Name, version, owner, date, model family, objective</td><td>Binary classifier predicting repayment within 24 months</td></tr>
+<tr><td>Intended use</td><td>Use cases, users, setting, supported populations</td><td>Prioritize consumer applications for manual review; not for automated denials</td></tr>
+<tr><td>Out-of-scope use</td><td>Discouraged uses, unvalidated settings</td><td>Small-business lending; applicants under 21; use without human review where adverse-action notices apply</td></tr>
+<tr><td>Data</td><td>Sources, collection, labeling, known gaps</td><td>2022–2024 applications from three regions; first-time borrowers under-represented</td></tr>
+<tr><td>Evaluation</td><td>Overall and subgroup metrics, calibration, robustness</td><td>AUC 0.81, calibration error 0.03; group A: TPR 0.82, FPR 0.10; group B: TPR 0.68, FPR 0.09</td></tr>
+<tr><td>Ethical considerations and risks</td><td>Fairness, privacy, security, failure modes, human oversight</td><td>The TPR gap may disadvantage qualified group B applicants; income stability may be unreliable for gig workers</td></tr>
+<tr><td>Caveats and recommendations</td><td>Thresholds, monitoring, retraining assumptions, open issues</td><td>Quarterly fairness audit, monthly calibration check, geography drift alerts</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="related-artifacts">17.5.3 Related artifacts</h3>
-<p>Model cards cover the model; other artifacts cover the data and the system.</p>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Artifact</th><th>Focus</th></tr>
-</thead>
-<tbody>
-<tr><td>Datasheets for datasets</td><td>Motivation, composition, collection, uses, limits</td></tr>
-<tr><td>Data cards</td><td>Quality, provenance, usage boundaries</td></tr>
-<tr><td>System cards</td><td>The whole sociotechnical system</td></tr>
-<tr><td>Decision logs, risk assessments</td><td>Trade-offs, approvals, exceptions over time</td></tr>
-</tbody>
-</table>
-</div>
-<h3 id="example-model-card-template">17.5.4 Example model card template</h3>
-<p>A one-page card for the loan model from 17.2.6:</p>
-<div class="callout callout-note">
-<div class="callout-label">Model card: Loan Approval Classifier v3.2</div>
-<p><strong>Overview:</strong> Binary classifier predicting repayment within 24 months.</p>
-<p><strong>Intended use:</strong> Prioritize consumer applications for manual review. Not for automated denials.</p>
-<p><strong>Out of scope:</strong> Small-business lending; applicants under 21; use without human review where adverse-action notices apply.</p>
-<p><strong>Training data:</strong> 2022–2024 applications from three regions; first-time borrowers under-represented.</p>
-<p><strong>Evaluation:</strong> AUC 0.81, calibration error 0.03. Group A: TPR 0.82, FPR 0.10. Group B: TPR 0.68, FPR 0.09.</p>
-<p><strong>Risks:</strong> The TPR gap may disadvantage qualified group B applicants; income stability may be unreliable for gig workers.</p>
-<p><strong>Monitoring:</strong> Quarterly fairness audit, monthly calibration check, geography drift alerts.</p>
-</div>
-<p>Monitoring is part of the product: checks only help if someone acts on the alerts.</p>
-<svg viewBox="0 0 480 60" style="display:block; margin:20px auto; max-width:460px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Model deployment stages: offline eval, deployed model, alert/audit plus mitigation">
-<defs><marker id="ds-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="10" width="120" height="40" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="65" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#1e40af">Offline</text>
-<text x="65" y="42" text-anchor="middle" font-family="system-ui" font-size="10" fill="#3b82f6">eval</text>
-<text x="155" y="24" text-anchor="middle" font-family="system-ui" font-size="9" fill="#6366f1">launch</text>
-<line x1="125" y1="30" x2="165" y2="30" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ds-a)"/>
-<rect x="175" y="10" width="120" height="40" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-<text x="235" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#166534">Deployed</text>
-<text x="235" y="42" text-anchor="middle" font-family="system-ui" font-size="10" fill="#22c55e">model</text>
-<text x="325" y="24" text-anchor="middle" font-family="system-ui" font-size="9" fill="#ef4444">drift</text>
-<line x1="295" y1="30" x2="335" y2="30" stroke="#ef4444" stroke-width="1.5" marker-end="url(#ds-a)"/>
-<rect x="345" y="10" width="130" height="40" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="410" y="28" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#92400e">Alert / Audit</text>
-<text x="410" y="42" text-anchor="middle" font-family="system-ui" font-size="10" fill="#f59e0b">+ mitigation</text>
-</svg>
-<h3 id="documentation-best-practices">17.5.5 Documentation best practices</h3>
-<p>Documentation is the system’s memory. Make claims specific (“TPR 0.68 for group B”, not “works well across demographics”), record test populations and thresholds, update after retraining, and log overrides.</p>
-<h3 id="documentation-as-a-lifecycle-artifact">17.5.6 Documentation as a lifecycle artifact</h3>
-<p>Documentation grows with the system: intended use and foreseeable harms early, metrics and test conditions before release, incidents and mitigations after launch.</p>
-<svg viewBox="0 0 580 130" style="display:block; margin:20px auto; max-width:560px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Documentation lifecycle: Problem, Data/Exp, Validation, Deployment, Monitoring, Incidents">
-<defs><marker id="lc-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="5" width="120" height="30" rx="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="65" y="24" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#1e40af">Problem</text>
-<line x1="125" y1="20" x2="140" y2="20" stroke="#6366f1" stroke-width="1.2" marker-end="url(#lc-a)"/>
-<rect x="150" y="5" width="120" height="30" rx="7" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
-<text x="210" y="24" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#5b21b6">Data / Exp</text>
-<line x1="270" y1="20" x2="285" y2="20" stroke="#6366f1" stroke-width="1.2" marker-end="url(#lc-a)"/>
-<rect x="295" y="5" width="120" height="30" rx="7" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-<text x="355" y="24" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#166534">Validation</text>
-<line x1="415" y1="20" x2="430" y2="20" stroke="#6366f1" stroke-width="1.2" marker-end="url(#lc-a)"/>
-<rect x="440" y="5" width="120" height="30" rx="7" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="500" y="24" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#92400e">Deployment</text>
-<text x="65" y="50" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">intended use</text>
-<text x="210" y="50" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">decisions log</text>
-<text x="355" y="50" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">metrics / tests</text>
-<text x="500" y="50" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">settings / runbook</text>
-<line x1="65" y1="35" x2="65" y2="42" stroke="#94a3b8" stroke-width="0.8"/>
-<line x1="210" y1="35" x2="210" y2="42" stroke="#94a3b8" stroke-width="0.8"/>
-<line x1="355" y1="35" x2="355" y2="42" stroke="#94a3b8" stroke-width="0.8"/>
-<line x1="500" y1="35" x2="500" y2="42" stroke="#94a3b8" stroke-width="0.8"/>
-<rect x="295" y="70" width="120" height="30" rx="7" fill="#fce7f3" stroke="#ec4899" stroke-width="1.5"/>
-<text x="355" y="89" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#9d174d">Monitoring</text>
-<line x1="415" y1="85" x2="430" y2="85" stroke="#6366f1" stroke-width="1.2" marker-end="url(#lc-a)"/>
-<rect x="440" y="70" width="120" height="30" rx="7" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-<text x="500" y="89" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#991b1b">Incidents</text>
-<text x="355" y="112" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">drift / history</text>
-<text x="500" y="112" text-anchor="middle" font-family="system-ui" font-size="8" fill="#64748b">mitigations</text>
-<line x1="355" y1="100" x2="355" y2="105" stroke="#94a3b8" stroke-width="0.8"/>
-<line x1="500" y1="100" x2="500" y2="105" stroke="#94a3b8" stroke-width="0.8"/>
-</svg>
+<p>Notice how checkable the example is. A reviewer can compare every number with the audit in 17.2.5, and the card rules out uses that nobody validated, such as automated denials.</p>
+<h3 id="related-artifacts">17.5.2 Datasheets and other artifacts</h3>
+<p>Model cards cover the model; other artifacts cover the data and the wider system. <strong>Datasheets for datasets</strong> record why a dataset was created, what it contains, how it was collected, and what it should and should not be used for. Data cards summarize quality, provenance and usage boundaries in a similar spirit. System cards describe the whole sociotechnical system, people and processes included, while decision logs and risk assessments record trade-offs, approvals and exceptions over time.</p>
+<h3 id="documentation-best-practices">17.5.3 Keeping documentation alive</h3>
+<p>Documentation is the system’s memory, so it has to stay true. Make claims specific (“TPR 0.68 for group B”, not “works well across demographics”), record the test populations and thresholds, update the card after every retrain, and log manual overrides. A monitoring plan only helps if someone acts on its alerts, which is a governance question (17.6).</p>
+<p>Documentation also grows with the system. Intended use and foreseeable harms are written before any code; metrics and test conditions are added before release; incidents and mitigations accumulate after launch. Section 17.6.4 draws the whole lifecycle in one picture.</p>
 <hr />
 <h2 id="governance-and-compliance">17.6 Governance and Compliance</h2>
-<p>Technical safeguards are not enough. Governance decides which uses are allowed, who approves them and what happens when things go wrong.</p>
-<blockquote class="key-point">
-<p><strong>Key:</strong> The model predicts; governance decides whether predictions may matter.</p>
-</blockquote>
-<h3 id="what-governance-means">17.6.1 What governance means</h3>
-<p>AI governance is the organizational process for defining acceptable use, managing risk, assigning accountability, monitoring, handling incidents and staying compliant.</p>
-<h3 id="key-governance-components">17.6.2 Key governance components</h3>
-<h4 id="risk-tiering">Risk tiering</h4>
-<p>Match controls to stakes.</p>
+<p>Technical safeguards are not enough on their own, because someone has to require them. <strong>AI governance</strong> is the organizational process that does this: it defines acceptable uses, manages risk, assigns accountability, monitors models in production, handles incidents and keeps the organization compliant. The model predicts; governance decides whether its predictions may matter.</p>
+<h3 id="key-governance-components">17.6.1 Matching oversight to risk</h3>
+<p>Not every model needs the same scrutiny. Governance starts with <strong>risk tiering</strong>: the higher the stakes for people, the heavier the controls.</p>
 <div class="table-wrap">
 <table>
 <thead>
@@ -761,114 +366,65 @@ LIME (Local Interpretable Model-agnostic Explanations): fit a simple linear surr
 </tbody>
 </table>
 </div>
-<h4 id="roles-and-accountability">Roles and accountability</h4>
-<p>Name an owner for each role: model, product, data, security, legal, and the human reviewer who decides.</p>
-<svg viewBox="0 0 360 170" style="display:block; margin:20px auto; max-width:340px;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Roles: Model owner connects to product owner, data steward, security, legal/compliance, human reviewer">
-<defs><marker id="mo-a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#6366f1"/></marker></defs>
-<rect x="5" y="5" width="130" height="30" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="70" y="24" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="700" fill="#1e40af">Model owner</text>
-<line x1="70" y1="35" x2="70" y2="160" stroke="#6366f1" stroke-width="1.2"/>
-<line x1="70" y1="50" x2="130" y2="50" stroke="#6366f1" stroke-width="1.2" marker-end="url(#mo-a)"/>
-<text x="215" y="54" text-anchor="middle" font-family="system-ui" font-size="10" fill="#334155">Product owner</text>
-<line x1="70" y1="78" x2="130" y2="78" stroke="#6366f1" stroke-width="1.2" marker-end="url(#mo-a)"/>
-<text x="205" y="82" text-anchor="middle" font-family="system-ui" font-size="10" fill="#334155">Data steward</text>
-<line x1="70" y1="106" x2="130" y2="106" stroke="#6366f1" stroke-width="1.2" marker-end="url(#mo-a)"/>
-<text x="193" y="110" text-anchor="middle" font-family="system-ui" font-size="10" fill="#334155">Security</text>
-<line x1="70" y1="134" x2="130" y2="134" stroke="#6366f1" stroke-width="1.2" marker-end="url(#mo-a)"/>
-<text x="225" y="138" text-anchor="middle" font-family="system-ui" font-size="10" fill="#334155">Legal / compliance</text>
-<line x1="70" y1="160" x2="130" y2="160" stroke="#6366f1" stroke-width="1.2" marker-end="url(#mo-a)"/>
-<text x="218" y="164" text-anchor="middle" font-family="system-ui" font-size="10" fill="#334155">Human reviewer</text>
-</svg>
-<h4 id="approval-and-review-processes">Approval and review processes</h4>
-<p>Typical checkpoints: data-use approval, privacy impact assessment, fairness and security reviews, launch approval, periodic re-certification.</p>
-<h4 id="monitoring-and-incident-management">Monitoring and incident management</h4>
-<p>Define the monitored metrics, escalation thresholds, responders, rollback procedures (Chapter 16) and notification duties.</p>
-<svg viewBox="0 0 680 36" style="display:block; margin:16px auto; max-width:100%;" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Incident response pipeline: breach to alert to investigate to rollback to document">
-<defs><marker id="ir-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6366f1"/></marker></defs>
-<rect x="5" y="4" width="95" height="28" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-<text x="52" y="23" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#991b1b">Metric breach</text>
-<line x1="105" y1="18" x2="120" y2="18" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ir-a)"/>
-<rect x="125" y="4" width="60" height="28" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-<text x="155" y="23" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#92400e">Alert</text>
-<line x1="190" y1="18" x2="205" y2="18" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ir-a)"/>
-<rect x="210" y="4" width="100" height="28" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-<text x="260" y="23" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#1e40af">Owner paged</text>
-<line x1="315" y1="18" x2="330" y2="18" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ir-a)"/>
-<rect x="335" y="4" width="90" height="28" rx="6" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
-<text x="380" y="23" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#5b21b6">Investigate</text>
-<line x1="430" y1="18" x2="445" y2="18" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ir-a)"/>
-<rect x="450" y="4" width="95" height="28" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-<text x="497" y="23" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#166534">Roll back</text>
-<line x1="550" y1="18" x2="565" y2="18" stroke="#6366f1" stroke-width="1.5" marker-end="url(#ir-a)"/>
-<rect x="570" y="4" width="100" height="28" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
-<text x="620" y="23" text-anchor="middle" font-family="system-ui" font-size="10" font-weight="600" fill="#334155">Document</text>
-</svg>
-<h3 id="compliance-and-regulatory-themes">17.6.3 Compliance and regulatory themes</h3>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Theme</th><th>Practical question</th></tr>
-</thead>
-<tbody>
-<tr><td>Non-discrimination</td><td>Does performance differ across protected groups?</td></tr>
-<tr><td>Transparency</td><td>Can affected people understand and contest decisions?</td></tr>
-<tr><td>Privacy</td><td>Are consent, retention and deletion handled correctly?</td></tr>
-<tr><td>Human oversight</td><td>Can a human actually intervene, not just rubber-stamp?</td></tr>
-<tr><td>Auditability</td><td>Can you reconstruct what changed and why?</td></tr>
-</tbody>
-</table>
-</div>
-<h3 id="examples-of-relevant-frameworks">17.6.4 Examples of relevant frameworks</h3>
+<p>Controls only work if someone owns them. Name an owner for each role: the model, the product that uses it, the data, security, legal and compliance, and the human reviewer who makes the final call. Then fix the checkpoints a model must pass, typically data-use approval, a privacy impact assessment, fairness and security reviews, launch approval and periodic re-certification.</p>
+<h3 id="monitoring-and-incident-management">17.6.2 Monitoring and incident response</h3>
+<p>A launch is not the end of oversight. Decide in advance which metrics you monitor (subgroup fairness, not only accuracy) and which thresholds trigger an escalation. Decide, too, who responds, how to roll back (<a href="chapter-16.html#champion-challenger">16.7</a>) and who must be notified. Once a threshold is breached, the response follows a fixed sequence.</p>
+<figure class="diagram" id="fig-17-6-incident">
+<svg class="d2d-fig" viewBox="0 0 480 344" width="480" height="344" style="max-width:480px" role="img" aria-labelledby="fig-17-6-incident-t fig-17-6-incident-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-6-incident-t">Incident response for a deployed model</title><desc id="fig-17-6-incident-d">Six numbered steps: metric breach, alert, owner paged, investigate, mitigate or roll back, document.</desc><circle cx="26.0" cy="27.0" r="12" fill="#d97706"/><text x="26.0" y="27.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">1</text><rect x="52.0" y="4.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#fde68a" stroke-width="1.4"/><text x="66.0" y="27.0" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Metric breach</text><text x="235.1" y="27.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">fairness, drift, attack</text><line x1="26.0" y1="40.0" x2="26.0" y2="72.0" stroke="#fde68a" stroke-width="2"/><circle cx="26.0" cy="85.0" r="12" fill="#d97706"/><text x="26.0" y="85.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">2</text><rect x="52.0" y="62.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#fde68a" stroke-width="1.4"/><text x="66.0" y="85.0" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Alert</text><text x="235.1" y="85.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">preset threshold</text><line x1="26.0" y1="98.0" x2="26.0" y2="130.0" stroke="#fde68a" stroke-width="2"/><circle cx="26.0" cy="143.0" r="12" fill="#d97706"/><text x="26.0" y="143.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">3</text><rect x="52.0" y="120.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#fde68a" stroke-width="1.4"/><text x="66.0" y="143.0" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Owner paged</text><text x="235.1" y="143.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">named in the runbook</text><line x1="26.0" y1="156.0" x2="26.0" y2="188.0" stroke="#fde68a" stroke-width="2"/><circle cx="26.0" cy="201.0" r="12" fill="#d97706"/><text x="26.0" y="201.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">4</text><rect x="52.0" y="178.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#fde68a" stroke-width="1.4"/><text x="66.0" y="201.0" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Investigate</text><text x="235.1" y="201.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">scope, cause, impact</text><line x1="26.0" y1="214.0" x2="26.0" y2="246.0" stroke="#fde68a" stroke-width="2"/><circle cx="26.0" cy="259.0" r="12" fill="#d97706"/><text x="26.0" y="259.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">5</text><rect x="52.0" y="236.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#fde68a" stroke-width="1.4"/><text x="66.0" y="259.0" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Mitigate or roll back</text><text x="235.1" y="259.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">fallback or last model</text><line x1="26.0" y1="272.0" x2="26.0" y2="304.0" stroke="#fde68a" stroke-width="2"/><circle cx="26.0" cy="317.0" r="12" fill="#d97706"/><text x="26.0" y="317.0" font-size="13" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-weight="700">6</text><rect x="52.0" y="294.0" width="420.0" height="46.0" rx="9" fill="#ffffff" stroke="#fde68a" stroke-width="1.4"/><text x="66.0" y="317.0" font-size="14" fill="#92400e" text-anchor="start" dominant-baseline="central" font-weight="700">Document</text><text x="235.1" y="317.0" font-size="14" fill="#475569" text-anchor="start" dominant-baseline="central">card and incident log</text></svg>
+<figcaption><strong>Decide the response before the alert fires.</strong> Thresholds, the person who is paged and the rollback path are written in the runbook in advance, so nobody improvises while a model is harming people.</figcaption>
+</figure>
+<h3 id="compliance-and-regulatory-themes">17.6.3 Laws, standards and frameworks</h3>
+<p>Regulation differs by country and sector, but its recurring themes translate into five practical questions:</p>
 <ul>
-<li><strong>NIST AI RMF:</strong> voluntary US guidance (Govern, Map, Measure, Manage).</li>
-<li><strong>OECD AI Principles:</strong> non-binding international principles.</li>
-<li><strong>ISO/IEC 42001:</strong> certifiable standard for AI management systems.</li>
-<li><strong>EU AI Act:</strong> risk-based EU law; bans a few practices and puts most duties on high-risk uses such as recruitment and credit scoring, phased in over several years.</li>
-<li><strong>GDPR:</strong> EU data-protection law; Article 22 restricts decisions based solely on automated processing that have legal or similarly significant effects.</li>
-<li><strong>Sector rules</strong> in finance, employment, healthcare and consumer protection.</li>
+<li>Non-discrimination: does performance differ across protected groups?</li>
+<li>Transparency: can affected people understand and contest decisions?</li>
+<li>Privacy: are consent, retention and deletion handled correctly?</li>
+<li>Human oversight: can a human intervene, rather than rubber-stamp?</li>
+<li>Auditability: can you reconstruct what changed and why?</li>
+</ul>
+<p>Several frameworks and laws turn these themes into concrete expectations:</p>
+<ul>
+<li>The NIST AI Risk Management Framework is voluntary US guidance organized around four functions: Govern, Map, Measure and Manage.</li>
+<li>The OECD AI Principles are non-binding international principles.</li>
+<li>ISO/IEC 42001 is a certifiable standard for AI management systems.</li>
+<li>The EU AI Act is a risk-based EU law whose obligations are phased in over several years. It bans a few practices and puts most duties on high-risk uses, such as recruitment and credit scoring.</li>
+<li>The GDPR is the EU’s data-protection law. Its Article 22 restricts decisions based solely on automated processing that have legal or similarly significant effects on people.</li>
+<li>Sector rules add their own requirements in finance, employment, healthcare and consumer protection.</li>
 </ul>
 <blockquote class="key-point">
 <p><strong>Key:</strong> Frameworks orient; they are not legal advice. Obligations depend on jurisdiction, sector and use, and timelines change, so involve legal teams early.</p>
 </blockquote>
-<h3 id="governance-in-the-ml-lifecycle">17.6.5 Governance in the ML lifecycle</h3>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Stage</th><th>Focus</th><th>Key activities</th></tr>
-</thead>
-<tbody>
-<tr><td>Before development</td><td>Risk</td><td>Intended use; is ML appropriate?; stakeholders; initial risk assessment</td></tr>
-<tr><td>During development</td><td>Evidence</td><td>Data provenance; decision log; fairness, robustness and privacy tests</td></tr>
-<tr><td>Before deployment</td><td>Approvals</td><td>Sign-offs; complete documentation; monitoring and fallbacks; trained reviewers</td></tr>
-<tr><td>After deployment</td><td>Oversight</td><td>Drift, fairness and incident monitoring; reassessment; audit trails; retirement</td></tr>
-</tbody>
-</table>
-</div>
-<h3 id="a-practical-governance-checklist">17.6.6 A practical governance checklist</h3>
-<p>Before shipping a high-impact model, answer each question; an unclear answer is a governance gap.</p>
-<ul>
-<li>Intended and disallowed uses?</li>
-<li>Data used, and its limits?</li>
-<li>Performance by subgroup?</li>
-<li>Which fairness metrics, and why?</li>
-<li>Explanation tools for review and recourse?</li>
-<li>Known security and privacy risks?</li>
-<li>What human oversight?</li>
-<li>Monitoring, escalation and rollback plans?</li>
+<h3 id="governance-in-the-ml-lifecycle">17.6.4 Governance across the lifecycle</h3>
+<p>Governance is not a gate at the end. Each stage of a model’s life raises its own question, and each answer belongs in the documentation.</p>
+<figure class="diagram" id="fig-17-6-lifecycle">
+<svg class="d2d-fig" viewBox="0 0 520 314" width="520" height="314" style="max-width:520px" role="img" aria-labelledby="fig-17-6-lifecycle-t fig-17-6-lifecycle-d" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" xmlns="http://www.w3.org/2000/svg"><title id="fig-17-6-lifecycle-t">What governance asks and documentation records at each stage</title><desc id="fig-17-6-lifecycle-d">Four stages, plan, build, launch and operate. Governance asks: is ML appropriate, do the tests pass, who signs off, is it still fit to use. Documentation records: intended use and harms, data provenance and decision log, model card and runbook, incidents, drift and mitigations.</desc><defs><marker id="fig-17-6-lifecycle-arr-475569" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs><text x="218.0" y="16.0" font-size="14" fill="#92400e" text-anchor="middle" dominant-baseline="central" font-weight="700">Governance asks</text><text x="418.0" y="16.0" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central" font-weight="700">Documentation records</text><rect x="8.0" y="36.0" width="94.0" height="54.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="55.0" y="63.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Plan</text><rect x="120.0" y="36.0" width="196.0" height="54.0" rx="9" fill="#fffbeb" stroke="#fde68a" stroke-width="1.2"/><text x="218.0" y="63.0" font-size="14" fill="#92400e" text-anchor="middle" dominant-baseline="central">Is ML appropriate?</text><rect x="326.0" y="36.0" width="186.0" height="54.0" rx="9" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2"/><text x="419.0" y="63.0" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central">intended use, harms</text><rect x="8.0" y="108.0" width="94.0" height="54.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="55.0" y="135.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Build</text><rect x="120.0" y="108.0" width="196.0" height="54.0" rx="9" fill="#fffbeb" stroke="#fde68a" stroke-width="1.2"/><text x="218.0" y="135.0" font-size="14" fill="#92400e" text-anchor="middle" dominant-baseline="central">Do the tests pass?</text><rect x="326.0" y="108.0" width="186.0" height="54.0" rx="9" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2"/><text x="419.0" y="125.9" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central">data provenance,</text><text x="419.0" y="144.1" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central">decision log</text><line x1="55.0" y1="94.0" x2="55.0" y2="104.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-6-lifecycle-arr-475569)"/><rect x="8.0" y="180.0" width="94.0" height="54.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="55.0" y="207.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Launch</text><rect x="120.0" y="180.0" width="196.0" height="54.0" rx="9" fill="#fffbeb" stroke="#fde68a" stroke-width="1.2"/><text x="218.0" y="207.0" font-size="14" fill="#92400e" text-anchor="middle" dominant-baseline="central">Who signs off?</text><rect x="326.0" y="180.0" width="186.0" height="54.0" rx="9" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2"/><text x="419.0" y="207.0" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central">model card, runbook</text><line x1="55.0" y1="166.0" x2="55.0" y2="176.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-6-lifecycle-arr-475569)"/><rect x="8.0" y="252.0" width="94.0" height="54.0" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/><text x="55.0" y="279.0" font-size="14" fill="#1e293b" text-anchor="middle" dominant-baseline="central" font-weight="700">Operate</text><rect x="120.0" y="252.0" width="196.0" height="54.0" rx="9" fill="#fffbeb" stroke="#fde68a" stroke-width="1.2"/><text x="218.0" y="279.0" font-size="14" fill="#92400e" text-anchor="middle" dominant-baseline="central">Still fit to use?</text><rect x="326.0" y="252.0" width="186.0" height="54.0" rx="9" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2"/><text x="419.0" y="269.9" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central">incidents, drift,</text><text x="419.0" y="288.1" font-size="14" fill="#1e40af" text-anchor="middle" dominant-baseline="central">mitigations</text><line x1="55.0" y1="238.0" x2="55.0" y2="248.0" stroke="#475569" stroke-width="1.6" marker-end="url(#fig-17-6-lifecycle-arr-475569)"/></svg>
+<figcaption><strong>Governance asks a question at every stage, and documentation records the answer.</strong> The model card is not written at the end: it grows from the intended use you record before any code exists.</figcaption>
+</figure>
+<p>Before development the focus is risk: write down the intended use, ask whether ML is appropriate at all, identify the stakeholders and make an initial risk assessment. During development the focus is evidence: record data provenance and a decision log, and run fairness, robustness and privacy tests.</p>
+<p>Before deployment the focus is approval: collect sign-offs, complete the documentation, set up monitoring and fallbacks, and train the human reviewers. After deployment the focus is oversight: monitor drift, fairness and incidents, reassess the model periodically, keep audit trails, and retire it when it no longer fits its purpose.</p>
+<h3 id="a-practical-governance-checklist">17.6.5 A pre-launch checklist</h3>
+<p>The whole chapter condenses into nine questions to answer before you ship a high-impact model. An answer that is unclear, or that nobody owns, is a governance gap.</p>
+<ol>
+<li>What are the intended and the disallowed uses?</li>
+<li>What data was used, and what are its limits?</li>
+<li>How does the model perform for each subgroup?</li>
+<li>Which fairness metrics did you choose, and why?</li>
+<li>Which explanation tools support review and recourse?</li>
+<li>What are the known security and privacy risks?</li>
+<li>What human oversight is in place?</li>
+<li>What are the monitoring, escalation and rollback plans?</li>
 <li>Who is accountable after launch?</li>
-</ul>
-<h3 id="responsible-ai-as-a-sociotechnical-discipline">17.6.7 Responsible AI as a sociotechnical discipline</h3>
-<p>Responsible AI is not one metric, tool or checklist. Models live inside organizations, laws and workflows, so good practice blends measurement, documentation, secure engineering, stakeholder review and governance.</p>
+</ol>
+<p>Run the screening model through it and the failure is plain. Nobody answered question 3 before launch, so the gap surfaced months later, and only because an analyst happened to look.</p>
 <hr />
-<h2 id="chapter-summary-1">Chapter Summary</h2>
-<p>Back to the screening model: a subgroup audit would have exposed the gap (17.2), SHAP would have found the proxies (17.3), a model card would have recorded the limitation (17.5), and a high-risk review would have held the launch (17.6).</p>
 <h2 id="key-takeaways-17">Key Takeaways</h2>
+<p id="chapter-summary-1">Back to the screening model. A subgroup audit would have exposed the gap (17.2), and SHAP compared across groups would have pointed to the career-gap proxy (17.3). A model card would have recorded the limitation (17.5), and a high-risk review would have held the launch until all three were done (17.6). None of these is a single metric, tool or checklist. Models live inside organizations, laws and workflows, so responsible AI blends measurement, documentation, secure engineering, stakeholder review and governance.</p>
 <ul>
-<li>Accurate is not fit to use: bias enters at every stage, from historical data and labels to post-launch feedback loops.</li>
-<li>Fairness metrics encode different values and conflict when base rates differ; the choice is a documented policy decision.</li>
-<li>SHAP, LIME and counterfactuals find drivers and offer recourse, but they are associational: they prove neither fairness nor causality.</li>
-<li>ML adds attack surfaces (evasion, poisoning, backdoors, extraction, membership inference); start from a threat model and layer defences.</li>
-<li>Governance scales oversight to risk: keep humans in high-stakes decisions and get legal input on laws such as the EU AI Act and GDPR.</li>
+<li>Accurate is not the same as fit to use: bias enters at every stage, from historical data and labels to feedback loops after launch.</li>
+<li>Fairness metrics encode different values and conflict when base rates differ, so choosing one is a documented policy decision.</li>
+<li>SHAP, LIME and counterfactuals find drivers and offer recourse, but they describe associations: they prove neither fairness nor causality.</li>
+<li>ML adds attack surfaces (evasion, poisoning, backdoors, extraction, membership inference); start from a threat model and layer defenses.</li>
+<li>Governance scales oversight to risk: keep humans in high-stakes decisions, and get legal input on laws such as the EU AI Act and the GDPR.</li>
 </ul>
 <h2 id="common-pitfalls-17">Common Pitfalls</h2>
 <div class="table-wrap">
@@ -877,23 +433,48 @@ LIME (Local Interpretable Model-agnostic Explanations): fit a simple linear surr
 <tbody>
 <tr><td>Optimizing aggregate accuracy only</td><td>Hides poor performance on minority groups</td><td>Disaggregate by group and intersection before launch</td></tr>
 <tr><td>Fairness as a post-training patch</td><td>Reweighting cannot fully fix biased data</td><td>Audit data collection and labeling</td></tr>
-<tr><td>Dropping the protected attribute</td><td>Proxies such as ZIP code still encode it</td><td>Test features for correlation with protected attributes</td></tr>
+<tr><td>Dropping the protected attribute</td><td>Proxies such as ZIP code still encode it, and you can no longer measure the gap</td><td>Keep it for auditing; test features for correlation with it</td></tr>
 <tr><td>Confusing accuracy with correctness</td><td>The model accurately reproduces past discrimination</td><td>Ask whether the target is the outcome you want</td></tr>
 <tr><td>Shipping without a model card</td><td>Users don’t know the intended use or limits</td><td>Write a one-page card with subgroup results</td></tr>
 </tbody>
 </table>
 </div>
-<details class="deep-dive"><summary>Further reading</summary>
-<ul>
-<li><a href="https://www.nist.gov/itl/ai-risk-management-framework">NIST AI Risk Management Framework</a> and its <a href="https://airc.nist.gov/AI_RMF_Knowledge_Base/AI_RMF">Playbook</a></li>
-<li><a href="https://oecd.ai/en/ai-principles">OECD AI Principles</a></li>
-<li><a href="https://arxiv.org/abs/1803.09010">Datasheets for Datasets</a> and <a href="https://arxiv.org/abs/1810.03993">Model Cards for Model Reporting</a></li>
-<li><a href="https://huggingface.co/docs/hub/model-cards">Hugging Face model cards</a></li>
-<li><a href="https://fairlearn.org/">Fairlearn documentation</a> and <a href="https://ai.google/responsibility/responsible-ai-practices/">Google Responsible AI Practices</a></li>
-<li><a href="https://shap.readthedocs.io/">SHAP documentation</a> and the <a href="https://christophm.github.io/interpretable-ml-book/">Interpretable Machine Learning book</a></li>
-<li><a href="https://atlas.mitre.org/">MITRE ATLAS</a> (adversarial threat landscape) and the <a href="https://adversarial-robustness-toolbox.readthedocs.io/">Adversarial Robustness Toolbox</a></li>
-</ul>
+<h2 id="ch17-interview-qa">Chapter 17 Interview Q&amp;A</h2>
+<p>Try answering each question before you open it.</p>
+<details class="qa"><summary><span class="q-num">Q1.</span> A hiring model does not use gender or race as features, so a stakeholder concludes it cannot discriminate. What do you say?</summary>
+<p>I would say the conclusion does not follow. Other inputs can encode the protected attribute: career gaps, schools, ZIP codes or hobbies can correlate with gender or race, and the model will use them if they predict the historical label. I would test the outcomes directly by comparing selection rates and error rates by group and by intersection, and I would check how well the remaining features predict the protected attribute. I would also point out that dropping the attribute removes our ability to measure the problem, so we should keep it, under privacy controls, for auditing even if the model never sees it (<a href="#bias-in-ml-systems">17.1</a>).</p>
 </details>
+<details class="qa"><summary><span class="q-num">Q2.</span> A loan model approves 35% of group A and 25% of group B. Is it unfair?</summary>
+<p>It deserves investigation, but the selection rates alone do not settle it. The ratio is about 0.71, below the four-fifths rule of thumb, which is a flag rather than a verdict. If the groups have different repayment base rates, forcing equal approval rates could mean approving people who will default or rejecting people who would repay. I would compare error rates next: if applicants in group B who would repay are approved less often, that TPR gap is a direct harm. I would also question the labels, since repayment history can reflect unequal past access to credit, and then document which metric we hold the model to and why (<a href="#fairness-metrics-auditing">17.2</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q3.</span> Why can a risk score not be calibrated for every group and also have equal error rates across groups?</summary>
+<p>Because precision depends on the base rate. By Bayes’ rule,</p>
+<p><span class="math display">\[\text{PPV} = \frac{\text{TPR}\cdot p}{\text{TPR}\cdot p + \text{FPR}\cdot(1-p)}\]</span></p>
+<p>If two groups share TPR and FPR, as equalized odds demands, but have different base rates <span class="math inline">\(p\)</span>, their precisions must differ, so a positive prediction means something different in each group and calibration or predictive parity breaks. Only a perfect model or equal base rates avoid the conflict. In practice you choose: calibration when people read scores as probabilities, equal error rates when the errors themselves are the harm (<a href="#trade-offs-and-impossibility-results">17.2.3</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q4.</span> A customer whose application was declined asks why. What explanation do you give, and what do you avoid?</summary>
+<p>I would give the main reasons from a local explanation of that decision, such as its largest SHAP contributions, in plain language, plus a counterfactual that shows a realistic path to approval, for example a lower credit utilization. The counterfactual has to be actionable and plausible, so it must never involve age or anything else the person cannot change. I would not present the explanation as causal proof, since it describes what the model associates with the outcome. And I would keep the detail proportionate, because exact scores and full attributions can help someone copy or game the model (<a href="#explainability-shap-lime-revisited">17.3</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q5.</span> You are exposing a fraud model through a public API. Which ML-specific threats worry you, and what do you do first?</summary>
+<p>Evasion, because fraudsters will probe the model with crafted transactions; extraction, because many queries with detailed scores let someone train a copy and rehearse attacks offline; and membership inference if the training data is sensitive. The first steps are cheap: authenticate clients, rate-limit queries, return a decision instead of exact probabilities, and watch for unusual query patterns. If the model retrains on new labels, I would lock down that pipeline too, because poisoned labels could teach it to ignore a fraud pattern. Then I would write a threat model and red-team the system against it (<a href="#adversarial-ml-model-security">17.4</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q6.</span> What would you put in a model card for a résumé-screening model, and when would you update it?</summary>
+<p>The owner and version; the intended use, such as ranking applicants for a recruiter to review; out-of-scope uses, such as rejecting anyone automatically; the training data and its known gaps; overall and subgroup metrics, including intersections and calibration; the fairness metric chosen and the reason; known risks and mitigations; and the monitoring plan with thresholds and owners. I would update it after every retrain, after any incident or unusual pattern of overrides, and whenever the intended use or the applicant population changes. An outdated card is dangerous precisely because reviewers trust it (<a href="#model-cards-documentation">17.5</a>).</p>
+</details>
+<details class="qa"><summary><span class="q-num">Q7.</span> How would you decide how much governance a new model needs?</summary>
+<p>I would tier it by the risk to people. A content-personalization model gets light review and a demand forecast standard review with monitoring, while anything that decides hiring, lending, medical support, fraud blocking or identity checks gets the full treatment: formal sign-off, subgroup audits, human oversight and close monitoring with a clear escalation path. I would bring in legal counsel early, because obligations depend on jurisdiction; the EU AI Act, for example, lists recruitment and credit scoring among its high-risk uses. Finally, I would name an owner for every control, since a review that nobody owns does not happen (<a href="#governance-and-compliance">17.6</a>).</p>
+</details>
+<h2 id="further-reading-17">Further Reading</h2>
+<ul>
+<li><a href="https://www.nist.gov/itl/ai-risk-management-framework">NIST AI Risk Management Framework</a>: a voluntary, practical structure for AI governance, built on Govern, Map, Measure and Manage.</li>
+<li><a href="https://arxiv.org/abs/1810.03993">Model Cards for Model Reporting</a>: the paper that introduced model cards, with worked examples.</li>
+<li><a href="https://arxiv.org/abs/1803.09010">Datasheets for Datasets</a>: the questions to ask about any dataset’s motivation, composition and collection.</li>
+<li><a href="https://huggingface.co/docs/hub/model-cards">Hugging Face model cards</a>: a template plus a huge public collection of real cards to learn from.</li>
+<li><a href="https://fairlearn.org/">Fairlearn documentation</a>: group fairness metrics and mitigation methods in Python, with a user guide on fairness assessment.</li>
+<li><a href="https://christophm.github.io/interpretable-ml-book/">Interpretable Machine Learning</a> by Christoph Molnar: SHAP, LIME and counterfactual explanations, including their limits.</li>
+<li><a href="https://atlas.mitre.org/">MITRE ATLAS</a>: a knowledge base of real adversary tactics and techniques against ML systems.</li>
+<li><a href="https://adversarial-robustness-toolbox.readthedocs.io/">Adversarial Robustness Toolbox</a>: a Python library for running evasion, poisoning, extraction and inference attacks, and their defenses.</li>
+</ul>
 <hr />
 <div class="chapter-nav">
   <a href="chapter-16.html">&larr; Chapter 16: ML Systems and MLOps</a>

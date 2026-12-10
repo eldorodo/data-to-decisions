@@ -978,3 +978,89 @@ details.deep-dive > summary::before{ content:"Deep dive \00b7\00a0"; color:var(-
 }
 .callout-violet{ background:var(--violet-soft); border-color:#8b5cf6; } .callout-violet .callout-label{ color:var(--violet); }
 .callout.mono{ font-family:var(--mono); font-size:.86rem; line-height:1.8; }
+
+/* =====================================================================
+   v3 reading pass: calmer boxes, frameless figures, recaps, roadmaps,
+   collapsible code, figure zoom (book.js)
+   ===================================================================== */
+/* calmer callouts: one thin accent rule, near-white fill, body-coloured text */
+blockquote.key-point{ background:transparent; color:var(--ink); border-left:3px solid var(--accent); border-radius:0; padding:.15em 0 .15em 1.05em; font-size:1rem; }
+blockquote.key-point::before{ content:none; }
+blockquote.key-point strong:first-child{ color:var(--accent); }
+.practical-example, .intuition-note, .did-you-know, .callout{ border-left-width:3px; color:var(--ink); }
+.practical-example{ background:#f7fcf8; border-color:#86efac; }
+.intuition-note{ background:#fffdf5; border-color:#fcd34d; }
+.did-you-know{ background:#f5fdff; border-color:#67e8f9; }
+.callout{ background:#fafbfd; border-color:#a5b4fc; }
+.callout-note{ background:#f7faff; border-color:#93c5fd; }
+.callout-tip{ background:#f7fcf8; border-color:#86efac; }
+.callout-warning{ background:#fffcf3; border-color:#fcd34d; }
+.callout-danger{ background:#fff8f8; border-color:#fca5a5; }
+.callout-violet{ background:#fbfaff; border-color:#c4b5fd; }
+.practical-example .pe-label, .intuition-note .in-label, .did-you-know .dyk-label, .callout-label{ font-size:.7rem; letter-spacing:.06em; }
+
+/* figures: frameless, generous whitespace, left-aligned captions that say what to notice */
+.rich-figure, figure{ border:0; box-shadow:none; background:transparent; padding:0; margin:2.1em auto 2.3em; }
+body.chapter > :is(figure, .rich-figure){ max-width:var(--wide); }
+figure > svg, .rich-figure > svg, figure.diagram > svg{ display:block; width:100%; height:auto; margin:0 auto; }
+.rich-figure figcaption, figure figcaption{ max-width:var(--measure); margin:.85em auto 0; text-align:left; font-size:.9rem; line-height:1.55; color:#526077; }
+figure figcaption strong{ color:var(--ink-strong); font-weight:650; }
+body.chapter > svg{ display:block; margin:1.8em auto 2em; }
+svg.d2d-fig{ font-family:var(--sans); overflow:visible; }
+svg.d2d-fig text{ font-family:inherit; }
+svg.d2d-fig text[font-style="italic"], svg.d2d-fig tspan[font-style="italic"]{ font-family:Georgia, "Times New Roman", serif; }
+
+/* figure zoom (book.js adds the button) */
+.fig-zoom-wrap{ position:relative; }
+.fig-zoom-btn{ position:absolute; top:4px; right:4px; width:32px; height:32px; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.92); color:var(--muted); font-size:16px; line-height:1; cursor:zoom-in; opacity:0; transition:opacity .15s; }
+.fig-zoom-wrap:hover .fig-zoom-btn, .fig-zoom-btn:focus{ opacity:1; }
+@media (hover:none){ .fig-zoom-btn{ opacity:.85; } }
+.fig-lightbox{ position:fixed; inset:0; z-index:90; background:rgba(15,23,42,.72); display:flex; align-items:center; justify-content:center; padding:16px; cursor:zoom-out; }
+.fig-lightbox-inner{ background:#fff; border-radius:12px; padding:18px; max-width:min(1200px, 100%); max-height:100%; overflow:auto; cursor:auto; -webkit-overflow-scrolling:touch; }
+.fig-lightbox-inner > svg, .fig-lightbox-inner > img{ display:block; width:max(100%, min(var(--fig-w, 900px), 1100px)); max-width:none; height:auto; }
+.fig-lightbox-cap{ font-family:var(--sans); font-size:.9rem; color:#475569; margin-top:.8em; max-width:60rem; }
+.fig-lightbox-close{ position:fixed; top:12px; right:16px; z-index:91; border:0; background:#fff; border-radius:50%; width:38px; height:38px; font-size:22px; cursor:pointer; }
+
+/* cross-chapter recap: a short reminder plus a link, instead of re-teaching */
+.recap{ font-family:var(--sans); font-size:.95rem; line-height:1.6; color:#334155; border-left:3px solid var(--line-strong); padding:.15em 0 .15em .95em; margin:1.1em auto; }
+.recap .recap-label{ display:inline-block; font-weight:700; color:var(--muted); font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; margin-right:.55em; }
+.recap a{ white-space:nowrap; }
+
+/* chapter roadmap (replaces the "What you will learn" table) */
+ol.roadmap{ list-style:none; margin:1.4em auto 1.6em; padding:0; font-family:var(--sans); counter-reset:rm; }
+ol.roadmap > li{ position:relative; counter-increment:rm; padding:0 0 1.05em 2.7em; margin:0; }
+ol.roadmap > li::before{ content:counter(rm); position:absolute; left:0; top:.05em; width:1.75em; height:1.75em; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:.82rem; display:flex; align-items:center; justify-content:center; }
+ol.roadmap > li::after{ content:""; position:absolute; left:.86em; top:1.9em; bottom:.2em; width:2px; background:#dbe3f0; }
+ol.roadmap > li:last-child{ padding-bottom:.2em; } ol.roadmap > li:last-child::after{ display:none; }
+ol.roadmap .rm-stage{ display:block; font-weight:700; color:var(--ink-strong); font-size:1rem; line-height:1.35; }
+ol.roadmap .rm-q{ display:block; color:var(--muted); font-size:.92rem; margin:.1em 0 .35em; line-height:1.45; }
+ol.roadmap .rm-secs{ display:flex; flex-wrap:wrap; gap:.35em .45em; }
+ol.roadmap .rm-secs a{ font-size:.8rem; text-decoration:none; color:var(--accent); background:var(--accent-soft); border:1px solid #dbeafe; border-radius:999px; padding:.18em .65em; line-height:1.4; }
+ol.roadmap .rm-secs a:hover{ background:#dbeafe; }
+
+/* collapsible code (plotting or long listings) */
+details.code{ background:var(--panel); }
+details.code > summary::before{ content:"Code \00b7\00a0"; color:var(--teal); font-weight:700; }
+
+@media (max-width: 760px){
+  figure figcaption, .rich-figure figcaption{ font-size:.86rem; }
+  ol.roadmap > li{ padding-left:2.4em; }
+}
+@media print{ .fig-zoom-btn, .fig-lightbox{ display:none !important; } }
+body.chapter > .fig-zoom-wrap.fig-bare, details > .fig-zoom-wrap.fig-bare{ max-width:100%; }
+.fig-zoom-wrap.fig-bare > svg{ display:block; margin:1.8em auto 2em; }
+
+/* landing page: reading paths (clickable chapter chips) */
+.reading-paths{ display:grid; gap:12px; margin:1.2em auto 1.6em; font-family:var(--sans); }
+.reading-paths .rp{ border:1px solid var(--line); border-left:4px solid var(--rp, var(--accent)); border-radius:12px; padding:12px 16px 14px; background:#fff; }
+.reading-paths .rp-blue{ --rp:#2563eb; --rp-soft:#eff6ff; } .reading-paths .rp-teal{ --rp:#0d9488; --rp-soft:#f0fdfa; }
+.reading-paths .rp-violet{ --rp:#7c3aed; --rp-soft:#f5f3ff; } .reading-paths .rp-amber{ --rp:#d97706; --rp-soft:#fffbeb; }
+.reading-paths .rp-slate{ --rp:#64748b; --rp-soft:#f8fafc; }
+.reading-paths .rp-title{ font-weight:700; color:var(--ink-strong); font-size:1rem; }
+.reading-paths .rp-sub{ color:var(--muted); font-size:.9rem; margin:.15em 0 .55em; line-height:1.45; }
+.reading-paths .rp-steps{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; align-items:center; gap:6px 4px; }
+.reading-paths .rp-steps li{ display:flex; align-items:center; margin:0; }
+.reading-paths .rp-steps li + li::before{ content:"\2192"; color:var(--faint); margin:0 6px 0 2px; font-size:.9rem; }
+.reading-paths .rp-steps a{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--ink-strong); background:var(--rp-soft); border:1px solid color-mix(in srgb, var(--rp) 35%, white); border-radius:999px; padding:3px 11px 3px 4px; font-size:.84rem; font-weight:600; line-height:1.5; }
+.reading-paths .rp-steps a:hover{ border-color:var(--rp); }
+.reading-paths .rp-n{ display:inline-flex; align-items:center; justify-content:center; min-width:1.55em; height:1.55em; padding:0 .32em; box-sizing:border-box; border-radius:999px; background:var(--rp); color:#fff; font-size:.75rem; font-weight:700; }
